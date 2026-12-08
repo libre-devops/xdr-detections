@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# Ransomware deletes Volume Shadow Copies, the backup catalogue and boot recovery before it
+# encrypts, so nothing can be restored. Backup software does this through its own APIs, not
+# through these commands, so a match is rare and urgent. Continuous: minutes matter here.
+display_name: Shadow copies, backups or boot recovery deleted from the command line
+description: >-
+  vssadmin, wmic, wbadmin, bcdedit or PowerShell deleted Volume Shadow Copies or the backup
+  catalogue, or turned boot recovery off: what ransomware does in the minutes before it encrypts.
+status: enabled
+frequency: PT0S
+query: |
+  DeviceProcessEvents
+  | where (FileName =~ "vssadmin.exe" and ProcessCommandLine has_all ("delete", "shadows"))
+      or (FileName =~ "vssadmin.exe" and ProcessCommandLine has_all ("resize", "shadowstorage"))
+      or (FileName =~ "wmic.exe" and ProcessCommandLine has_all ("shadowcopy", "delete"))
+      or (FileName =~ "wbadmin.exe" and ProcessCommandLine has "delete"
+          and ProcessCommandLine has_any ("catalog", "systemstatebackup", "backup"))
+      or (FileName =~ "bcdedit.exe" and ProcessCommandLine has_any ("recoveryenabled", "ignoreallfailures"))
+      or (FileName in~ ("powershell.exe", "pwsh.exe") and ProcessCommandLine has "Win32_ShadowCopy"
+          and ProcessCommandLine has_any ("Delete", "Remove-WmiObject", "Remove-CimInstance"))
+  | project Timestamp, ReportId, DeviceId, DeviceName, AccountName, AccountDomain, AccountSid,
+      FileName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessCommandLine
+alert:
+  severity: high
+  recommended_actions: >-
+    Treat as ransomware in progress until proven otherwise: isolate the device, check other
+    devices for the same command line and parent, and disable the account that ran it.
+  mitre:
+    - tactic: Impact
+      techniques: [T1490]
+  custom_details:
+    CommandLine: ProcessCommandLine
+    Parent: InitiatingProcessCommandLine
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid

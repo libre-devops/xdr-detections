@@ -1,0 +1,38 @@
+cases:
+  - name: A Run value starts hidden PowerShell
+    expect: alert
+    count: 1
+    rows:
+      DeviceRegistryEvents:
+        - Timestamp: -30m
+          ReportId: 4001
+          DeviceId: 2d7c5b9e01
+          DeviceName: fin-laptop-07
+          ActionType: RegistryValueSet
+          RegistryKey: HKEY_CURRENT_USER\S-1-5-21-1004336348-1177238915-682003330-4410\SOFTWARE\Microsoft\Windows\CurrentVersion\Run
+          RegistryValueName: Updater
+          RegistryValueData: powershell.exe -w hidden -ep bypass -f C:\Users\Public\u.ps1
+          InitiatingProcessAccountName: mwong
+          InitiatingProcessAccountDomain: contoso
+          InitiatingProcessAccountSid: S-1-5-21-1004336348-1177238915-682003330-4410
+          InitiatingProcessFileName: reg.exe
+          InitiatingProcessCommandLine: reg add HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v Updater /d "powershell.exe -w hidden -ep bypass -f C:\Users\Public\u.ps1"
+  - name: RunOnce starts a program from the temp folder
+    expect: alert
+    rows:
+      DeviceRegistryEvents:
+        - {Timestamp: -20m, ReportId: 4002, DeviceId: 2d7c5b9e01, ActionType: RegistryValueSet, RegistryKey: 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce', RegistryValueName: x, RegistryValueData: 'C:\Windows\Temp\svch0st.exe'}
+  - name: OneDrive, Teams and Windows Security start at sign-in
+    description: Installed software runs its own executable, even from AppData.
+    expect: no_alert
+    rows:
+      DeviceRegistryEvents:
+        - {Timestamp: -40m, ReportId: 4003, DeviceId: 2d7c5b9e01, ActionType: RegistryValueSet, RegistryKey: 'HKEY_CURRENT_USER\S-1-5-21-1\SOFTWARE\Microsoft\Windows\CurrentVersion\Run', RegistryValueName: OneDrive, RegistryValueData: '"C:\Users\mwong\AppData\Local\Microsoft\OneDrive\OneDrive.exe" /background'}
+        - {Timestamp: -40m, ReportId: 4004, DeviceId: 2d7c5b9e01, ActionType: RegistryValueSet, RegistryKey: 'HKEY_CURRENT_USER\S-1-5-21-1\SOFTWARE\Microsoft\Windows\CurrentVersion\Run', RegistryValueName: ms-teams, RegistryValueData: '"C:\Program Files\WindowsApps\MSTeams_8wekyb3d8bbwe\ms-teams.exe" msteams:system-initiated'}
+        - {Timestamp: -40m, ReportId: 4005, DeviceId: 2d7c5b9e01, ActionType: RegistryValueSet, RegistryKey: 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Run', RegistryValueName: SecurityHealth, RegistryValueData: '%windir%\system32\SecurityHealthSystray.exe'}
+  - name: PowerShell written under a key that is not a Run key
+    description: The key ends in Run only for the startup keys; RunMRU holds what was typed in Run.
+    expect: no_alert
+    rows:
+      DeviceRegistryEvents:
+        - {Timestamp: -40m, ReportId: 4006, DeviceId: 2d7c5b9e01, ActionType: RegistryValueSet, RegistryKey: 'HKEY_CURRENT_USER\S-1-5-21-1\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\RunMRU', RegistryValueName: a, RegistryValueData: 'powershell\1'}

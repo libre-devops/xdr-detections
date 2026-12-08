@@ -1,0 +1,28 @@
+cases:
+  - name: A help desk account joins Domain Admins
+    expect: alert
+    count: 1
+    rows:
+      IdentityDirectoryEvents:
+        - Timestamp: -25m
+          ReportId: 5f1c2a7e-0b44-4c1e-9d0a-1f2e3d4c5b6a
+          ActionType: Group Membership changed
+          AccountName: hd-ops3
+          AccountDomain: contoso.local
+          AccountSid: S-1-5-21-1004336348-1177238915-682003330-7781
+          AccountUpn: hd-ops3@contoso.com
+          DestinationDeviceName: dc-01
+          AdditionalFields: {TO.GROUP: Domain Admins, ACTOR.ACCOUNT: CONTOSO\hd-ops3}
+  - name: The group's name is matched in any case
+    expect: alert
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -25m, ReportId: r2, ActionType: Group Membership changed, AccountSid: S-1-5-21-1-1-1-901, AdditionalFields: {TO.GROUP: dnsadmins, ACTOR.ACCOUNT: CONTOSO\adm-a}}
+  - name: Removed from Domain Admins, and added to an ordinary group
+    description: A removal names FROM.GROUP; a team group is not privileged.
+    expect: no_alert
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -25m, ReportId: r3, ActionType: Group Membership changed, AccountSid: S-1-5-21-1-1-1-902, AdditionalFields: {FROM.GROUP: Domain Admins, ACTOR.ACCOUNT: CONTOSO\adm-a}}
+        - {Timestamp: -25m, ReportId: r4, ActionType: Group Membership changed, AccountSid: S-1-5-21-1-1-1-903, AdditionalFields: {TO.GROUP: Finance Readers, ACTOR.ACCOUNT: CONTOSO\adm-a}}
+        - {Timestamp: -25m, ReportId: r5, ActionType: Group Membership changed, AccountSid: S-1-5-21-1-1-1-904, AdditionalFields: {TO.GROUP: Domain Admins Approvers, ACTOR.ACCOUNT: CONTOSO\adm-a}}

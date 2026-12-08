@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# Turning Defender off, or excluding a folder from it, is how an intruder makes room for tools
+# that would otherwise be caught. Tamper protection stops most of this when it is on, so a match
+# also says the device is missing it. Setting a protection back on ($false after -Disable...) does
+# not match.
+display_name: Microsoft Defender protection turned off or excluded from the command line
+description: >-
+  PowerShell, reg or sc turned off part of Microsoft Defender Antivirus, added an exclusion, or
+  stopped its service: the step before running tools that Defender would catch.
+status: enabled
+frequency: PT1H
+query: |
+  DeviceProcessEvents
+  | where FileName in~ ("powershell.exe", "pwsh.exe", "reg.exe", "sc.exe", "cmd.exe")
+  | where ProcessCommandLine matches regex @"(?i)-Disable(RealtimeMonitoring|BehaviorMonitoring|IOAVProtection|ScriptScanning|BlockAtFirstSeen|IntrusionPreventionSystem|ArchiveScanning)\s*:?\s*(\$true|1)\b"
+      or (ProcessCommandLine has "Add-MpPreference"
+          and ProcessCommandLine has_any ("ExclusionPath", "ExclusionProcess", "ExclusionExtension"))
+      or (ProcessCommandLine has "Windows Defender" and ProcessCommandLine has_any ("DisableAntiSpyware", "DisableRealtimeMonitoring"))
+      or (FileName =~ "sc.exe" and ProcessCommandLine has_any ("WinDefend", "Sense", "WdNisSvc")
+          and ProcessCommandLine has_any ("stop", "delete", "disabled"))
+  | project Timestamp, ReportId, DeviceId, DeviceName, AccountName, AccountDomain, AccountSid,
+      FileName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessCommandLine
+alert:
+  severity: high
+  recommended_actions: >-
+    Check that tamper protection is on for the device and turn the protection back on. Then look
+    at what ran on the device after this, which Defender may not have scanned.
+  mitre:
+    - tactic: DefenseEvasion
+      techniques:
+        - technique: T1562
+          sub_techniques: [T1562.001]
+  custom_details:
+    CommandLine: ProcessCommandLine
+    Parent: InitiatingProcessCommandLine
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid

@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# Clearing an event log removes the record of what an intruder did. Administrators rarely need to
+# do it, and never by hand on a server in production, so any clearing is worth a look. Continuous,
+# because whoever clears a log is usually still on the device.
+display_name: Windows event log cleared from the command line
+description: >-
+  wevtutil or PowerShell cleared or removed a Windows event log, which hides what was done on the
+  device before it.
+status: enabled
+frequency: PT0S
+query: |
+  DeviceProcessEvents
+  | where (FileName =~ "wevtutil.exe" and ProcessCommandLine has_any ("cl", "clear-log"))
+      or (FileName in~ ("powershell.exe", "pwsh.exe")
+          and ProcessCommandLine has_any ("Clear-EventLog", "Remove-EventLog", "ClearLog"))
+  | project Timestamp, ReportId, DeviceId, DeviceName, AccountName, AccountDomain, AccountSid,
+      FileName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessCommandLine
+alert:
+  severity: high
+  recommended_actions: >-
+    Ask the account's owner whether they cleared the log. If not, collect an investigation
+    package from the device before more is lost and look at its other activity in the timeline.
+  mitre:
+    - tactic: DefenseEvasion
+      techniques:
+        - technique: T1070
+          sub_techniques: [T1070.001]
+  custom_details:
+    CommandLine: ProcessCommandLine
+    Parent: InitiatingProcessCommandLine
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid

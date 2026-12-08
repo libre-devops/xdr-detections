@@ -1,0 +1,57 @@
+# Every check an analyst runs with `just`, on every pull request and on main. Nothing here signs
+# in anywhere: the rules are tested in Microsoft's Kusto emulator on the runner, and the Terraform
+# is planned with Graph mocked.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: YAML and Terraform
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - name: Install just
+        run: uv tool install rust-just==1.59.0
+      - name: Check the rules and tests are YAML Terraform reads as meant, and the rules fit the schema
+        run: just lint
+      - name: Check the Terraform and the house rules
+        run: just terraform
+
+  test:
+    name: Rules against their tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Install just
+        run: uv tool install rust-just==1.59.0
+      - name: Start the Kusto emulator
+        run: just emulator
+      - name: Test every rule
+        run: just test

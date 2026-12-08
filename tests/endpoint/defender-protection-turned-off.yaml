@@ -1,0 +1,35 @@
+cases:
+  - name: Real-time monitoring turned off
+    expect: alert
+    count: 1
+    rows:
+      DeviceProcessEvents:
+        - Timestamp: -10m
+          ReportId: 5001
+          DeviceId: 6f2a9c4d88
+          DeviceName: web-03.contoso.local
+          AccountName: svc-deploy
+          AccountDomain: contoso
+          AccountSid: S-1-5-21-1004336348-1177238915-682003330-2230
+          FileName: powershell.exe
+          ProcessCommandLine: powershell.exe Set-MpPreference -DisableRealtimeMonitoring $true
+          InitiatingProcessFileName: cmd.exe
+          InitiatingProcessCommandLine: cmd.exe /c run.bat
+  - name: An exclusion, a policy value and a stopped service
+    expect: alert
+    count: 4
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -9m, ReportId: 5002, DeviceId: 6f2a9c4d88, FileName: powershell.exe, ProcessCommandLine: 'powershell -c Add-MpPreference -ExclusionPath C:\ProgramData\tools'}
+        - {Timestamp: -9m, ReportId: 5003, DeviceId: 6f2a9c4d88, FileName: reg.exe, ProcessCommandLine: 'reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender" /v DisableAntiSpyware /t REG_DWORD /d 1 /f'}
+        - {Timestamp: -9m, ReportId: 5004, DeviceId: 6f2a9c4d88, FileName: sc.exe, ProcessCommandLine: sc config WinDefend start= disabled}
+        - {Timestamp: -9m, ReportId: 5005, DeviceId: 6f2a9c4d88, FileName: pwsh.exe, ProcessCommandLine: 'pwsh -c Set-MpPreference -DisableBehaviorMonitoring:1'}
+  - name: Protection turned back on and preferences read
+    description: $false turns a protection on, and reading the settings changes nothing.
+    expect: no_alert
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -8m, ReportId: 5006, DeviceId: 6f2a9c4d88, FileName: powershell.exe, ProcessCommandLine: Set-MpPreference -DisableRealtimeMonitoring $false}
+        - {Timestamp: -8m, ReportId: 5007, DeviceId: 6f2a9c4d88, FileName: powershell.exe, ProcessCommandLine: Get-MpPreference | Select-Object Exclusion*}
+        - {Timestamp: -8m, ReportId: 5008, DeviceId: 6f2a9c4d88, FileName: powershell.exe, ProcessCommandLine: Set-MpPreference -SignatureUpdateInterval 4}
+        - {Timestamp: -8m, ReportId: 5009, DeviceId: 6f2a9c4d88, FileName: sc.exe, ProcessCommandLine: sc query WinDefend}

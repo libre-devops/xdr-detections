@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# A Run or RunOnce value starts its program every time someone signs in. Installed software puts
+# its own executable there; malware puts a script host, a proxy binary or a file in a folder anyone
+# can write to. Matching what the value runs, not where it was written from, keeps OneDrive, Teams
+# and the like out.
+display_name: Run key set to start a script host or a file in a public folder
+description: >-
+  A Run or RunOnce registry value was set to start PowerShell, mshta, wscript, cscript, regsvr32 or
+  rundll32, or a program in a temporary or public folder: persistence that survives a restart.
+status: enabled
+frequency: PT1H
+query: |
+  DeviceRegistryEvents
+  | where ActionType == "RegistryValueSet"
+  | where RegistryKey matches regex @"(?i)\\CurrentVersion\\Run(Once)?(Ex)?$"
+  | where RegistryValueData matches regex @"(?i)\b(powershell|pwsh|mshta|wscript|cscript|regsvr32|rundll32)(\.exe)?\b"
+      or RegistryValueData matches regex @"(?i)\\(Users\\Public|Windows\\Temp|AppData\\Local\\Temp|ProgramData)\\"
+  | project Timestamp, ReportId, DeviceId, DeviceName, RegistryKey, RegistryValueName,
+      RegistryValueData, InitiatingProcessAccountName, InitiatingProcessAccountDomain,
+      InitiatingProcessAccountSid, InitiatingProcessFileName, InitiatingProcessCommandLine
+alert:
+  severity: medium
+  recommended_actions: >-
+    Read what the value starts and where it came from (the initiating process). Remove the value
+    and the file it points at if nobody installed it, then look for how it got there.
+  mitre:
+    - tactic: Persistence
+      techniques:
+        - technique: T1547
+          sub_techniques: [T1547.001]
+  custom_details:
+    Value: RegistryValueName
+    Starts: RegistryValueData
+    SetBy: InitiatingProcessCommandLine
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: InitiatingProcessAccountName
+        nt_domain_column: InitiatingProcessAccountDomain
+        sid_column: InitiatingProcessAccountSid
+    registry_values:
+      - key_column: RegistryKey
+        value_name_column: RegistryValueName

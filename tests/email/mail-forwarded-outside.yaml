@@ -1,0 +1,75 @@
+cases:
+  - name: An inbox rule forwards every message to a webmail address
+    expect: alert
+    count: 1
+    rows:
+      CloudAppEvents:
+        - Timestamp: -12m
+          ReportId: e7d1c0b2-5a6f-4e3d-8c9b-0a1b2c3d4e5f
+          Application: Microsoft Exchange Online
+          ActionType: New-InboxRule
+          AccountObjectId: 0b6f6a1e-3c2d-4f5a-9e8d-7c6b5a4f3e2d
+          AccountDisplayName: Dana Reyes
+          IPAddress: 203.0.113.88
+          RawEventData:
+            UserId: dana.reyes@contoso.com
+            Parameters:
+              - {Name: Name, Value: "."}
+              - {Name: ForwardTo, Value: dreyes.archive@mailbox.example}
+              - {Name: MarkAsRead, Value: "True"}
+  - name: Mailbox forwarding and a redirect to two addresses
+    description: Set-Mailbox gives an smtp prefix; a rule can name several addresses.
+    expect: alert
+    count: 3
+    rows:
+      CloudAppEvents:
+        - Timestamp: -5m
+          ReportId: f1
+          Application: Microsoft Exchange Online
+          ActionType: Set-Mailbox
+          RawEventData:
+            UserId: finance@contoso.com
+            Parameters:
+              - {Name: Identity, Value: finance@contoso.com}
+              - {Name: ForwardingSmtpAddress, Value: "smtp:payments@contoso-invoices.example"}
+        - Timestamp: -5m
+          ReportId: f2
+          Application: Microsoft Exchange Online
+          ActionType: Set-InboxRule
+          RawEventData:
+            UserId: ap@contoso.com
+            Parameters:
+              - {Name: RedirectTo, Value: "a@one.example;b@two.example"}
+  - name: Forwarding inside the organisation, and rules that only move mail
+    expect: no_alert
+    rows:
+      CloudAppEvents:
+        - Timestamp: -6m
+          ReportId: n1
+          Application: Microsoft Exchange Online
+          ActionType: New-InboxRule
+          RawEventData:
+            UserId: pa@contoso.com
+            Parameters:
+              - {Name: ForwardTo, Value: Exec.Office@Contoso.com}
+        - Timestamp: -6m
+          ReportId: n2
+          Application: Microsoft Exchange Online
+          ActionType: New-InboxRule
+          RawEventData:
+            UserId: pa@contoso.com
+            Parameters:
+              - {Name: MoveToFolder, Value: Newsletters}
+              - {Name: From, Value: news@vendor.example}
+  - name: Forwarding in another application is not Exchange's
+    expect: no_alert
+    rows:
+      CloudAppEvents:
+        - Timestamp: -6m
+          ReportId: n3
+          Application: Some Other App
+          ActionType: Set-Mailbox
+          RawEventData:
+            UserId: pa@contoso.com
+            Parameters:
+              - {Name: ForwardingSmtpAddress, Value: x@elsewhere.example}

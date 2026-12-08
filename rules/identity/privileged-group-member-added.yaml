@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# Defender for Identity records each change to an Active Directory group's members. A new member
+# of Domain Admins or one of the other built-in privileged groups can take over the domain, and
+# these groups change rarely enough that every addition can be checked. Removals carry FROM.GROUP
+# instead of TO.GROUP, so they do not match.
+display_name: Account added to a privileged Active Directory group
+description: >-
+  An account was added to Domain Admins, Enterprise Admins, Schema Admins or another built-in
+  group whose members control the domain.
+status: enabled
+frequency: PT1H
+query: |
+  let privileged = dynamic(["Domain Admins", "Enterprise Admins", "Schema Admins", "Administrators",
+      "Account Operators", "Backup Operators", "Server Operators", "Print Operators", "DnsAdmins",
+      "Group Policy Creator Owners", "Key Admins", "Enterprise Key Admins"]);
+  IdentityDirectoryEvents
+  | where ActionType == "Group Membership changed"
+  | extend Fields = parse_json(AdditionalFields)
+  | extend Group = tostring(Fields["TO.GROUP"]), AddedBy = tostring(Fields["ACTOR.ACCOUNT"])
+  | where Group in~ (privileged)
+  | project Timestamp, ReportId, AccountName, AccountDomain, AccountSid, AccountUpn,
+      Group, AddedBy, DestinationDeviceName
+alert:
+  severity: high
+  recommended_actions: >-
+    Confirm the change against an approved request. If there is none, remove the member, reset
+    the account's password, and review what the account and whoever added it did since.
+  mitre:
+    - tactic: Persistence
+      techniques:
+        - technique: T1098
+          sub_techniques: [T1098.007]
+    - tactic: PrivilegeEscalation
+      techniques:
+        - technique: T1078
+          sub_techniques: [T1078.002]
+  custom_details:
+    Group: Group
+    AddedBy: AddedBy
+    DomainController: DestinationDeviceName
+  entity_mappings:
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid
+        upn_column: AccountUpn

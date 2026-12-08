@@ -1,0 +1,37 @@
+cases:
+  - name: A user adds their second account with net localgroup
+    expect: alert
+    count: 1
+    rows:
+      DeviceEvents:
+        - Timestamp: -15m
+          ReportId: 6001
+          DeviceId: 8a3e6d1f20
+          DeviceName: eng-ws-41
+          ActionType: UserAccountAddedToLocalGroup
+          AccountSid: S-1-5-21-1004336348-1177238915-682003330-5120
+          AccountName: tkumar2
+          AccountDomain: contoso
+          AdditionalFields: {GroupName: Administrators, GroupDomainName: BUILTIN, GroupSid: S-1-5-32-544}
+          InitiatingProcessAccountName: tkumar
+          InitiatingProcessAccountDomain: contoso
+          InitiatingProcessAccountSid: S-1-5-21-1004336348-1177238915-682003330-5119
+          InitiatingProcessCommandLine: net localgroup administrators tkumar2 /add
+  - name: The group has another name on a German device
+    description: The SID is the same in every language, so Administratoren matches too.
+    expect: alert
+    rows:
+      DeviceEvents:
+        - {Timestamp: -15m, ReportId: 6002, DeviceId: 8a3e6d1f21, ActionType: UserAccountAddedToLocalGroup, AccountSid: S-1-5-21-9-9-9-501, InitiatingProcessAccountSid: S-1-5-21-9-9-9-1001, AdditionalFields: {GroupName: Administratoren, GroupSid: S-1-5-32-544}}
+  - name: LAPS as SYSTEM, and a user added to Remote Desktop Users
+    description: SYSTEM manages the group by policy; other groups are not Administrators.
+    expect: no_alert
+    rows:
+      DeviceEvents:
+        - {Timestamp: -15m, ReportId: 6003, DeviceId: 8a3e6d1f20, ActionType: UserAccountAddedToLocalGroup, AccountSid: S-1-5-21-1004336348-1177238915-682003330-500, InitiatingProcessAccountSid: S-1-5-18, AdditionalFields: {GroupName: Administrators, GroupSid: S-1-5-32-544}}
+        - {Timestamp: -15m, ReportId: 6004, DeviceId: 8a3e6d1f20, ActionType: UserAccountAddedToLocalGroup, AccountSid: S-1-5-21-1004336348-1177238915-682003330-5120, InitiatingProcessAccountSid: S-1-5-21-1004336348-1177238915-682003330-5119, AdditionalFields: {GroupName: Remote Desktop Users, GroupSid: S-1-5-32-555}}
+  - name: An account created, not added
+    expect: no_alert
+    rows:
+      DeviceEvents:
+        - {Timestamp: -15m, ReportId: 6005, DeviceId: 8a3e6d1f20, ActionType: UserAccountCreated, AccountSid: S-1-5-21-1004336348-1177238915-682003330-5121, InitiatingProcessAccountSid: S-1-5-21-1004336348-1177238915-682003330-5119}

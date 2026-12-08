@@ -1,0 +1,14 @@
+# Terraform's working files and any state on this machine. The lock file is kept.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan*
+backend_override.tf
+crash.log
+*.tfvars
+
+# Editors and systems
+.vscode/
+.idea/
+.DS_Store

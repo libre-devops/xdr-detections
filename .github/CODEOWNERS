@@ -1,0 +1,8 @@
+# Who reviews what. A rule and its tests change together, so the same people own both. In your
+# own organisation, name a team here (for example @your-org/detection-engineering) and protect
+# main so a pull request needs their review.
+*                @craigthackerx
+/rules/          @craigthackerx
+/tests/          @craigthackerx
+/terraform/      @craigthackerx
+/.github/        @craigthackerx

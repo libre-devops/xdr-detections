@@ -1,0 +1,42 @@
+cases:
+  - name: vssadmin deletes every shadow copy quietly
+    expect: alert
+    count: 1
+    rows:
+      DeviceProcessEvents:
+        - Timestamp: -2m
+          ReportId: 1001
+          DeviceId: 7b1e4f0c2a
+          DeviceName: fs-01.contoso.local
+          AccountName: svc-backup
+          AccountDomain: contoso
+          AccountSid: S-1-5-21-1004336348-1177238915-682003330-2104
+          FileName: vssadmin.exe
+          ProcessCommandLine: vssadmin.exe Delete Shadows /All /Quiet
+          InitiatingProcessFileName: cmd.exe
+          InitiatingProcessCommandLine: cmd.exe /c vssadmin.exe Delete Shadows /All /Quiet
+  - name: wmic, wbadmin and bcdedit in one burst raise one alert each
+    expect: alert
+    count: 3
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -3m, ReportId: 1002, DeviceId: 7b1e4f0c2a, FileName: WMIC.exe, ProcessCommandLine: wmic shadowcopy delete /nointeractive}
+        - {Timestamp: -3m, ReportId: 1003, DeviceId: 7b1e4f0c2a, FileName: wbadmin.exe, ProcessCommandLine: wbadmin delete catalog -quiet}
+        - {Timestamp: -3m, ReportId: 1004, DeviceId: 7b1e4f0c2a, FileName: bcdedit.exe, ProcessCommandLine: "bcdedit /set {default} recoveryenabled No"}
+  - name: PowerShell removes shadow copies through WMI
+    expect: alert
+    rows:
+      DeviceProcessEvents:
+        - Timestamp: -1m
+          ReportId: 1005
+          DeviceId: 3c9d2e7a11
+          FileName: powershell.exe
+          ProcessCommandLine: powershell -c "Get-WmiObject Win32_ShadowCopy | ForEach-Object { $_.Delete() }"
+  - name: An administrator lists shadow copies
+    description: Reading shadow copies is routine; only deleting them is the ransomware step.
+    expect: no_alert
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -5m, ReportId: 1006, DeviceId: 7b1e4f0c2a, FileName: vssadmin.exe, ProcessCommandLine: vssadmin list shadows}
+        - {Timestamp: -5m, ReportId: 1007, DeviceId: 7b1e4f0c2a, FileName: wbadmin.exe, ProcessCommandLine: wbadmin get versions}
+        - {Timestamp: -5m, ReportId: 1008, DeviceId: 7b1e4f0c2a, FileName: bcdedit.exe, ProcessCommandLine: bcdedit /enum}

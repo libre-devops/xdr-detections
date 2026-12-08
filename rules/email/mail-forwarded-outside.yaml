@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# Business email compromise often starts with a rule that quietly copies a mailbox's mail to the
+# attacker. Exchange audits the cmdlets that make one: inbox rules (New-InboxRule, Set-InboxRule)
+# and mailbox forwarding (Set-Mailbox). A destination is outside when its domain is not the
+# mailbox owner's own, which needs no list of the organisation's domains: add yours to `internal`
+# if mail moves between them.
+display_name: Mail forwarded to an address outside the organisation
+description: >-
+  An inbox rule or the mailbox's own forwarding was set to send mail to an address in another
+  domain: the usual way to keep reading a mailbox after its password is changed.
+status: enabled
+frequency: PT1H
+query: |
+  let internal = dynamic([]);
+  CloudAppEvents
+  | where Application == "Microsoft Exchange Online"
+  | where ActionType in ("New-InboxRule", "Set-InboxRule", "Set-Mailbox")
+  | mv-expand Parameter = RawEventData.Parameters
+  | where tostring(Parameter.Name) in ("ForwardTo", "ForwardAsAttachmentTo", "RedirectTo",
+      "ForwardingSmtpAddress", "ForwardingAddress")
+  | extend Mailbox = tostring(RawEventData.UserId)
+  | mv-expand Destination = split(tostring(Parameter.Value), ";")
+  | extend Destination = trim(@"\s", replace_string(tostring(Destination), "smtp:", ""))
+  | extend DestinationDomain = tolower(tostring(split(Destination, "@")[1]))
+  | where isnotempty(DestinationDomain)
+  | where DestinationDomain != tolower(tostring(split(Mailbox, "@")[1]))
+      and DestinationDomain !in (internal)
+  | project Timestamp, ReportId, AccountObjectId, AccountDisplayName, Mailbox, IPAddress,
+      ActionType, Destination, DestinationDomain
+alert:
+  severity: high
+  recommended_actions: >-
+    Remove the rule or the forwarding, revoke the account's sessions and reset its password, then
+    find out what was forwarded and who it went to. Consider blocking automatic forwarding to
+    outside domains in the outbound spam policy.
+  mitre:
+    - tactic: Collection
+      techniques:
+        - technique: T1114
+          sub_techniques: [T1114.003]
+  custom_details:
+    Cmdlet: ActionType
+    ForwardsTo: Destination
+  entity_mappings:
+    accounts:
+      - aad_user_id_column: AccountObjectId
+        name_column: AccountDisplayName
+    mailboxes:
+      - primary_address_column: Mailbox
+    ips:
+      - address_column: IPAddress

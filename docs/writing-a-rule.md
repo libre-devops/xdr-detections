@@ -1,0 +1,119 @@
+# Writing a rule
+
+This takes a new rule from nothing to a pull request. It assumes you can write a query in advanced
+hunting; it does not assume you have written YAML tests, Terraform or a pull request before.
+
+## 1. Start from the templates
+
+```sh
+just new endpoint certutil-encodes-a-file
+```
+
+That writes `rules/endpoint/certutil-encodes-a-file.yaml` and
+`tests/endpoint/certutil-encodes-a-file.yaml`, which pass as they are. The file name becomes the
+rule's id in Defender, so it is lower case words and hyphens, and no other rule may have it. The
+folder is the rule's category: `cloud-apps`, `email`, `endpoint` or `identity`.
+
+## 2. Describe the attack before you write the query
+
+Open the test file. Change the first case's rows to the events the attack leaves behind, with the
+columns Defender records them in: the tests know Defender's tables, and say so if a column is
+misspelt. Then add the lookalikes, the legitimate activity closest to the attack, each as a case
+that expects no alert. Every rule here has at least one of each.
+
+Run the case and watch it fail:
+
+```sh
+just test --case "certutil encodes a payload"
+```
+
+A test that has never failed has not shown it can tell the difference. [Testing rules](testing.md)
+describes the test file in full.
+
+## 3. Write the query
+
+- **Return the columns Defender needs**: `Timestamp` and `ReportId`, and `DeviceId` too when the
+  query reads a `Device` table. Without them Defender cannot raise the alert, and `just test`
+  fails every case.
+- **Return every column the rule maps**, in `entity_mappings` and `custom_details`.
+- **Leave time out of the query.** Each run reads a look-back Defender sets from the schedule:
+
+  | frequency | Runs | Reads the last |
+  | --------- | ---- | -------------- |
+  | `PT0S` | continuously, as events arrive | (each event once) |
+  | `PT1H` | every hour | 4 hours |
+  | `PT3H` | every 3 hours | 12 hours |
+  | `PT12H` | every 12 hours | 48 hours |
+  | `PT24H` | every day | 30 days |
+
+- **Keep continuous rules simple**: one table, `where` and `project`, no joins, unions or
+  comments. Microsoft lists the limits in
+  [Create and manage custom detection rules](https://learn.microsoft.com/defender-xdr/custom-detection-rules);
+  the emulator does not check them.
+- **Match what the attack has to do, not what it happens to be called.** The local
+  Administrators rule matches the group's SID, which is the same in every language of Windows; the
+  Run key rule matches what the value starts, not which folder it was written from.
+- **Leave out Defender's own functions** (`FileProfile`, `DeviceFromIP`, `AssignedIPAddresses`,
+  `SeenBy`): the emulator does not have them, so a rule using one cannot be tested here.
+
+Change the query until every case passes.
+
+## 4. Describe the alert
+
+- `severity`: `high` is acted on now, `medium` within the shift, `low` when there is time. An
+  informational rule raises alerts nobody acts on, so the house rules refuse it: make it a hunting
+  query instead.
+- `recommended_actions`: what the analyst who gets the alert should do first.
+- `mitre`: the tactic and techniques. Defender takes only the first tactic today, so put the main
+  one first; list the others too, as the catalogue counts them.
+- `entity_mappings`: Defender needs at least one of `accounts`, `hosts`, `mailboxes` or `ips`.
+- `custom_details`: a label for each extra column the analyst should see on the alert.
+
+The comment at the top of the rule says why it exists and what keeps the lookalikes out: the next
+person to tune it reads that first.
+
+## 5. Check everything, as CI will
+
+```sh
+just check
+just catalogue   # then commit docs/rules.md with the rule
+```
+
+## 6. Open a pull request
+
+The template asks what the rule is for, and how many alerts the query would have raised over the
+last 30 days in advanced hunting: the tests prove the rule is right, but only the tenant's own data
+shows how noisy it is. [A rule's life](lifecycle.md) covers what happens next.
+
+## What the checks say
+
+Each of these was made on purpose, to show what you would see.
+
+A column misspelt in a test file, and a rule that dropped `DeviceId` from its `project`:
+
+```text
+RULE               CASE                                   EXPECT     ROWS  RESULT  DETAIL
+event-log-cleared  -                                      -          -     fail    tests/endpoint/event-log-cleared.yaml:15:11: DeviceProcessEvents has no column ProcessCmdLine; did you mean ProcessCommandLine?
+event-log-cleared  PowerShell clears every log in a loop  alert (2)  2     fail    the result has no DeviceId, which Defender needs to raise the alert
+```
+
+A query too broad for its lookalikes:
+
+```text
+RULE                     CASE                                     EXPECT    ROWS  RESULT  DETAIL
+event-log-cleared-broad  An administrator reads and exports logs  no alert  1     fail    it alerted: the query returned 1 row
+```
+
+A misspelt key in a rule, from `just lint`:
+
+```text
+FILE                                   LINE  COLUMN  SEVERITY  RULE                MESSAGE
+rules/endpoint/event-log-cleared.yaml  21    3       error     schema-unknown-key  alert.recomended_actions: not a key here: did you mean recommended_actions?
+```
+
+A value Terraform reads differently from YAML 1.2:
+
+```text
+FILE     LINE  COLUMN  SEVERITY  RULE          MESSAGE
+on.yaml  2     9       warning   boolean-word  on is text, as YAML 1.2 and yq read it, but true to Terraform's yamldecode and YAML 1.1: quote it to keep it text, or write true
+```

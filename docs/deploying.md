@@ -1,0 +1,65 @@
+# Deploying
+
+The deploy workflow (`.github/workflows/deploy.yml`) does nothing until the repository variable
+`DEPLOY_ENABLED` is `true`. Once it is on, a pull request is planned against the tenant, and a
+merge to `main` is planned and applied after the `production` environment's reviewers approve it.
+It signs in with OIDC, so no secret is stored, through
+[libre-devops/terraform-azure](https://github.com/libre-devops/terraform-azure).
+
+## 1. Two identities
+
+Plans run on pull request branches, which anyone who can push a branch controls, so they get an
+identity that can only read. Applies get one that can write, and only the `production`
+environment can use it.
+
+| | Plans | Applies |
+| - | ----- | ------- |
+| Federated credential subject | `repo:<owner>/xdr-detections:pull_request` | `repo:<owner>/xdr-detections:environment:production` |
+| Microsoft Graph application permissions | `CustomDetection.Read.All` | `CustomDetection.ReadWrite.All`, and `ThreatHunting.Read.All` for the in-tenant query check |
+| On the state container | Storage Blob Data Contributor (a plan locks the state) | Storage Blob Data Contributor |
+
+Grant admin consent for the Graph permissions. Without `ThreatHunting.Read.All`, change the
+default of `remote_query_validation` in `terraform/variables.tf` to `false`.
+
+## 2. The state
+
+A storage account and a blob container for Terraform's state. The workflow opens the account's
+firewall to the runner for the run and closes it after. The state is stored as
+`xdr-detections.terraform.tfstate`, in the Terraform workspace `prod` unless the repository
+variable `TERRAFORM_WORKSPACE` names another.
+
+## 3. The production environment
+
+In the repository's settings, create the environment `production` with:
+
+- **required reviewers**: who approves each apply;
+- **deployment branches**: `main` only, so no other branch can use the applying identity;
+- the environment variable `AZURE_CLIENT_ID`: the applying identity's client id.
+
+## 4. The repository variables
+
+| Variable | Value |
+| -------- | ----- |
+| `AZURE_CLIENT_ID` | the planning identity's client id (the environment's own overrides it for applies) |
+| `AZURE_TENANT_ID` | the tenant's id |
+| `AZURE_SUBSCRIPTION_ID` | the subscription holding the state's storage account |
+| `TFSTATE_RESOURCE_GROUP` | the storage account's resource group |
+| `TFSTATE_STORAGE_ACCOUNT` | the storage account |
+| `TFSTATE_BLOB_CONTAINER` | the container |
+| `DEPLOY_ENABLED` | `true`, last of all |
+
+Protect `main` so that a pull request needs the CI checks and a code owner's review to merge.
+
+## Planning from your own machine
+
+To try the rules in a test tenant without the shared state:
+
+```sh
+cp terraform/backend_override.tf.example terraform/backend_override.tf
+az login --tenant <test tenant>
+terraform -chdir=terraform init -reconfigure
+terraform -chdir=terraform plan -var id_prefix=test-
+```
+
+`backend_override.tf` is ignored by git. Never apply from it to a tenant the deploy workflow
+manages: that state would not know the workflow's rules.

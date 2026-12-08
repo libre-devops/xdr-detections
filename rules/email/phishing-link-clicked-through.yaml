@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# Safe Links checks a link when it is clicked. When it blocks one and the user clicks through the
+# warning anyway, or lets one through that is already known as phishing or malware, the user has
+# probably reached the page the attacker wanted: a sign-in page for their password, or a download.
+display_name: Phishing or malware link clicked through
+description: >-
+  A user clicked through a Safe Links warning, or opened a link already known as phishing or
+  malware.
+status: enabled
+frequency: PT1H
+query: |
+  UrlClickEvents
+  | where (ActionType == "ClickBlocked" and IsClickedThrough)
+      or (ActionType == "ClickAllowed" and ThreatTypes has_any ("Phish", "Malware"))
+  | project Timestamp, ReportId, AccountUpn, Url, IPAddress, NetworkMessageId, Workload,
+      ThreatTypes, ActionType
+alert:
+  severity: medium
+  recommended_actions: >-
+    Ask the user what they entered or downloaded on the page. If they gave a password, reset it
+    and revoke their sessions; if they downloaded a file, check their device. Purge the message
+    from other mailboxes.
+  mitre:
+    - tactic: Execution
+      techniques:
+        - technique: T1204
+          sub_techniques: [T1204.001]
+    - tactic: InitialAccess
+      techniques:
+        - technique: T1566
+          sub_techniques: [T1566.002]
+  custom_details:
+    Url: Url
+    Threats: ThreatTypes
+    Workload: Workload
+  entity_mappings:
+    accounts:
+      - upn_column: AccountUpn
+    urls:
+      - address_column: Url
+    ips:
+      - address_column: IPAddress

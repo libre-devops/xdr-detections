@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# Built-in Windows tools that can fetch a file from the internet: certutil, bitsadmin, mshta and
+# regsvr32. Attackers use them to bring the next stage in without dropping a downloader of their
+# own. Each has a narrow legitimate use, none of which is a download from a URL on the command line.
+display_name: Built-in Windows tool downloads from a URL
+description: >-
+  certutil, bitsadmin, mshta or regsvr32 was given a URL on its command line: a way to fetch or
+  run the next stage of an attack with a signed Microsoft binary.
+status: enabled
+frequency: PT1H
+query: |
+  DeviceProcessEvents
+  | where (FileName =~ "certutil.exe" and ProcessCommandLine has_any ("urlcache", "verifyctl")
+          and ProcessCommandLine has_any ("http", "https"))
+      or (FileName =~ "bitsadmin.exe" and ProcessCommandLine has "transfer"
+          and ProcessCommandLine has_any ("http", "https"))
+      or (FileName =~ "mshta.exe" and ProcessCommandLine has_any ("http", "https", "javascript", "vbscript"))
+      or (FileName =~ "regsvr32.exe" and (ProcessCommandLine has "scrobj.dll"
+          or ProcessCommandLine matches regex @"(?i)[/-]i:https?://"))
+  | extend Url = extract(@"(?i)(https?://[^\s""']+)", 1, ProcessCommandLine)
+  | project Timestamp, ReportId, DeviceId, DeviceName, AccountName, AccountDomain, AccountSid,
+      FileName, ProcessCommandLine, Url, InitiatingProcessFileName, SHA1, SHA256
+alert:
+  severity: medium
+  recommended_actions: >-
+    Look up the URL and what was written to disk next on the device. If the parent is an Office
+    application or a script host, treat it as initial access and isolate the device.
+  mitre:
+    - tactic: CommandAndControl
+      techniques: [T1105]
+    - tactic: DefenseEvasion
+      techniques: [T1218.005, T1218.010]
+  custom_details:
+    CommandLine: ProcessCommandLine
+    Url: Url
+    Parent: InitiatingProcessFileName
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid
+    files:
+      - name_column: FileName
+        sha1_column: SHA1
+        sha256_column: SHA256

@@ -1,0 +1,24 @@
+# The rows each case loads into the emulator, and whether the rule must alert on them. Write the
+# attack first (expect: alert), then the lookalikes it must stay quiet on (expect: no_alert).
+# Timestamps are offsets from now (-10m, -2h) or ISO times; any column not given is empty.
+cases:
+  - name: The behaviour the rule is for
+    expect: alert
+    count: 1
+    rows:
+      DeviceProcessEvents:
+        - Timestamp: -10m
+          ReportId: 1
+          DeviceId: 0f1e2d3c4b
+          DeviceName: ws-01
+          AccountName: alex
+          AccountDomain: contoso
+          AccountSid: S-1-5-21-1-2-3-1001
+          FileName: replace-me.exe
+          ProcessCommandLine: replace-me.exe --the-attack
+  - name: Something that looks like it but is fine
+    description: Say why it is fine, so whoever tunes the rule keeps it quiet.
+    expect: no_alert
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -10m, ReportId: 2, DeviceId: 0f1e2d3c4b, FileName: notepad.exe, ProcessCommandLine: notepad.exe}

@@ -1,0 +1,28 @@
+cases:
+  - name: A user clicks through the Safe Links warning
+    expect: alert
+    count: 1
+    rows:
+      UrlClickEvents:
+        - Timestamp: -7m
+          ReportId: c0ffee00-1111-4a2b-9c3d-4e5f6a7b8c9d
+          AccountUpn: lee.chan@contoso.com
+          ActionType: ClickBlocked
+          IsClickedThrough: true
+          Url: https://login-contoso.example/sso
+          IPAddress: 198.51.100.23
+          NetworkMessageId: 3f2e1d0c-9b8a-4c7d-8e6f-5a4b3c2d1e0f
+          Workload: Email
+          ThreatTypes: Phish
+  - name: A known malware link is let through
+    expect: alert
+    rows:
+      UrlClickEvents:
+        - {Timestamp: -7m, ReportId: k2, AccountUpn: sam@contoso.com, ActionType: ClickAllowed, IsClickedThrough: false, Url: 'https://files.example/invoice.zip', ThreatTypes: Malware, Workload: Teams}
+  - name: A blocked click the user did not pursue, and ordinary clicks
+    expect: no_alert
+    rows:
+      UrlClickEvents:
+        - {Timestamp: -7m, ReportId: k3, AccountUpn: sam@contoso.com, ActionType: ClickBlocked, IsClickedThrough: false, Url: 'https://login-contoso.example/sso', ThreatTypes: Phish}
+        - {Timestamp: -7m, ReportId: k4, AccountUpn: sam@contoso.com, ActionType: ClickAllowed, IsClickedThrough: false, Url: 'https://www.contoso.com/news', ThreatTypes: ""}
+        - {Timestamp: -7m, ReportId: k5, AccountUpn: sam@contoso.com, ActionType: ClickAllowed, IsClickedThrough: false, Url: 'https://bulk.example/offer', ThreatTypes: Spam}

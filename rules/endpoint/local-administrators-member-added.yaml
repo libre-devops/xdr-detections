@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# Defender reports every addition to a local group, however it was made (net, PowerShell, the
+# console, an API), so this does not depend on a command line. The group is matched by its
+# well-known SID, S-1-5-32-544, which is the same in every language of Windows. Additions made as
+# SYSTEM are left out: that is how Intune, Group Policy and LAPS manage the group.
+display_name: Account added to a device's local Administrators group
+description: >-
+  An account was added to the local Administrators group of a device by someone other than the
+  system itself: a way to keep administrative access, or to give it to an account the intruder
+  controls.
+status: enabled
+frequency: PT1H
+query: |
+  DeviceEvents
+  | where ActionType == "UserAccountAddedToLocalGroup"
+  | extend Fields = parse_json(AdditionalFields)
+  | where tostring(Fields.GroupSid) == "S-1-5-32-544"
+  | where InitiatingProcessAccountSid != "S-1-5-18"
+  | extend GroupName = tostring(Fields.GroupName)
+  | project Timestamp, ReportId, DeviceId, DeviceName, AccountSid, AccountName, AccountDomain,
+      GroupName, InitiatingProcessAccountName, InitiatingProcessAccountDomain,
+      InitiatingProcessAccountSid, InitiatingProcessCommandLine
+alert:
+  severity: medium
+  recommended_actions: >-
+    Confirm the addition with whoever made it (the initiating account). Remove the member if
+    nobody asked for it, and look for what that account did on the device since.
+  mitre:
+    - tactic: Persistence
+      techniques:
+        - technique: T1098
+          sub_techniques: [T1098.007]
+    - tactic: PrivilegeEscalation
+      techniques: [T1078]
+  custom_details:
+    Group: GroupName
+    AddedBy: InitiatingProcessAccountName
+    Command: InitiatingProcessCommandLine
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - sid_column: AccountSid
+        name_column: AccountName
+        nt_domain_column: AccountDomain
+      - sid_column: InitiatingProcessAccountSid
+        name_column: InitiatingProcessAccountName
+        nt_domain_column: InitiatingProcessAccountDomain

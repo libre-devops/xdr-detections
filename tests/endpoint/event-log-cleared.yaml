@@ -1,0 +1,32 @@
+cases:
+  - name: wevtutil clears the Security log
+    expect: alert
+    count: 1
+    rows:
+      DeviceProcessEvents:
+        - Timestamp: -1m
+          ReportId: 3001
+          DeviceId: 9e4f1a2b3c
+          DeviceName: dc-02.contoso.local
+          AccountName: adm-jsmith
+          AccountDomain: contoso
+          AccountSid: S-1-5-21-1004336348-1177238915-682003330-1120
+          FileName: wevtutil.exe
+          ProcessCommandLine: wevtutil.exe cl Security
+          InitiatingProcessFileName: cmd.exe
+          InitiatingProcessCommandLine: cmd.exe /c wevtutil.exe cl Security
+  - name: PowerShell clears every log in a loop
+    expect: alert
+    count: 2
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -2m, ReportId: 3002, DeviceId: 9e4f1a2b3c, FileName: powershell.exe, ProcessCommandLine: "powershell -nop -c \"Get-EventLog -List | ForEach-Object { Clear-EventLog $_.Log }\""}
+        - {Timestamp: -2m, ReportId: 3003, DeviceId: 9e4f1a2b3c, FileName: pwsh.exe, ProcessCommandLine: "pwsh -c [System.Diagnostics.Eventing.Reader.EventLogSession]::GlobalSession.ClearLog('System')"}
+  - name: An administrator reads and exports logs
+    description: Querying, listing and exporting logs leaves them where they are.
+    expect: no_alert
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -4m, ReportId: 3004, DeviceId: 9e4f1a2b3c, FileName: wevtutil.exe, ProcessCommandLine: "wevtutil qe Security /c:20 /rd:true /f:text"}
+        - {Timestamp: -4m, ReportId: 3005, DeviceId: 9e4f1a2b3c, FileName: wevtutil.exe, ProcessCommandLine: "wevtutil epl System C:\\Exports\\system.evtx"}
+        - {Timestamp: -4m, ReportId: 3006, DeviceId: 9e4f1a2b3c, FileName: powershell.exe, ProcessCommandLine: "powershell Get-EventLog -LogName Application -Newest 50"}
