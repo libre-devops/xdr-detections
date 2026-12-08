@@ -58,6 +58,7 @@ scripts/                        the emulator, the catalogue, and the PowerShell 
 | House rules | a rule outside a known category, without ATT&CK, or informational | `just terraform` |
 | Catalogue | [docs/rules.md](docs/rules.md), or the summary below, out of step with the rules | `just lint` |
 | PowerShell | a PSScriptAnalyzer finding or a failing Pester test in `scripts/` | `just pwsh-check` |
+| Secrets | a key, token or password in any commit, even one removed since | CI (gitleaks) |
 | The tenant | each query run against the tenant's own schema before the rule is created or changed | the deploy workflow |
 
 Every pull request runs them all, on Linux and on Windows, apart from the tests, which run on
@@ -70,7 +71,7 @@ You need [uv](https://docs.astral.sh/uv/), [just](https://just.systems),
 or later, Terraform 1.9 or later, and Podman or Docker.
 
 ```sh
-just check                      # everything CI runs
+just check                      # everything CI runs, apart from the secret scan
 just test                       # only the rules' tests (starts the emulator if need be)
 just test --case "Real-time monitoring turned off"
 just gate                       # parse every rule's query as KQL, offline

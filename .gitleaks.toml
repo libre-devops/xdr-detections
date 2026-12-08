@@ -1,0 +1,14 @@
+# Secret scanning: gitleaks' default rules, plus the made-up values the tests hold on purpose. Keep
+# each allowance narrow, so a real secret beside one is still caught.
+title = "xdr-detections"
+
+[extend]
+useDefault = true
+
+# A line holding only an application id: the tests' are invented, and an application id is public
+# in any case (every consent prompt shows one). No `paths` here: gitleaks skips the whole of any
+# file a path matches, even with condition = "AND", which would let a real secret in a test through.
+[[allowlists]]
+description = "Application ids in test cases"
+regexTarget = "line"
+regexes = ['''^\s*OAuthAppId: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$''']
