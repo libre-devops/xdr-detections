@@ -1,0 +1,32 @@
+cases:
+  - name: Britain, then the United States twenty minutes later
+    expect: rows
+    count: 1
+    columns: [AccountDisplayName, From, To, Minutes, FromAddress, ToAddress]
+    rows:
+      CloudAppEvents:
+        - {Timestamp: -50m, AccountObjectId: b1c2d3e4-0000-4000-8000-00000000a001, AccountDisplayName: Sam Taylor, CountryCode: GB, IPAddress: 192.0.2.44, ActionType: FileAccessed}
+        - {Timestamp: -30m, AccountObjectId: b1c2d3e4-0000-4000-8000-00000000a001, AccountDisplayName: Sam Taylor, CountryCode: US, IPAddress: 203.0.113.9, ActionType: New-InboxRule}
+  - name: Britain, then the United States five hours later
+    description: A flight.
+    expect: no_rows
+    rows:
+      CloudAppEvents:
+        - {Timestamp: -6h, AccountObjectId: b1c2d3e4-0000-4000-8000-00000000a001, CountryCode: GB}
+        - {Timestamp: -1h, AccountObjectId: b1c2d3e4-0000-4000-8000-00000000a001, CountryCode: US}
+  - name: Two people in two countries ten minutes apart
+    description: >-
+      In time order the second person's first event follows the first person's last; without
+      comparing the accounts, that would look like one account travelling.
+    expect: no_rows
+    rows:
+      CloudAppEvents:
+        - {Timestamp: -20m, AccountObjectId: b1c2d3e4-0000-4000-8000-00000000a001, CountryCode: GB}
+        - {Timestamp: -10m, AccountObjectId: b1c2d3e4-0000-4000-8000-00000000a002, CountryCode: US}
+  - name: Several events in one country
+    expect: no_rows
+    rows:
+      CloudAppEvents:
+        - {Timestamp: -50m, AccountObjectId: b1c2d3e4-0000-4000-8000-00000000a001, CountryCode: GB}
+        - {Timestamp: -40m, AccountObjectId: b1c2d3e4-0000-4000-8000-00000000a001, CountryCode: GB}
+        - {Timestamp: -30m, AccountObjectId: b1c2d3e4-0000-4000-8000-00000000a001, CountryCode: GB}

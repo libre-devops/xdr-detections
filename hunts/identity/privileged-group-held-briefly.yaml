@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=../../schema/hunt.schema.json
+#
+# Order of events: privileged-group-member-added alerts on the addition, and an intruder who
+# expects that removes the account again within hours, once it has done its work. Pairing each
+# addition with a later removal of the same account from the same group finds the short stays,
+# which change control rarely explains.
+title: Privileged group membership held briefly
+question: >-
+  Which accounts were added to a privileged Active Directory group and removed from it again
+  within a day?
+mitre:
+  - tactic: Persistence
+    techniques: [T1098.007]
+  - tactic: PrivilegeEscalation
+    techniques: [T1098.007]
+tables: [IdentityDirectoryEvents]
+query: |
+  let privileged = dynamic(["Domain Admins", "Enterprise Admins", "Schema Admins", "Administrators",
+      "Account Operators", "Backup Operators", "Server Operators", "Print Operators", "DnsAdmins",
+      "Group Policy Creator Owners", "Key Admins", "Enterprise Key Admins"]);
+  IdentityDirectoryEvents
+  | where Timestamp > ago(30d)
+  | where ActionType == "Group Membership changed"
+  | extend Fields = parse_json(AdditionalFields)
+  | extend Added = tostring(Fields["TO.GROUP"]), Removed = tostring(Fields["FROM.GROUP"]),
+      Actor = tostring(Fields["ACTOR.ACCOUNT"])
+  | extend Group = iff(isnotempty(Added), Added, Removed)
+  | where Group in~ (privileged)
+  | summarize AddedAt = minif(Timestamp, isnotempty(Added)),
+      RemovedAt = maxif(Timestamp, isnotempty(Removed)), Actors = make_set(Actor, 5)
+      by AccountSid, AccountDomain, AccountName, Group = tolower(Group)
+  | where isnotnull(AddedAt) and isnotnull(RemovedAt) and RemovedAt > AddedAt
+  | extend HoursHeld = round(datetime_diff("minute", RemovedAt, AddedAt) / 60.0, 1)
+  | where HoursHeld <= 24
+  | order by AddedAt desc
+triage: >-
+  Match each row to a change ticket or a just-in-time access request: some teams grant Domain
+  Admins for an afternoon on purpose, and Actors names who did it. No ticket, an actor who is not
+  an administrator, or an account that is a service account or has no reason to administer the
+  domain means finding what the account did while it held the group: its logons and directory
+  changes between AddedAt and RemovedAt.
+promote: >-
+  It could be a daily rule (an addition and removal both inside its look-back), but the addition
+  already alerts; this hunt is for reviewing the removals that alert alone would not explain.

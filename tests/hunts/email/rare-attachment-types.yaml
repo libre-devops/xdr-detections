@@ -1,0 +1,49 @@
+cases:
+  - name: An ISO image arrives for the first time
+    expect: rows
+    count: 1
+    columns: [Extension, Messages, Recipients, Delivered, Files, Senders]
+    rows:
+      EmailEvents:
+        - {Timestamp: -2h, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000001, RecipientEmailAddress: alex@contoso.com, EmailDirection: Inbound, DeliveryAction: Delivered}
+      EmailAttachmentInfo:
+        - {Timestamp: -2h, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000001, RecipientEmailAddress: alex@contoso.com, FileName: Invoice_0423.iso, FileExtension: iso, SenderFromAddress: billing@c0ntoso-invoices.example}
+  - name: The extension read from the name when Defender gave none
+    expect: rows
+    count: 1
+    rows:
+      EmailEvents:
+        - {Timestamp: -2h, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000001, RecipientEmailAddress: alex@contoso.com, EmailDirection: Inbound, DeliveryAction: Delivered}
+      EmailAttachmentInfo:
+        - {Timestamp: -2h, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000001, RecipientEmailAddress: alex@contoso.com, FileName: Statement.SVG}
+  - name: PDFs arrive every day
+    expect: no_rows
+    rows:
+      EmailEvents:
+        - {Timestamp: -9d, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000011, RecipientEmailAddress: alex@contoso.com, EmailDirection: Inbound}
+        - {Timestamp: -7d, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000012, RecipientEmailAddress: alex@contoso.com, EmailDirection: Inbound}
+        - {Timestamp: -5d, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000013, RecipientEmailAddress: alex@contoso.com, EmailDirection: Inbound}
+        - {Timestamp: -3d, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000014, RecipientEmailAddress: alex@contoso.com, EmailDirection: Inbound}
+        - {Timestamp: -2d, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000015, RecipientEmailAddress: alex@contoso.com, EmailDirection: Inbound}
+        - {Timestamp: -2h, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000016, RecipientEmailAddress: alex@contoso.com, EmailDirection: Inbound}
+      EmailAttachmentInfo:
+        - {Timestamp: -9d, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000011, RecipientEmailAddress: alex@contoso.com, FileName: a.pdf, FileExtension: pdf}
+        - {Timestamp: -7d, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000012, RecipientEmailAddress: alex@contoso.com, FileName: b.pdf, FileExtension: pdf}
+        - {Timestamp: -5d, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000013, RecipientEmailAddress: alex@contoso.com, FileName: c.pdf, FileExtension: pdf}
+        - {Timestamp: -3d, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000014, RecipientEmailAddress: alex@contoso.com, FileName: d.pdf, FileExtension: pdf}
+        - {Timestamp: -2d, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000015, RecipientEmailAddress: alex@contoso.com, FileName: e.pdf, FileExtension: pdf}
+        - {Timestamp: -2h, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000016, RecipientEmailAddress: alex@contoso.com, FileName: f.PDF, FileExtension: PDF}
+  - name: A rare type last seen two weeks ago
+    expect: no_rows
+    rows:
+      EmailEvents:
+        - {Timestamp: -14d, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000001, RecipientEmailAddress: alex@contoso.com, EmailDirection: Inbound}
+      EmailAttachmentInfo:
+        - {Timestamp: -14d, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000001, RecipientEmailAddress: alex@contoso.com, FileName: drawing.dwg, FileExtension: dwg}
+  - name: A rare type sent out, not received
+    expect: no_rows
+    rows:
+      EmailEvents:
+        - {Timestamp: -2h, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000001, RecipientEmailAddress: partner@fabrikam.example, EmailDirection: Outbound}
+      EmailAttachmentInfo:
+        - {Timestamp: -2h, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000001, RecipientEmailAddress: partner@fabrikam.example, FileName: build.iso, FileExtension: iso}

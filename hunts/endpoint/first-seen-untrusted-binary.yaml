@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=../../schema/hunt.schema.json
+#
+# First seen: a program the estate has never run before, on a device or three, without a trusted
+# signature. New tooling an intruder brings in is exactly that, and a 30-day memory of every hash
+# run is something only a hunt can hold.
+title: First-seen untrusted programs
+question: >-
+  Which programs ran for the first time anywhere in the estate in the last day, on three devices
+  or fewer, without a signature Defender trusts?
+mitre:
+  - tactic: Execution
+    techniques: [T1204.002]
+  - tactic: DefenseEvasion
+    techniques: [T1036]
+tables: [DeviceProcessEvents, DeviceFileCertificateInfo]
+query: |
+  let window = 30d;
+  let recent = 1d;
+  DeviceProcessEvents
+  | where Timestamp > ago(window) and isnotempty(SHA1)
+  | summarize FirstSeen = min(Timestamp), Devices = dcount(DeviceId), Runs = count(),
+      arg_max(Timestamp, FileName, FolderPath, DeviceName, ProcessCommandLine) by SHA1
+  | where FirstSeen > ago(recent) and Devices <= 3
+  | join kind=leftouter (
+      DeviceFileCertificateInfo
+      | where Timestamp > ago(window)
+      | summarize arg_max(Timestamp, IsSigned, IsTrusted, Signer) by SHA1
+    ) on SHA1
+  // A program Defender has no certificate record for is unknown, not trusted: the left outer
+  // join leaves IsTrusted empty, and a plain IsTrusted == false would drop it.
+  | where isnull(IsTrusted) or IsTrusted == false
+  | project FirstSeen, LastSeen = Timestamp, FileName, FolderPath, Devices, Runs, DeviceName,
+      ProcessCommandLine, IsSigned, Signer, SHA1
+  | order by FirstSeen desc
+triage: >-
+  Look the SHA1 up in Defender's file page: its prevalence worldwide, its verdict, and the device
+  that first had it. A developer's build, an unsigned internal tool or a portable app a user
+  downloaded is common and usually benign; ask the device's owner. A program in Temp, ProgramData
+  or a user's profile with a system-sounding name, a renamed copy of a known tool, or one whose
+  command line takes credentials or addresses is worth escalating.
+promote: >-
+  Not as it is: it needs 30 days of hashes to know what is new. remote-access-tool-new-to-device
+  is the rule-shaped version for a known list of tools.

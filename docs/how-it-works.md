@@ -327,6 +327,15 @@ What an organisation adds, which this repository leaves to you:
   to decide what to tune and what to retire ([a rule's life](lifecycle.md)).
 - **An owner and a review date for each rule**, so none outlives the reason it was written.
 
+## Hunts beside the rules
+
+Rules are not the only queries worth keeping as code. `hunts/` holds hunting queries: questions
+for the whole estate (what is rare, what is new, what is regular in time), which an analyst runs
+rather than Defender. They go through the first two engines, early validation (`just lint`: the
+YAML, and each hunt against `schema/hunt.schema.json`) and the Kusto engine (`just test-hunts`:
+each case's rows in, rows or none out), but never the third: Terraform deploys only `rules/`.
+[Hunting](hunting.md) covers writing them, and when one should become a rule.
+
 ## Read more
 
 - Microsoft: [Create and manage custom detection rules](https://learn.microsoft.com/defender-xdr/custom-detection-rules),

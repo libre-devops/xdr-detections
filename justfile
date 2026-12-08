@@ -21,13 +21,14 @@ schema := "terraform/.terraform/modules/detection_rules/schema/custom-detection.
 default:
     @just --list --unsorted
 
-# Everything CI checks: the YAML, the KQL, the rules' tests in the emulator, the Terraform, and the PowerShell.
-check: lint gate test terraform pwsh-check
+# Everything CI checks: the YAML, the KQL, the rules' and hunts' tests in the emulator, the Terraform, and the PowerShell.
+check: lint gate test test-hunts terraform pwsh-check
 
-# Early validation with ldo, offline: YAML that Terraform reads differently, each rule against the module's schema, and each continuous rule against the limits for running continuously.
+# Early validation with ldo, offline: YAML that Terraform reads differently, each rule against the module's schema and each hunt against its own, and each continuous rule against the limits for running continuously.
 lint: init
-    {{ ldo }} yaml check rules tests templates --strict
+    {{ ldo }} yaml check rules hunts tests templates --strict
     {{ ldo }} yaml check rules templates/rule.yaml --strict --schema {{ schema }}
+    {{ ldo }} yaml check hunts templates/hunt.yaml --strict --schema schema/hunt.schema.json
     {{ ldo }} xdr detections check rules
     uv run --script scripts/catalogue.py --ldo "{{ ldo }}" --check
 
@@ -48,6 +49,23 @@ test *args: emulator
 test *args: emulator
     {{ ldo }} xdr detections test rules --tests tests --engine http://localhost:{{ emulator_port }} @args
 
+# Test each hunt against its cases in the emulator. Options pass to ldo: just test-hunts --case "NAME".
+[positional-arguments]
+[unix]
+test-hunts *args: emulator
+    {{ ldo }} xdr hunts test hunts --tests tests/hunts --engine http://localhost:{{ emulator_port }} "$@"
+
+# The same on Windows.
+[positional-arguments]
+[script("pwsh", "-NoLogo", "-NoProfile")]
+[windows]
+test-hunts *args: emulator
+    {{ ldo }} xdr hunts test hunts --tests tests/hunts --engine http://localhost:{{ emulator_port }} @args
+
+# Run a hunt in the tenant's advanced hunting, signed in with a profile that has ThreatHunting.Read.All: just hunt hunts/endpoint/rare-parent-of-shell.yaml
+hunt file *args:
+    {{ ldo }} yaml get {{ file }} query | {{ ldo }} xdr hunt {{ args }}
+
 # Count the alerts each rule would have raised in the tenant over 30 days, after Connect-AzAccount: just measure rules/email
 measure *paths:
     pwsh -NoLogo -NoProfile -Command "& ./scripts/Measure-DetectionRule.ps1 {{ paths }} | Format-Table -AutoSize"
@@ -56,7 +74,11 @@ measure *paths:
 new category name:
     uv run --script scripts/new_rule.py {{ category }} {{ name }}
 
-# Write docs/rules.md, the catalogue of rules and their ATT&CK coverage.
+# Start a hunt and its tests from the templates: just new-hunt endpoint my-hunt-name
+new-hunt category name:
+    uv run --script scripts/new_rule.py {{ category }} {{ name }} --hunt
+
+# Write docs/rules.md and docs/hunts.md, the catalogues of rules and hunts and their ATT&CK coverage.
 catalogue:
     uv run --script scripts/catalogue.py --ldo "{{ ldo }}"
 

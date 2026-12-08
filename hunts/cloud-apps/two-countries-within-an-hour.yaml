@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=../../schema/hunt.schema.json
+#
+# Order of events: a stolen session or password used from abroad shows as one account acting in
+# two countries closer together in time than anyone travels. The query puts each account's
+# activity in time order and compares each event with the one before it, which a rule's single
+# events cannot do.
+title: One account active in two countries within an hour
+question: >-
+  Which accounts acted in cloud apps from one country and then another less than an hour later?
+mitre:
+  - tactic: InitialAccess
+    techniques: [T1078.004]
+  - tactic: CredentialAccess
+    techniques: [T1539]
+tables: [CloudAppEvents]
+query: |
+  CloudAppEvents
+  | where Timestamp > ago(7d)
+  | where isnotempty(AccountObjectId) and isnotempty(CountryCode)
+  | project Timestamp, AccountObjectId, AccountDisplayName, CountryCode, IPAddress, ISP,
+      IsAnonymousProxy, Application, ActionType
+  | sort by AccountObjectId asc, Timestamp asc
+  // prev() reads the row before in this order: the same account's previous event, unless this
+  // is the account's first, when it is another account's last.
+  | extend PreviousAccount = prev(AccountObjectId), PreviousCountry = prev(CountryCode),
+      PreviousTime = prev(Timestamp), PreviousAddress = prev(IPAddress)
+  | where AccountObjectId == PreviousAccount and CountryCode != PreviousCountry
+  | extend Minutes = datetime_diff("minute", Timestamp, PreviousTime)
+  | where Minutes < 60
+  | project Timestamp, AccountDisplayName, AccountObjectId, From = PreviousCountry,
+      FromAddress = PreviousAddress, To = CountryCode, ToAddress = IPAddress, Minutes, ISP,
+      IsAnonymousProxy, Application, ActionType
+  | order by Timestamp desc
+triage: >-
+  A VPN or a mobile network that exits in another country explains most rows: the ISP column and
+  IsAnonymousProxy say which, and the same pair of countries for the same person every day is
+  their routine. A country the organisation has no one in, an ISP that is a hosting company, or
+  actions in the second country that change things (inbox rules, consents, downloads) mean
+  revoking the account's sessions and resetting its password.
+promote: >-
+  Entra ID Protection's impossible travel and Defender for Cloud Apps' anomaly policies do this
+  with more signals; use the hunt where those are not licensed, or to check what they missed.

@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=../../schema/hunt.schema.json
+#
+# Stacking applications: consent phishing gets one or two people to grant an application access
+# to their mail or files. oauth-consent-to-risky-permissions alerts on the riskiest permissions;
+# this looks at every application by how few people have consented to it, since a new one with a
+# single consent is either something a person found useful or the start of an attack.
+title: Applications consented to by few people
+question: >-
+  Which applications did one or two people consent to for the first time this week, with no one
+  else in the organisation using them this month?
+mitre:
+  - tactic: CredentialAccess
+    techniques: [T1528]
+  - tactic: InitialAccess
+    techniques: [T1566.002]
+tables: [CloudAppEvents]
+query: |
+  CloudAppEvents
+  | where Timestamp > ago(30d)
+  | where ActionType == "Consent to application."
+  | summarize Consents = count(), People = dcount(AccountObjectId), FirstConsent = min(Timestamp),
+      ConsentedBy = make_set(AccountDisplayName, 5),
+      arg_max(Timestamp, IPAddress, OAuthAppId) by App = ObjectName
+  | where People <= 2 and FirstConsent > ago(7d)
+  | project FirstConsent, LastConsent = Timestamp, App, OAuthAppId, People, Consents, ConsentedBy,
+      IPAddress
+  | order by FirstConsent desc
+triage: >-
+  Find the application by OAuthAppId in Entra ID: its publisher, whether it is verified, and the
+  permissions granted. A known product a person asked for is benign, though it may belong on the
+  list of approved applications. An unverified publisher, a name imitating Microsoft or a
+  well-known tool, or permissions to read mail or files for an application that should not need
+  them: revoke the grant, disable the application, and ask the person what page they consented on.
+promote: >-
+  Not as it is: knowing an application is new needs the month. The risky permissions it often
+  reveals are oauth-consent-to-risky-permissions' job.

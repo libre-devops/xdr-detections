@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=../../schema/hunt.schema.json
+#
+# Stacking on a sensitive target: many legitimate programs open LSASS (antivirus, backup, the
+# management agent), and they do it on every device. A credential dumper does it on one or two,
+# often from a path nothing else runs from. Grouping by the full path, not the file name, keeps a
+# renamed or misplaced copy of a known program apart from the real one.
+title: LSASS opened by rare processes
+question: >-
+  Which programs, by full path, opened the LSASS process on only one or two devices this week?
+mitre:
+  - tactic: CredentialAccess
+    techniques: [T1003.001]
+tables: [DeviceEvents]
+query: |
+  DeviceEvents
+  | where Timestamp > ago(7d)
+  | where ActionType == "OpenProcessApiCall" and FileName =~ "lsass.exe"
+  | summarize Devices = dcount(DeviceId), Opens = count(), FirstSeen = min(Timestamp),
+      arg_max(Timestamp, DeviceName, InitiatingProcessCommandLine, InitiatingProcessAccountName)
+      by Path = tolower(InitiatingProcessFolderPath)
+  | where Devices <= 2
+  | project Path, Devices, Opens, FirstSeen, LastSeen = Timestamp, DeviceName,
+      InitiatingProcessAccountName, InitiatingProcessCommandLine
+  | order by FirstSeen desc
+triage: >-
+  A security or backup product new to the estate, or on a device or two while it rolls out, is
+  benign: confirm its signer on the file page and exclude its path here. Anything from a user's
+  profile, Temp, a share or ProgramData under an unfamiliar name; procdump, rundll32 with
+  comsvcs.dll, Task Manager by a user who never uses it; or a command line naming lsass or a dump
+  file: isolate the device, and reset the passwords of every account that signed in to it.
+promote: >-
+  The rare-path idea needs the estate's week; the specific tools do not. Rules such as
+  mimikatz-command-line catch the named ones; promote a path the hunt keeps finding.

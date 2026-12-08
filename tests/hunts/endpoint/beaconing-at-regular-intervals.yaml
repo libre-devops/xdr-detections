@@ -1,0 +1,75 @@
+cases:
+  - name: rundll32 calls one address every five minutes
+    expect: rows
+    count: 1
+    columns: [DeviceName, Process, RemoteIP, Connections, MeanGapSeconds, Jitter]
+    rows:
+      DeviceNetworkEvents:
+        - {Timestamp: -5m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.50, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -10m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.50, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -15m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.50, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -20m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.50, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -25m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.50, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -30m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.50, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -35m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.50, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -40m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.50, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -45m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.50, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -50m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.50, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -55m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.50, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -60m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.50, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+  - name: The same timer to an address five devices reach
+    description: >-
+      Regular, but a service the estate uses: an update or telemetry endpoint looks exactly like
+      this from one device, and only the count of devices tells them apart.
+    expect: no_rows
+    rows:
+      DeviceNetworkEvents:
+        - {Timestamp: -5m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.60, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -10m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.60, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -15m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.60, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -20m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.60, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -25m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.60, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -30m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.60, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -35m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.60, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -40m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.60, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -45m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.60, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -50m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.60, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -55m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.60, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -60m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.60, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -7m, DeviceId: 7a6b5c4d3e, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.60, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -8m, DeviceId: 1c2d3e4f5a, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.60, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -9m, DeviceId: 5f4e3d2c1b, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.60, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+  - name: Twelve connections at uneven gaps
+    description: A person browsing, or software that connects when it has work to do.
+    expect: no_rows
+    rows:
+      DeviceNetworkEvents:
+        - {Timestamp: -5m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.50, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -6m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.50, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -15m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.50, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -17m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.50, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -31m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.50, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -34m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.50, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -41m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.50, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -42m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.50, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -53m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.50, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -57m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.50, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -59m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.50, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -67m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.50, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+  - name: A regular timer to two addresses, six connections each
+    description: Too few connections to each address to call it a series.
+    expect: no_rows
+    rows:
+      DeviceNetworkEvents:
+        - {Timestamp: -5m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.50, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -10m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.50, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -15m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.50, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -20m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.50, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -25m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.50, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -30m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 203.0.113.50, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -35m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 198.51.100.7, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -40m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 198.51.100.7, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -45m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 198.51.100.7, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -50m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 198.51.100.7, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -55m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 198.51.100.7, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}
+        - {Timestamp: -60m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: ConnectionSuccess, RemoteIPType: Public, RemoteIP: 198.51.100.7, RemotePort: 443, InitiatingProcessFileName: rundll32.exe}

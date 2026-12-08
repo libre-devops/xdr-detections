@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=../../schema/hunt.schema.json
+#
+# Correlation across tables: phishing-link-clicked-through needs Defender to have called the link
+# malicious. A targeted lure often comes from a domain registered for it, with a link no one has
+# judged yet. A domain that had never mailed the organisation in a month, whose link someone then
+# clicked and was allowed through, is worth a look whatever Defender thought of it.
+title: Links clicked in mail from never-seen domains
+question: >-
+  Which links did people click, and get through to, in mail delivered today from a domain that
+  had not mailed the organisation in the month before?
+mitre:
+  - tactic: InitialAccess
+    techniques: [T1566.002]
+tables: [EmailEvents, UrlClickEvents]
+query: |
+  let window = 30d;
+  let recent = 1d;
+  let known = EmailEvents
+      | where Timestamp between (ago(window) .. ago(recent))
+      | where EmailDirection == "Inbound"
+      | distinct Domain = tolower(SenderFromDomain);
+  EmailEvents
+  | where Timestamp > ago(recent)
+  | where EmailDirection == "Inbound" and DeliveryAction == "Delivered"
+  | extend Domain = tolower(SenderFromDomain)
+  | join kind=leftanti known on Domain
+  | join kind=inner (
+      UrlClickEvents
+      | where Timestamp > ago(recent)
+      | where ActionType == "ClickAllowed" or IsClickedThrough == true
+      | project ClickTime = Timestamp, NetworkMessageId, ClickedBy = AccountUpn, Url
+    ) on NetworkMessageId
+  | project ClickTime, ClickedBy, Url, Domain, SenderFromAddress, Subject, RecipientEmailAddress,
+      ThreatTypes, NetworkMessageId
+  | order by ClickTime desc
+triage: >-
+  Open the message in Explorer (by NetworkMessageId) and the URL in a sandbox. A new supplier, a
+  conference or a newsletter someone signed up for is benign. A domain a few days old, one that
+  imitates the organisation's or a supplier's, a sign-in page, or a file download is phishing:
+  ask whoever clicked whether they entered a password, reset it if so, and remove the message from
+  every mailbox.
+promote: >-
+  Not as it is: knowing a domain is new needs the month before. Domains it finds can go on the
+  tenant's block list, and a confirmed campaign is better served by a rule on its sender.

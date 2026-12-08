@@ -74,7 +74,7 @@ jobs:
         run: just pwsh-check
 
   test:
-    name: Rules against their tests
+    name: Rules and hunts against their tests
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -90,3 +90,5 @@ jobs:
         run: just emulator
       - name: Test every rule
         run: just test
+      - name: Test every hunt
+        run: just test-hunts

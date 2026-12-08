@@ -1,0 +1,33 @@
+cases:
+  - name: A dump tool in Downloads opens LSASS on one device
+    expect: rows
+    count: 1
+    columns: [Path, Devices, Opens, LastSeen, InitiatingProcessCommandLine]
+    rows:
+      DeviceEvents:
+        - {Timestamp: -30m, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, ActionType: OpenProcessApiCall, FileName: lsass.exe, InitiatingProcessFolderPath: 'C:\Users\alex\Downloads\pd64.exe', InitiatingProcessAccountName: alex, InitiatingProcessCommandLine: pd64.exe -accepteula -ma lsass.exe out.dmp}
+  - name: The antivirus agent opens LSASS on three devices, its path in any case
+    description: >-
+      Paths differ in case from device to device; grouping as written would make each copy look
+      rare.
+    expect: no_rows
+    rows:
+      DeviceEvents:
+        - {Timestamp: -3h, DeviceId: 9e4f1a2b3c, ActionType: OpenProcessApiCall, FileName: lsass.exe, InitiatingProcessFolderPath: 'C:\Program Files\Vendor\agent.exe'}
+        - {Timestamp: -2h, DeviceId: 7a6b5c4d3e, ActionType: OpenProcessApiCall, FileName: lsass.exe, InitiatingProcessFolderPath: 'C:\Program Files\Vendor\agent.exe'}
+        - {Timestamp: -1h, DeviceId: 1c2d3e4f5a, ActionType: OpenProcessApiCall, FileName: LSASS.EXE, InitiatingProcessFolderPath: 'c:\program files\vendor\AGENT.EXE'}
+  - name: A rare program opening another process
+    expect: no_rows
+    rows:
+      DeviceEvents:
+        - {Timestamp: -30m, DeviceId: 9e4f1a2b3c, ActionType: OpenProcessApiCall, FileName: winlogon.exe, InitiatingProcessFolderPath: 'C:\Users\alex\Downloads\pd64.exe'}
+  - name: A copy of the agent's name in a user's folder is still rare
+    description: The same file name from another path is a different program until proved otherwise.
+    expect: rows
+    count: 1
+    rows:
+      DeviceEvents:
+        - {Timestamp: -3h, DeviceId: 9e4f1a2b3c, ActionType: OpenProcessApiCall, FileName: lsass.exe, InitiatingProcessFolderPath: 'C:\Program Files\Vendor\agent.exe'}
+        - {Timestamp: -2h, DeviceId: 7a6b5c4d3e, ActionType: OpenProcessApiCall, FileName: lsass.exe, InitiatingProcessFolderPath: 'C:\Program Files\Vendor\agent.exe'}
+        - {Timestamp: -1h, DeviceId: 1c2d3e4f5a, ActionType: OpenProcessApiCall, FileName: lsass.exe, InitiatingProcessFolderPath: 'C:\Program Files\Vendor\agent.exe'}
+        - {Timestamp: -1h, DeviceId: 5f4e3d2c1b, ActionType: OpenProcessApiCall, FileName: lsass.exe, InitiatingProcessFolderPath: 'C:\Users\Public\agent.exe'}

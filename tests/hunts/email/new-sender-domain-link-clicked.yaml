@@ -1,0 +1,39 @@
+cases:
+  - name: A link clicked in mail from a domain first seen today
+    expect: rows
+    count: 1
+    columns: [ClickTime, ClickedBy, Url, Domain, Subject]
+    rows:
+      EmailEvents:
+        - {Timestamp: -2h, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000001, EmailDirection: Inbound, DeliveryAction: Delivered, SenderFromAddress: billing@c0ntoso-invoices.example, SenderFromDomain: c0ntoso-invoices.example, RecipientEmailAddress: alex@contoso.com, Subject: Overdue invoice}
+      UrlClickEvents:
+        - {Timestamp: -1h, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000001, ActionType: ClickAllowed, AccountUpn: alex@contoso.com, Url: 'https://c0ntoso-invoices.example/pay'}
+  - name: A blocked click, clicked through anyway
+    expect: rows
+    count: 1
+    rows:
+      EmailEvents:
+        - {Timestamp: -2h, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000001, EmailDirection: Inbound, DeliveryAction: Delivered, SenderFromDomain: c0ntoso-invoices.example}
+      UrlClickEvents:
+        - {Timestamp: -1h, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000001, ActionType: ClickBlocked, IsClickedThrough: true, Url: 'https://c0ntoso-invoices.example/pay'}
+  - name: A link clicked in mail from a domain that wrote last week too
+    description: A supplier the organisation already hears from. Domains compare in any case.
+    expect: no_rows
+    rows:
+      EmailEvents:
+        - {Timestamp: -8d, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000002, EmailDirection: Inbound, DeliveryAction: Delivered, SenderFromDomain: Fabrikam.example}
+        - {Timestamp: -2h, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000001, EmailDirection: Inbound, DeliveryAction: Delivered, SenderFromDomain: fabrikam.example}
+      UrlClickEvents:
+        - {Timestamp: -1h, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000001, ActionType: ClickAllowed, Url: 'https://fabrikam.example/order'}
+  - name: Mail from a new domain that no one clicked
+    expect: no_rows
+    rows:
+      EmailEvents:
+        - {Timestamp: -2h, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000001, EmailDirection: Inbound, DeliveryAction: Delivered, SenderFromDomain: c0ntoso-invoices.example}
+  - name: A click Defender blocked, and that was not clicked through
+    expect: no_rows
+    rows:
+      EmailEvents:
+        - {Timestamp: -2h, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000001, EmailDirection: Inbound, DeliveryAction: Delivered, SenderFromDomain: c0ntoso-invoices.example}
+      UrlClickEvents:
+        - {Timestamp: -1h, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000001, ActionType: ClickBlocked, IsClickedThrough: false}

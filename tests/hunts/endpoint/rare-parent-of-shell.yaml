@@ -1,0 +1,29 @@
+cases:
+  - name: An unknown updater starts cmd on one device
+    expect: rows
+    count: 1
+    columns: [Parent, Devices, Launches, LastSeen, ProcessCommandLine]
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -2h, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, InitiatingProcessFileName: updater.exe, FileName: cmd.exe, ProcessCommandLine: cmd.exe /c whoami /all}
+        - {Timestamp: -1h, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, InitiatingProcessFileName: updater.exe, FileName: cmd.exe, ProcessCommandLine: cmd.exe /c net group "domain admins" /domain}
+  - name: The same parent on three devices, in any case, is common
+    description: >-
+      Grouping by the name as written would count EXCEL.EXE and excel.exe as two parents, each on
+      fewer devices, and report both as rare.
+    expect: no_rows
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -3h, DeviceId: 9e4f1a2b3c, InitiatingProcessFileName: excel.exe, FileName: cmd.exe}
+        - {Timestamp: -2h, DeviceId: 7a6b5c4d3e, InitiatingProcessFileName: excel.exe, FileName: cmd.exe}
+        - {Timestamp: -1h, DeviceId: 1c2d3e4f5a, InitiatingProcessFileName: EXCEL.EXE, FileName: CMD.EXE}
+  - name: A rare parent that starts no shell
+    expect: no_rows
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -1h, DeviceId: 9e4f1a2b3c, InitiatingProcessFileName: updater.exe, FileName: notepad.exe}
+  - name: A rare parent from before the week the hunt reads
+    expect: no_rows
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -8d, DeviceId: 9e4f1a2b3c, InitiatingProcessFileName: updater.exe, FileName: cmd.exe}

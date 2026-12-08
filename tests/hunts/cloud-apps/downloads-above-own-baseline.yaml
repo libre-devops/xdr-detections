@@ -1,0 +1,124 @@
+# The anchors (&today) and aliases (*today) repeat one row: twenty downloads are twenty rows.
+cases:
+  - name: Twenty-four downloads today, after days of two
+    expect: rows
+    count: 1
+    columns: [AccountDisplayName, Downloads, BusiestDay, Apps]
+    rows:
+      CloudAppEvents:
+        - &before {Timestamp: -3d, ActionType: FileDownloaded, AccountObjectId: b1c2d3e4-0000-4000-8000-00000000a001, AccountDisplayName: Sam Taylor, Application: Microsoft SharePoint Online, IPAddress: 192.0.2.44, ObjectName: report.xlsx}
+        - *before
+        - &earlier {Timestamp: -6d, ActionType: FileDownloaded, AccountObjectId: b1c2d3e4-0000-4000-8000-00000000a001, AccountDisplayName: Sam Taylor, Application: Microsoft SharePoint Online, IPAddress: 192.0.2.44, ObjectName: report.xlsx}
+        - *earlier
+        - &today {Timestamp: -1h, ActionType: FileDownloaded, AccountObjectId: b1c2d3e4-0000-4000-8000-00000000a001, AccountDisplayName: Sam Taylor, Application: Microsoft SharePoint Online, IPAddress: 192.0.2.44, ObjectName: report.xlsx}
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+  - name: Twenty downloads from someone who never downloads
+    expect: rows
+    count: 1
+    rows:
+      CloudAppEvents:
+        - &today {Timestamp: -1h, ActionType: FileDownloaded, AccountObjectId: b1c2d3e4-0000-4000-8000-00000000a001, AccountDisplayName: Sam Taylor, Application: Microsoft SharePoint Online, IPAddress: 192.0.2.44, ObjectName: report.xlsx}
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+  - name: Twenty-four today, from someone who downloaded ten in a day last week
+    description: Busy, but not more than three times their busiest day.
+    expect: no_rows
+    rows:
+      CloudAppEvents:
+        - &before {Timestamp: -3d, ActionType: FileDownloaded, AccountObjectId: b1c2d3e4-0000-4000-8000-00000000a001, AccountDisplayName: Sam Taylor, Application: Microsoft SharePoint Online, IPAddress: 192.0.2.44, ObjectName: report.xlsx}
+        - *before
+        - *before
+        - *before
+        - *before
+        - *before
+        - *before
+        - *before
+        - *before
+        - *before
+        - &today {Timestamp: -1h, ActionType: FileDownloaded, AccountObjectId: b1c2d3e4-0000-4000-8000-00000000a001, AccountDisplayName: Sam Taylor, Application: Microsoft SharePoint Online, IPAddress: 192.0.2.44, ObjectName: report.xlsx}
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+  - name: Nineteen downloads from someone who never downloads
+    description: Under the twenty the hunt starts at.
+    expect: no_rows
+    rows:
+      CloudAppEvents:
+        - &today {Timestamp: -1h, ActionType: FileDownloaded, AccountObjectId: b1c2d3e4-0000-4000-8000-00000000a001, AccountDisplayName: Sam Taylor, Application: Microsoft SharePoint Online, IPAddress: 192.0.2.44, ObjectName: report.xlsx}
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today
+        - *today

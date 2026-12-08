@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../schema/hunt.schema.json
+#
+# A baseline per account: an intruder with one account's credentials moves to devices that
+# account has never used. Each logon is ordinary; five devices new to the account in a day is not.
+# The hunt remembers two weeks of which account signed in where, and keeps the accounts that
+# reached many devices outside that memory.
+title: Accounts on many devices new to them
+question: >-
+  Which accounts signed in over the network or by remote desktop to five or more devices in the
+  last day that they had not signed in to in the two weeks before?
+mitre:
+  - tactic: LateralMovement
+    techniques: [T1021.001, T1021.002]
+tables: [DeviceLogonEvents]
+query: |
+  let recent = 1d;
+  let baseline = DeviceLogonEvents
+      | where Timestamp between (ago(15d) .. ago(recent))
+      | where ActionType == "LogonSuccess" and isnotempty(AccountSid)
+      | distinct AccountSid, DeviceId;
+  DeviceLogonEvents
+  | where Timestamp > ago(recent)
+  | where ActionType == "LogonSuccess" and LogonType in ("Network", "RemoteInteractive")
+  // The machine's own accounts sign in everywhere.
+  | where isnotempty(AccountSid) and AccountSid !in ("S-1-5-18", "S-1-5-19", "S-1-5-20")
+  | join kind=leftanti baseline on AccountSid, DeviceId
+  | summarize NewDevices = dcount(DeviceId), Devices = make_set(DeviceName, 20),
+      From = make_set(RemoteIP, 10), FirstLogon = min(Timestamp), LastLogon = max(Timestamp)
+      by AccountSid, AccountDomain, AccountName
+  | where NewDevices >= 5
+  | order by NewDevices desc
+triage: >-
+  Ask who owns the account. An administrator building or patching machines, a helpdesk account
+  during a rollout, or a vulnerability scanner's account is expected; confirm with them and note
+  it. An ordinary user's account, a service account reaching desktops, or logons from one device
+  in quick succession (From holds one address) is lateral movement: disable the account and look
+  at the first device it came from.
+promote: >-
+  Not as a rule: the two-week baseline is more than a rule's run reads. It pairs with
+  remote-command-output-to-admin-share and psexec-service-on-target, which catch the tools.

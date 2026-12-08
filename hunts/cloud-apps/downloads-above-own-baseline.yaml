@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=../../schema/hunt.schema.json
+#
+# A baseline per account: what is a lot of downloading depends on who is doing it. A fixed
+# threshold either drowns in the people who download all day or misses the one who never does
+# until they leave, or until an intruder holds their session. The hunt compares each account's
+# downloads today with its own busiest day of the two weeks before.
+title: Downloads far above the account's own busiest day
+question: >-
+  Which accounts downloaded twenty or more files from cloud apps today, more than three times as
+  many as on their own busiest day of the two weeks before?
+mitre:
+  - tactic: Collection
+    techniques: [T1530]
+  - tactic: Exfiltration
+    techniques: [T1567.002]
+tables: [CloudAppEvents]
+query: |
+  let recent = 1d;
+  let baseline = CloudAppEvents
+      | where Timestamp between (ago(15d) .. ago(recent))
+      | where ActionType == "FileDownloaded" and isnotempty(AccountObjectId)
+      | summarize Downloads = count() by AccountObjectId, Day = bin(Timestamp, 1d)
+      | summarize BusiestDay = max(Downloads) by AccountObjectId;
+  CloudAppEvents
+  | where Timestamp > ago(recent)
+  | where ActionType == "FileDownloaded" and isnotempty(AccountObjectId)
+  | summarize Downloads = count(), Files = dcount(ObjectName), Apps = make_set(Application, 5),
+      Addresses = make_set(IPAddress, 5), arg_max(Timestamp, AccountDisplayName)
+      by AccountObjectId
+  | join kind=leftouter baseline on AccountObjectId
+  // An account with no downloads in the baseline has a busiest day of none.
+  | extend BusiestDay = coalesce(BusiestDay, long(0))
+  | where Downloads >= 20 and Downloads > 3 * BusiestDay
+  | project LastDownload = Timestamp, AccountDisplayName, AccountObjectId, Downloads, Files,
+      BusiestDay, Apps, Addresses
+  | order by Downloads desc
+triage: >-
+  Ask whether the account has a reason: a project starting, a migration, a sync client set up
+  on a new device (Apps and Addresses show which). An account under notice, one whose downloads
+  came from an address it has not used, or files from many sites at once is worth escalating:
+  revoke its sessions and see what was taken, then mass-file-deletion's and the anonymous links
+  rule's alerts for the same account.
+promote: >-
+  Not as a rule: the baseline needs two weeks. For a fixed limit everyone shares, a rule on the
+  count alone is simpler; this hunt is for the people that limit does not fit.

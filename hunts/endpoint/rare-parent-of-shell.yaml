@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=../../schema/hunt.schema.json
+#
+# Stacking: count the devices each parent starts a shell on, and keep the rare ones. A loader, a
+# macro or an exploited service is on a device or two, where the estate's own tools are on many,
+# so rarity finds what no list of bad parents would.
+title: Shells started by rare parents
+question: >-
+  Which processes start a command shell or script host on only one or two devices, where the
+  estate's own tools start them on many?
+mitre:
+  - tactic: Execution
+    techniques: [T1059]
+tables: [DeviceProcessEvents]
+query: |
+  DeviceProcessEvents
+  | where Timestamp > ago(7d)
+  | where FileName in~ ("cmd.exe", "powershell.exe", "pwsh.exe", "wscript.exe", "cscript.exe",
+      "mshta.exe")
+  // The same parent in another case is the same parent: without tolower, EXCEL.EXE and
+  // excel.exe would each count as rare.
+  | summarize Devices = dcount(DeviceId), Launches = count(), FirstSeen = min(Timestamp),
+      arg_max(Timestamp, DeviceName, ProcessCommandLine)
+      by Parent = tolower(InitiatingProcessFileName)
+  | where Devices <= 2
+  | project Parent, Devices, Launches, FirstSeen, LastSeen = Timestamp, DeviceName,
+      ProcessCommandLine
+  | order by Launches desc
+triage: >-
+  For each parent, ask whether it is software the organisation runs: an installer, an update
+  agent, a developer's tool. Read the latest command line: an encoded command, a download or a
+  script from a user's folder means opening the device's timeline around LastSeen. A parent that
+  should never start a shell (w3wp.exe, sqlservr.exe, an Office application) or that runs from
+  Downloads or Temp is worth escalating at once.
+promote: >-
+  Not as it is: rarity is a lead, not an alert. When one parent keeps turning out to be
+  malicious, write a rule for it by name, as office-writes-executable does.

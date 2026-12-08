@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=../../schema/hunt.schema.json
+#
+# Stacking file types: lures move from one attachment type to the next as each is blocked (ISO and
+# IMG, then OneNote, then HTML smuggling, then SVG). Rather than chase a list, count how often each
+# type arrives over a month: a type seen in a handful of messages, and seen today, is either new
+# business or the next lure.
+title: Rare attachment types
+question: >-
+  Which attachment types arrived in inbound mail today that the organisation received in five
+  messages or fewer this month?
+mitre:
+  - tactic: InitialAccess
+    techniques: [T1566.001]
+tables: [EmailAttachmentInfo, EmailEvents]
+query: |
+  let window = 30d;
+  let recent = 1d;
+  let inbound = EmailEvents
+      | where Timestamp > ago(window)
+      | where EmailDirection == "Inbound"
+      | project NetworkMessageId, RecipientEmailAddress, DeliveryAction;
+  EmailAttachmentInfo
+  | where Timestamp > ago(window)
+  // The extension Defender read, or failing that the one in the name, without its dot.
+  | extend Extension = tolower(trim_start(@"\.", iff(isnotempty(FileExtension), FileExtension,
+      extract(@"(\.[^.]+)$", 1, FileName))))
+  | where isnotempty(Extension)
+  | join kind=inner inbound on NetworkMessageId, RecipientEmailAddress
+  | summarize Messages = dcount(NetworkMessageId), Recipients = dcount(RecipientEmailAddress),
+      Delivered = dcountif(NetworkMessageId, DeliveryAction == "Delivered"),
+      FirstSeen = min(Timestamp), LastSeen = max(Timestamp), Files = make_set(FileName, 10),
+      Senders = make_set(SenderFromAddress, 10) by Extension
+  | where LastSeen > ago(recent) and Messages <= 5
+  | order by Messages asc, LastSeen desc
+triage: >-
+  For each type, read the file names and senders. A type a team has started to use (a CAD
+  drawing, a new e-invoice format) from a known partner is business: note it. A disk image, a
+  shortcut, a script, an HTML or SVG file, or an archive with a password in the message body,
+  from an unknown sender, is a lure: detonate one, and remove the rest from every mailbox.
+promote: >-
+  A type the hunt keeps finding belongs in the anti-malware policy's blocked types, where it
+  stops the mail rather than alerting on it; risky-attachment-delivered covers the known ones.

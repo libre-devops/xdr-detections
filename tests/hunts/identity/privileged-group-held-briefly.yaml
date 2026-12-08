@@ -1,0 +1,42 @@
+cases:
+  - name: Added to Domain Admins and removed three hours later
+    expect: rows
+    count: 1
+    columns: [AccountName, Group, AddedAt, RemovedAt, HoursHeld, Actors]
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -5h, ActionType: Group Membership changed, AccountSid: S-1-5-21-1-2-3-1107, AccountDomain: contoso, AccountName: jamie, AdditionalFields: {TO.GROUP: Domain Admins, ACTOR.ACCOUNT: svc-backup}}
+        - {Timestamp: -2h, ActionType: Group Membership changed, AccountSid: S-1-5-21-1-2-3-1107, AccountDomain: contoso, AccountName: jamie, AdditionalFields: {FROM.GROUP: Domain Admins, ACTOR.ACCOUNT: svc-backup}}
+  - name: The group's name in another case is the same group
+    expect: rows
+    count: 1
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -5h, ActionType: Group Membership changed, AccountSid: S-1-5-21-1-2-3-1107, AccountName: jamie, AdditionalFields: {TO.GROUP: Domain Admins}}
+        - {Timestamp: -2h, ActionType: Group Membership changed, AccountSid: S-1-5-21-1-2-3-1107, AccountName: jamie, AdditionalFields: {FROM.GROUP: domain admins}}
+  - name: Added and still a member
+    description: privileged-group-member-added alerts on this; the hunt is for the short stays.
+    expect: no_rows
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -5h, ActionType: Group Membership changed, AccountSid: S-1-5-21-1-2-3-1107, AccountName: jamie, AdditionalFields: {TO.GROUP: Domain Admins}}
+  - name: Held for eight days
+    description: A project's access, granted and taken away on schedule.
+    expect: no_rows
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -10d, ActionType: Group Membership changed, AccountSid: S-1-5-21-1-2-3-1107, AccountName: jamie, AdditionalFields: {TO.GROUP: Backup Operators}}
+        - {Timestamp: -2d, ActionType: Group Membership changed, AccountSid: S-1-5-21-1-2-3-1107, AccountName: jamie, AdditionalFields: {FROM.GROUP: Backup Operators}}
+  - name: Removed, then added back
+    description: Taken out of the group and returned, which is not a short stay.
+    expect: no_rows
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -5h, ActionType: Group Membership changed, AccountSid: S-1-5-21-1-2-3-1107, AccountName: jamie, AdditionalFields: {FROM.GROUP: Domain Admins}}
+        - {Timestamp: -2h, ActionType: Group Membership changed, AccountSid: S-1-5-21-1-2-3-1107, AccountName: jamie, AdditionalFields: {TO.GROUP: Domain Admins}}
+  - name: A group that is not privileged
+    expect: no_rows
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -5h, ActionType: Group Membership changed, AccountSid: S-1-5-21-1-2-3-1107, AccountName: jamie, AdditionalFields: {TO.GROUP: Marketing}}
+        - {Timestamp: -2h, ActionType: Group Membership changed, AccountSid: S-1-5-21-1-2-3-1107, AccountName: jamie, AdditionalFields: {FROM.GROUP: Marketing}}

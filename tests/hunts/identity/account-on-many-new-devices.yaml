@@ -1,0 +1,54 @@
+cases:
+  - name: One account reaches five servers it never used
+    expect: rows
+    count: 1
+    columns: [AccountName, NewDevices, Devices, From, FirstLogon]
+    rows:
+      DeviceLogonEvents:
+        - {Timestamp: -40m, DeviceId: d1a2b3c4e5, DeviceName: srv-01, ActionType: LogonSuccess, LogonType: Network, AccountSid: S-1-5-21-1-2-3-1107, AccountDomain: contoso, AccountName: jamie, RemoteIP: 10.0.4.21}
+        - {Timestamp: -40m, DeviceId: d2a2b3c4e5, DeviceName: srv-02, ActionType: LogonSuccess, LogonType: Network, AccountSid: S-1-5-21-1-2-3-1107, AccountDomain: contoso, AccountName: jamie, RemoteIP: 10.0.4.21}
+        - {Timestamp: -40m, DeviceId: d3a2b3c4e5, DeviceName: srv-03, ActionType: LogonSuccess, LogonType: Network, AccountSid: S-1-5-21-1-2-3-1107, AccountDomain: contoso, AccountName: jamie, RemoteIP: 10.0.4.21}
+        - {Timestamp: -40m, DeviceId: d4a2b3c4e5, DeviceName: fs-01, ActionType: LogonSuccess, LogonType: Network, AccountSid: S-1-5-21-1-2-3-1107, AccountDomain: contoso, AccountName: jamie, RemoteIP: 10.0.4.21}
+        - {Timestamp: -40m, DeviceId: d5a2b3c4e5, DeviceName: fs-02, ActionType: LogonSuccess, LogonType: Network, AccountSid: S-1-5-21-1-2-3-1107, AccountDomain: contoso, AccountName: jamie, RemoteIP: 10.0.4.21}
+  - name: The same five servers, used last week too
+    description: An administrator's usual round; the baseline knows them.
+    expect: no_rows
+    rows:
+      DeviceLogonEvents:
+        - {Timestamp: -3d, DeviceId: d1a2b3c4e5, DeviceName: srv-01, ActionType: LogonSuccess, LogonType: Network, AccountSid: S-1-5-21-1-2-3-1107, AccountDomain: contoso, AccountName: jamie, RemoteIP: 10.0.4.21}
+        - {Timestamp: -3d, DeviceId: d2a2b3c4e5, DeviceName: srv-02, ActionType: LogonSuccess, LogonType: Network, AccountSid: S-1-5-21-1-2-3-1107, AccountDomain: contoso, AccountName: jamie, RemoteIP: 10.0.4.21}
+        - {Timestamp: -3d, DeviceId: d3a2b3c4e5, DeviceName: srv-03, ActionType: LogonSuccess, LogonType: Network, AccountSid: S-1-5-21-1-2-3-1107, AccountDomain: contoso, AccountName: jamie, RemoteIP: 10.0.4.21}
+        - {Timestamp: -3d, DeviceId: d4a2b3c4e5, DeviceName: fs-01, ActionType: LogonSuccess, LogonType: Network, AccountSid: S-1-5-21-1-2-3-1107, AccountDomain: contoso, AccountName: jamie, RemoteIP: 10.0.4.21}
+        - {Timestamp: -3d, DeviceId: d5a2b3c4e5, DeviceName: fs-02, ActionType: LogonSuccess, LogonType: Network, AccountSid: S-1-5-21-1-2-3-1107, AccountDomain: contoso, AccountName: jamie, RemoteIP: 10.0.4.21}
+        - {Timestamp: -40m, DeviceId: d1a2b3c4e5, DeviceName: srv-01, ActionType: LogonSuccess, LogonType: Network, AccountSid: S-1-5-21-1-2-3-1107, AccountDomain: contoso, AccountName: jamie, RemoteIP: 10.0.4.21}
+        - {Timestamp: -40m, DeviceId: d2a2b3c4e5, DeviceName: srv-02, ActionType: LogonSuccess, LogonType: Network, AccountSid: S-1-5-21-1-2-3-1107, AccountDomain: contoso, AccountName: jamie, RemoteIP: 10.0.4.21}
+        - {Timestamp: -40m, DeviceId: d3a2b3c4e5, DeviceName: srv-03, ActionType: LogonSuccess, LogonType: Network, AccountSid: S-1-5-21-1-2-3-1107, AccountDomain: contoso, AccountName: jamie, RemoteIP: 10.0.4.21}
+        - {Timestamp: -40m, DeviceId: d4a2b3c4e5, DeviceName: fs-01, ActionType: LogonSuccess, LogonType: Network, AccountSid: S-1-5-21-1-2-3-1107, AccountDomain: contoso, AccountName: jamie, RemoteIP: 10.0.4.21}
+        - {Timestamp: -40m, DeviceId: d5a2b3c4e5, DeviceName: fs-02, ActionType: LogonSuccess, LogonType: Network, AccountSid: S-1-5-21-1-2-3-1107, AccountDomain: contoso, AccountName: jamie, RemoteIP: 10.0.4.21}
+  - name: Four new devices
+    expect: no_rows
+    rows:
+      DeviceLogonEvents:
+        - {Timestamp: -40m, DeviceId: d1a2b3c4e5, DeviceName: srv-01, ActionType: LogonSuccess, LogonType: Network, AccountSid: S-1-5-21-1-2-3-1107, AccountDomain: contoso, AccountName: jamie, RemoteIP: 10.0.4.21}
+        - {Timestamp: -40m, DeviceId: d2a2b3c4e5, DeviceName: srv-02, ActionType: LogonSuccess, LogonType: Network, AccountSid: S-1-5-21-1-2-3-1107, AccountDomain: contoso, AccountName: jamie, RemoteIP: 10.0.4.21}
+        - {Timestamp: -40m, DeviceId: d3a2b3c4e5, DeviceName: srv-03, ActionType: LogonSuccess, LogonType: Network, AccountSid: S-1-5-21-1-2-3-1107, AccountDomain: contoso, AccountName: jamie, RemoteIP: 10.0.4.21}
+        - {Timestamp: -40m, DeviceId: d4a2b3c4e5, DeviceName: fs-01, ActionType: LogonSuccess, LogonType: Network, AccountSid: S-1-5-21-1-2-3-1107, AccountDomain: contoso, AccountName: jamie, RemoteIP: 10.0.4.21}
+  - name: The machine's own account signs in everywhere
+    expect: no_rows
+    rows:
+      DeviceLogonEvents:
+        - {Timestamp: -40m, DeviceId: d1a2b3c4e5, DeviceName: srv-01, ActionType: LogonSuccess, LogonType: Network, AccountSid: S-1-5-18, AccountDomain: contoso, AccountName: system, RemoteIP: 10.0.4.21}
+        - {Timestamp: -40m, DeviceId: d2a2b3c4e5, DeviceName: srv-02, ActionType: LogonSuccess, LogonType: Network, AccountSid: S-1-5-18, AccountDomain: contoso, AccountName: system, RemoteIP: 10.0.4.21}
+        - {Timestamp: -40m, DeviceId: d3a2b3c4e5, DeviceName: srv-03, ActionType: LogonSuccess, LogonType: Network, AccountSid: S-1-5-18, AccountDomain: contoso, AccountName: system, RemoteIP: 10.0.4.21}
+        - {Timestamp: -40m, DeviceId: d4a2b3c4e5, DeviceName: fs-01, ActionType: LogonSuccess, LogonType: Network, AccountSid: S-1-5-18, AccountDomain: contoso, AccountName: system, RemoteIP: 10.0.4.21}
+        - {Timestamp: -40m, DeviceId: d5a2b3c4e5, DeviceName: fs-02, ActionType: LogonSuccess, LogonType: Network, AccountSid: S-1-5-18, AccountDomain: contoso, AccountName: system, RemoteIP: 10.0.4.21}
+  - name: Five new devices, but signed in at the keyboard
+    description: Interactive logons at the device itself are not movement over the network.
+    expect: no_rows
+    rows:
+      DeviceLogonEvents:
+        - {Timestamp: -40m, DeviceId: d1a2b3c4e5, DeviceName: srv-01, ActionType: LogonSuccess, LogonType: Interactive, AccountSid: S-1-5-21-1-2-3-1107, AccountDomain: contoso, AccountName: jamie, RemoteIP: 10.0.4.21}
+        - {Timestamp: -40m, DeviceId: d2a2b3c4e5, DeviceName: srv-02, ActionType: LogonSuccess, LogonType: Interactive, AccountSid: S-1-5-21-1-2-3-1107, AccountDomain: contoso, AccountName: jamie, RemoteIP: 10.0.4.21}
+        - {Timestamp: -40m, DeviceId: d3a2b3c4e5, DeviceName: srv-03, ActionType: LogonSuccess, LogonType: Interactive, AccountSid: S-1-5-21-1-2-3-1107, AccountDomain: contoso, AccountName: jamie, RemoteIP: 10.0.4.21}
+        - {Timestamp: -40m, DeviceId: d4a2b3c4e5, DeviceName: fs-01, ActionType: LogonSuccess, LogonType: Interactive, AccountSid: S-1-5-21-1-2-3-1107, AccountDomain: contoso, AccountName: jamie, RemoteIP: 10.0.4.21}
+        - {Timestamp: -40m, DeviceId: d5a2b3c4e5, DeviceName: fs-02, ActionType: LogonSuccess, LogonType: Interactive, AccountSid: S-1-5-21-1-2-3-1107, AccountDomain: contoso, AccountName: jamie, RemoteIP: 10.0.4.21}

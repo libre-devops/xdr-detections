@@ -1,0 +1,41 @@
+cases:
+  - name: A new unsigned program on one device
+    description: No certificate record at all, as for most programs an intruder brings.
+    expect: rows
+    count: 1
+    columns: [FirstSeen, FileName, FolderPath, Devices, Runs, Signer, SHA1]
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -3h, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, SHA1: aaaa1111bbbb2222cccc3333dddd4444eeee5555, FileName: svchost32.exe, FolderPath: 'C:\ProgramData\svchost32.exe', ProcessCommandLine: svchost32.exe -connect 203.0.113.50}
+        - {Timestamp: -1h, DeviceId: 9e4f1a2b3c, DeviceName: ws-01, SHA1: aaaa1111bbbb2222cccc3333dddd4444eeee5555, FileName: svchost32.exe, FolderPath: 'C:\ProgramData\svchost32.exe', ProcessCommandLine: svchost32.exe -connect 203.0.113.50}
+  - name: A new program signed but not trusted
+    expect: rows
+    count: 1
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -1h, DeviceId: 9e4f1a2b3c, SHA1: aaaa1111bbbb2222cccc3333dddd4444eeee5555, FileName: tool.exe}
+      DeviceFileCertificateInfo:
+        - {Timestamp: -1h, DeviceId: 9e4f1a2b3c, SHA1: aaaa1111bbbb2222cccc3333dddd4444eeee5555, IsSigned: true, IsTrusted: false, Signer: Some Self Signed Ltd}
+  - name: A program run before, ten days ago
+    expect: no_rows
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -10d, DeviceId: 7a6b5c4d3e, SHA1: aaaa1111bbbb2222cccc3333dddd4444eeee5555, FileName: tool.exe}
+        - {Timestamp: -1h, DeviceId: 9e4f1a2b3c, SHA1: aaaa1111bbbb2222cccc3333dddd4444eeee5555, FileName: tool.exe}
+  - name: A new program with a trusted signature
+    description: A vendor's update, signed by a publisher Defender trusts.
+    expect: no_rows
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -1h, DeviceId: 9e4f1a2b3c, SHA1: aaaa1111bbbb2222cccc3333dddd4444eeee5555, FileName: TeamsUpdate.exe}
+      DeviceFileCertificateInfo:
+        - {Timestamp: -1h, DeviceId: 9e4f1a2b3c, SHA1: aaaa1111bbbb2222cccc3333dddd4444eeee5555, IsSigned: true, IsTrusted: true, Signer: Microsoft Corporation}
+  - name: A new program rolled out to four devices
+    description: Software deployment reaches many devices at once; an intruder's tool rarely does.
+    expect: no_rows
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -1h, DeviceId: 9e4f1a2b3c, SHA1: aaaa1111bbbb2222cccc3333dddd4444eeee5555, FileName: agent.exe}
+        - {Timestamp: -1h, DeviceId: 7a6b5c4d3e, SHA1: aaaa1111bbbb2222cccc3333dddd4444eeee5555, FileName: agent.exe}
+        - {Timestamp: -1h, DeviceId: 1c2d3e4f5a, SHA1: aaaa1111bbbb2222cccc3333dddd4444eeee5555, FileName: agent.exe}
+        - {Timestamp: -1h, DeviceId: 5f4e3d2c1b, SHA1: aaaa1111bbbb2222cccc3333dddd4444eeee5555, FileName: agent.exe}

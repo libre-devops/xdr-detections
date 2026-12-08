@@ -2,6 +2,8 @@
 
 `just test` runs `ldo xdr detections test` from [ldo](https://github.com/libre-devops/ldo-cli)
 against every rule under `rules/`, with the cases in the file of the same name under `tests/`.
+Hunts are tested the same way by `just test-hunts`, with rows or none in place of an alert:
+[Hunting](hunting.md) describes the differences.
 
 ## How a case runs
 

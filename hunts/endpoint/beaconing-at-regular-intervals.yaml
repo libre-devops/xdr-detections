@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=../../schema/hunt.schema.json
+#
+# Timing: command and control implants call home on a timer, so the gaps between one process's
+# connections to one address are nearly equal. People and most software are not that regular. The
+# query orders each device's connections, measures each gap with prev(), and keeps the series whose
+# gaps barely vary (jitter, the standard deviation over the mean).
+title: Beaconing at regular intervals
+question: >-
+  Which process on which device connects to the same internet address over and over at nearly
+  the same interval, to an address almost no other device talks to?
+mitre:
+  - tactic: CommandAndControl
+    techniques: [T1071, T1573]
+tables: [DeviceNetworkEvents]
+query: |
+  let connections = DeviceNetworkEvents
+      | where Timestamp > ago(1d)
+      | where ActionType == "ConnectionSuccess" and RemoteIPType == "Public";
+  // An address many devices reach is a service the estate uses, however regular.
+  let popular = connections
+      | summarize Devices = dcount(DeviceId) by RemoteIP
+      | where Devices > 3;
+  connections
+  | join kind=leftanti popular on RemoteIP
+  | project Timestamp, DeviceId, DeviceName, Process = tolower(InitiatingProcessFileName),
+      RemoteIP, RemotePort, RemoteUrl
+  | sort by DeviceId asc, Process asc, RemoteIP asc, RemotePort asc, Timestamp asc
+  | extend Gap = iff(DeviceId == prev(DeviceId) and Process == prev(Process)
+      and RemoteIP == prev(RemoteIP) and RemotePort == prev(RemotePort),
+      datetime_diff("second", Timestamp, prev(Timestamp)), long(null))
+  | where isnotnull(Gap)
+  | summarize Connections = count() + 1, MeanGap = avg(Gap), Jitter = stdev(Gap) / avg(Gap),
+      LastSeen = max(Timestamp), DeviceName = take_any(DeviceName),
+      RemoteUrl = take_anyif(RemoteUrl, isnotempty(RemoteUrl))
+      by DeviceId, Process, RemoteIP, RemotePort
+  | where Connections >= 12 and MeanGap >= 30 and Jitter <= 0.1
+  | project DeviceName, DeviceId, Process, RemoteIP, RemotePort, RemoteUrl, Connections,
+      MeanGapSeconds = round(MeanGap), Jitter = round(Jitter, 3), LastSeen
+  | order by Jitter asc, Connections desc
+triage: >-
+  Look the address and its RemoteUrl up: a vendor's update or telemetry service on one device
+  (a VPN client, a backup agent) is benign, and worth an exclusion here once confirmed. A script
+  host, rundll32, a process from a user's folder, or an address with no name and no reputation is
+  not: isolate the device and read its timeline from the first connection. Some implants add
+  jitter of 10 to 30 per cent; raise the 0.1 for a wider net, at the cost of more rows.
+promote: >-
+  Not as a rule: the gaps need a day of connections, more than a rule's run reads, and the
+  popular-address list needs the whole estate. When the hunt finds an implant, block its
+  address with an indicator and hunt for it by name.

@@ -1,16 +1,18 @@
 # /// script
 # requires-python = ">=3.11"
 # ///
-"""Write docs/rules.md, the catalogue of rules, and the README's summary of it.
+"""Write docs/rules.md and docs/hunts.md, the catalogues of rules and hunts, and the README's
+summaries of them.
 
-Each rule's YAML is read as JSON through `ldo yaml show --json`, so this needs nothing beyond
-the standard library. The summary goes between the README's BEGIN_RULES and END_RULES markers,
-as terraform-docs fills a module's README. With --check, nothing is written: it fails if either
-is out of step.
+Each file's YAML is read as JSON through `ldo yaml show --json`, so this needs nothing beyond
+the standard library. The summaries go between the README's BEGIN_RULES and END_RULES markers,
+and BEGIN_HUNTS and END_HUNTS, as terraform-docs fills a module's README. With --check, nothing
+is written: it fails if any is out of step, or if a hunt's tables are not those its query reads.
 """
 
 import argparse
 import json
+import re
 import shlex
 import subprocess
 import sys
@@ -18,8 +20,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOGUE = ROOT / "docs" / "rules.md"
+HUNTS = ROOT / "docs" / "hunts.md"
 README = ROOT / "README.md"
 BEGIN, END = "<!-- BEGIN_RULES -->", "<!-- END_RULES -->"
+BEGIN_HUNTS, END_HUNTS = "<!-- BEGIN_HUNTS -->", "<!-- END_HUNTS -->"
+# Defender's advanced hunting tables are named ...Events or ...Info; no column is.
+TABLE = re.compile(r"\b[A-Z][A-Za-z]*(?:Events|Info)\b")
 TACTICS = [
     "Reconnaissance", "ResourceDevelopment", "InitialAccess", "Execution", "Persistence",
     "PrivilegeEscalation", "DefenseEvasion", "CredentialAccess", "Discovery", "LateralMovement",
@@ -49,10 +55,10 @@ def words(tactic: str) -> str:
     return spaced.replace(" And ", " and ")
 
 
-def techniques(rule: dict) -> list[str]:
-    """Each technique a rule maps to, its sub-techniques where it names them."""
+def techniques(mitre: list[dict]) -> list[str]:
+    """Each technique a rule or hunt maps to, its sub-techniques where it names them."""
     found: list[str] = []
-    for mapping in rule["alert"].get("mitre", []):
+    for mapping in mitre:
         for item in mapping.get("techniques", []):
             if isinstance(item, str):
                 found.append(item.upper())
@@ -82,9 +88,97 @@ def row(ldo: list[str], path: Path) -> dict:
         "severity": str(rule["alert"]["severity"]).lower(),
         "schedule": SCHEDULES.get(str(rule["frequency"]).upper(), rule["frequency"]),
         "tactics": [m["tactic"] for m in rule["alert"].get("mitre", [])],
-        "techniques": techniques(rule),
+        "techniques": techniques(rule["alert"].get("mitre", [])),
         "cases": len(cases),
     }
+
+
+def hunt_row(ldo: list[str], path: Path) -> dict:
+    """What the catalogue says of one hunt."""
+    hunt = read(ldo, path)
+    relative = path.relative_to(ROOT)
+    tests = ROOT / "tests" / relative
+    cases = read(ldo, tests).get("cases", []) if tests.exists() else []
+    return {
+        "id": path.stem,
+        "file": relative.as_posix(),
+        "category": relative.parts[1],
+        "name": hunt["title"],
+        "question": " ".join(str(hunt["question"]).split()),
+        "tables": hunt["tables"],
+        "read": sorted(set(TABLE.findall(hunt["query"]))),
+        "tactics": [m["tactic"] for m in hunt["mitre"]],
+        "techniques": techniques(hunt["mitre"]),
+        "cases": len(cases),
+    }
+
+
+def hunt_table(rows: list[dict]) -> list[str]:
+    """One category's hunts as a markdown table."""
+    lines = [
+        "| Hunt | The question it answers | Reads | ATT&CK | Tests |",
+        "| ---- | ----------------------- | ----- | ------ | ----- |",
+    ]
+    for r in sorted(rows, key=lambda r: r["id"]):
+        mapped = ", ".join(link(t) for t in r["techniques"])
+        lines.append(
+            f"| [{r['name']}](../{r['file']}) | {r['question']} | {', '.join(r['tables'])} "
+            f"| {mapped} | [{r['cases']}](../tests/{r['file']}) |"
+        )
+    return lines
+
+
+def render_hunts(rows: list[dict]) -> str:
+    """The whole catalogue of hunts."""
+    cases = sum(r["cases"] for r in rows)
+    lines = [
+        "# The hunts",
+        "",
+        (
+            "Written by `just catalogue` from the hunts and their tests: do not edit it by hand. "
+            f"{len(rows)} hunts, tested by {cases} cases. Run one in the tenant with "
+            "`just hunt hunts/<category>/<name>.yaml`; [Hunting](hunting.md) says how to read "
+            "its rows."
+        ),
+        "",
+    ]
+    for category in sorted({r["category"] for r in rows}):
+        mine = [r for r in rows if r["category"] == category]
+        lines += [f"## {category}", "", *hunt_table(mine), ""]
+    lines += ["## ATT&CK coverage", "", *coverage(rows, "Hunts"), ""]
+    return "\n".join(lines)
+
+
+def hunt_summary(rows: list[dict]) -> list[str]:
+    """The README's account of the hunts."""
+    covered = sum(1 for tactic in TACTICS if any(tactic in r["tactics"] for r in rows))
+    cases = sum(r["cases"] for r in rows)
+    lines = [
+        (
+            f"{len(rows)} hunts, tested by {cases} cases, covering {covered} of the "
+            f"{len(TACTICS)} ATT&CK tactics:"
+        ),
+        "",
+        "| Category | Hunts | Tests |",
+        "| -------- | ----- | ----- |",
+    ]
+    for category in sorted({r["category"] for r in rows}):
+        mine = [r for r in rows if r["category"] == category]
+        lines.append(
+            f"| [{category}](docs/hunts.md#{category}) | {len(mine)} "
+            f"| {sum(r['cases'] for r in mine)} |"
+        )
+    return lines
+
+
+def mismatched_tables(rows: list[dict]) -> list[str]:
+    """Each hunt whose tables are not the ones its query reads."""
+    return [
+        f"{r['file']}: tables says {', '.join(r['tables'])}, but the query reads "
+        f"{', '.join(r['read'])}"
+        for r in rows
+        if sorted(r["tables"]) != r["read"]
+    ]
 
 
 def table(rows: list[dict]) -> list[str]:
@@ -102,9 +196,9 @@ def table(rows: list[dict]) -> list[str]:
     return lines
 
 
-def coverage(rows: list[dict]) -> list[str]:
-    """How many rules cover each tactic, in ATT&CK's order."""
-    lines = ["| Tactic | Rules |", "| ------ | ----- |"]
+def coverage(rows: list[dict], heading: str = "Rules") -> list[str]:
+    """How many rules (or hunts) cover each tactic, in ATT&CK's order."""
+    lines = [f"| Tactic | {heading} |", f"| ------ | {'-' * len(heading)} |"]
     for tactic in TACTICS:
         covering = sorted(r["id"] for r in rows if tactic in r["tactics"])
         named = ", ".join(covering) if covering else "none yet"
@@ -162,14 +256,20 @@ def summary(rows: list[dict]) -> list[str]:
     return lines
 
 
-def readme(rows: list[dict]) -> str:
-    """The README, its summary of the rules brought up to date."""
+def between(text: str, begin: str, end: str, lines: list[str]) -> str:
+    """``text`` with what is between its ``begin`` and ``end`` markers replaced by ``lines``."""
+    if text.count(begin) != 1 or text.count(end) != 1:
+        sys.exit(f"README.md needs one {begin} and one {end}, around a summary")
+    before, rest = text.split(begin)
+    after = rest.split(end)[1]
+    return "\n".join([before + begin, *lines, end + after])
+
+
+def readme(rows: list[dict], hunts: list[dict]) -> str:
+    """The README, its summaries of the rules and hunts brought up to date."""
     text = README.read_text(encoding="utf-8")
-    if text.count(BEGIN) != 1 or text.count(END) != 1:
-        sys.exit(f"README.md needs one {BEGIN} and one {END}, around the rules' summary")
-    before, rest = text.split(BEGIN)
-    after = rest.split(END)[1]
-    return "\n".join([before + BEGIN, *summary(rows), END + after])
+    text = between(text, BEGIN, END, summary(rows))
+    return between(text, BEGIN_HUNTS, END_HUNTS, hunt_summary(hunts))
 
 
 def main() -> None:
@@ -181,18 +281,25 @@ def main() -> None:
     ldo = shlex.split(given.ldo)
     rules = sorted((ROOT / "rules").rglob("*.y*ml"))
     rows = [row(ldo, path) for path in rules]
-    written = {CATALOGUE: render(rows), README: readme(rows)}
+    hunts = [hunt_row(ldo, path) for path in sorted((ROOT / "hunts").rglob("*.y*ml"))]
+    written = {CATALOGUE: render(rows), HUNTS: render_hunts(hunts), README: readme(rows, hunts)}
     if given.check:
+        mismatched = mismatched_tables(hunts)
+        if mismatched:
+            sys.exit("\n".join(mismatched))
         for path, text in written.items():
             if not path.exists() or path.read_text(encoding="utf-8") != text:
                 name = path.relative_to(ROOT).as_posix()
-                sys.exit(f"{name} is out of step with the rules: run `just catalogue`")
-        print("docs/rules.md and the README's summary are in step with the rules.")
+                sys.exit(f"{name} is out of step with the rules and hunts: run `just catalogue`")
+        print("docs/rules.md, docs/hunts.md and the README's summaries are in step.")
         return
     CATALOGUE.parent.mkdir(exist_ok=True)
     for path, text in written.items():
         path.write_text(text, encoding="utf-8", newline="\n")
-    print(f"wrote docs/rules.md and the README's summary: {len(rules)} rules")
+    print(
+        f"wrote docs/rules.md, docs/hunts.md and the README's summaries: {len(rules)} rules, "
+        f"{len(hunts)} hunts"
+    )
 
 
 if __name__ == "__main__":

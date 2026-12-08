@@ -1,0 +1,27 @@
+cases:
+  - name: One person consents to a new application
+    expect: rows
+    count: 1
+    columns: [App, OAuthAppId, People, ConsentedBy, FirstConsent]
+    rows:
+      CloudAppEvents:
+        - {Timestamp: -2h, ActionType: Consent to application., ObjectName: PDF Converter Pro, OAuthAppId: c0ffee00-0000-4000-8000-000000000001, AccountObjectId: b1c2d3e4-0000-4000-8000-00000000a001, AccountDisplayName: Sam Taylor, IPAddress: 192.0.2.44}
+  - name: An application three people use
+    expect: no_rows
+    rows:
+      CloudAppEvents:
+        - {Timestamp: -5d, ActionType: Consent to application., ObjectName: Team Planner, AccountObjectId: b1c2d3e4-0000-4000-8000-00000000a001}
+        - {Timestamp: -3d, ActionType: Consent to application., ObjectName: Team Planner, AccountObjectId: b1c2d3e4-0000-4000-8000-00000000a002}
+        - {Timestamp: -2h, ActionType: Consent to application., ObjectName: Team Planner, AccountObjectId: b1c2d3e4-0000-4000-8000-00000000a003}
+  - name: An application first consented to three weeks ago
+    description: Its consent is not new this week, whoever consents again.
+    expect: no_rows
+    rows:
+      CloudAppEvents:
+        - {Timestamp: -21d, ActionType: Consent to application., ObjectName: PDF Converter Pro, AccountObjectId: b1c2d3e4-0000-4000-8000-00000000a001}
+        - {Timestamp: -2h, ActionType: Consent to application., ObjectName: PDF Converter Pro, AccountObjectId: b1c2d3e4-0000-4000-8000-00000000a001}
+  - name: Another action on a new application
+    expect: no_rows
+    rows:
+      CloudAppEvents:
+        - {Timestamp: -2h, ActionType: Add service principal., ObjectName: PDF Converter Pro, AccountObjectId: b1c2d3e4-0000-4000-8000-00000000a001}
