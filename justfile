@@ -7,10 +7,8 @@
 
 set windows-shell := ["pwsh", "-NoLogo", "-NoProfile", "-Command"]
 
-# The ldo that checks and tests the rules, run by uv without installing it. A commit for now, as
-# `xdr hunts test` is not in a release yet: back to `libre-devops-helpers==VERSION` from PyPI
-# (which Renovate moves) once it is.
-ldo := "uvx --from git+https://github.com/libre-devops/ldo-cli@67d28d38ddc20eff54aa4992097a7bec059bbc78 ldo"
+# The ldo that checks and tests the rules, a release from PyPI (Renovate moves it), run by uv without installing it.
+ldo := "uvx --from libre-devops-helpers==0.12.0 ldo"
 
 # Microsoft's Kusto emulator, pinned by digest (Renovate moves it), on this machine's port.
 emulator_image := "mcr.microsoft.com/azuredataexplorer/kustainer-linux:latest@sha256:d3ac2120f5c1bec7144dc585d4f586f28e4f1c46211303ac5d4f356868c714f0"
