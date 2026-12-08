@@ -1,42 +1,75 @@
+# In a Group Membership changed event, the Account columns are whoever made the change and
+# TargetAccountUpn is the member, so these rows give both.
 cases:
   - name: Added to Domain Admins and removed three hours later
     expect: rows
     count: 1
-    columns: [AccountName, Group, AddedAt, RemovedAt, HoursHeld, Actors]
+    columns: [Member, Group, AddedAt, RemovedAt, HoursHeld, AddedBy, RemovedBy]
     rows:
       IdentityDirectoryEvents:
-        - {Timestamp: -5h, ActionType: Group Membership changed, AccountSid: S-1-5-21-1-2-3-1107, AccountDomain: contoso, AccountName: jamie, AdditionalFields: {TO.GROUP: Domain Admins, ACTOR.ACCOUNT: svc-backup}}
-        - {Timestamp: -2h, ActionType: Group Membership changed, AccountSid: S-1-5-21-1-2-3-1107, AccountDomain: contoso, AccountName: jamie, AdditionalFields: {FROM.GROUP: Domain Admins, ACTOR.ACCOUNT: svc-backup}}
+        - {Timestamp: -5h, ActionType: Group Membership changed, AccountDomain: contoso, AccountName: adm-a, TargetAccountUpn: jamie@contoso.com, AdditionalFields: {TO.GROUP: Domain Admins}}
+        - {Timestamp: -2h, ActionType: Group Membership changed, AccountDomain: contoso, AccountName: adm-a, TargetAccountUpn: jamie@contoso.com, AdditionalFields: {FROM.GROUP: Domain Admins}}
   - name: The group's name in another case is the same group
     expect: rows
     count: 1
     rows:
       IdentityDirectoryEvents:
-        - {Timestamp: -5h, ActionType: Group Membership changed, AccountSid: S-1-5-21-1-2-3-1107, AccountName: jamie, AdditionalFields: {TO.GROUP: Domain Admins}}
-        - {Timestamp: -2h, ActionType: Group Membership changed, AccountSid: S-1-5-21-1-2-3-1107, AccountName: jamie, AdditionalFields: {FROM.GROUP: domain admins}}
+        - {Timestamp: -5h, ActionType: Group Membership changed, TargetAccountUpn: jamie@contoso.com, AdditionalFields: {TO.GROUP: Domain Admins}}
+        - {Timestamp: -2h, ActionType: Group Membership changed, TargetAccountUpn: jamie@contoso.com, AdditionalFields: {FROM.GROUP: domain admins}}
+  - name: Two short stays a week apart are both found
+    description: Pairing the first addition with the last removal would see one stay of a week.
+    expect: rows
+    count: 2
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -9d, ActionType: Group Membership changed, AccountName: adm-a, TargetAccountUpn: jamie@contoso.com, AdditionalFields: {TO.GROUP: Domain Admins}}
+        - {Timestamp: -8d, ActionType: Group Membership changed, AccountName: adm-a, TargetAccountUpn: jamie@contoso.com, AdditionalFields: {FROM.GROUP: Domain Admins}}
+        - {Timestamp: -5h, ActionType: Group Membership changed, AccountName: adm-a, TargetAccountUpn: jamie@contoso.com, AdditionalFields: {TO.GROUP: Domain Admins}}
+        - {Timestamp: -2h, ActionType: Group Membership changed, AccountName: adm-a, TargetAccountUpn: jamie@contoso.com, AdditionalFields: {FROM.GROUP: Domain Admins}}
+  - name: A nested group added and removed is found by its name
+    expect: rows
+    count: 1
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -5h, ActionType: Group Membership changed, AccountName: adm-a, AdditionalFields: {TO.GROUP: Domain Admins, TARGET_OBJECT.GROUP: Helpdesk Tier 2}}
+        - {Timestamp: -2h, ActionType: Group Membership changed, AccountName: adm-a, AdditionalFields: {FROM.GROUP: Domain Admins, TARGET_OBJECT.GROUP: Helpdesk Tier 2}}
+  - name: One administrator adds one account and removes another
+    description: The same person made both changes, to two different members.
+    expect: no_rows
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -5h, ActionType: Group Membership changed, AccountName: adm-a, TargetAccountUpn: jamie@contoso.com, AdditionalFields: {TO.GROUP: Domain Admins}}
+        - {Timestamp: -2h, ActionType: Group Membership changed, AccountName: adm-a, TargetAccountUpn: sam@contoso.com, AdditionalFields: {FROM.GROUP: Domain Admins}}
+  - name: Added to one group and removed from another
+    description: In name order the removal follows the addition, as in a short stay.
+    expect: no_rows
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -5h, ActionType: Group Membership changed, TargetAccountUpn: jamie@contoso.com, AdditionalFields: {TO.GROUP: Backup Operators}}
+        - {Timestamp: -2h, ActionType: Group Membership changed, TargetAccountUpn: jamie@contoso.com, AdditionalFields: {FROM.GROUP: Domain Admins}}
   - name: Added and still a member
     description: privileged-group-member-added alerts on this; the hunt is for the short stays.
     expect: no_rows
     rows:
       IdentityDirectoryEvents:
-        - {Timestamp: -5h, ActionType: Group Membership changed, AccountSid: S-1-5-21-1-2-3-1107, AccountName: jamie, AdditionalFields: {TO.GROUP: Domain Admins}}
+        - {Timestamp: -5h, ActionType: Group Membership changed, TargetAccountUpn: jamie@contoso.com, AdditionalFields: {TO.GROUP: Domain Admins}}
   - name: Held for eight days
     description: A project's access, granted and taken away on schedule.
     expect: no_rows
     rows:
       IdentityDirectoryEvents:
-        - {Timestamp: -10d, ActionType: Group Membership changed, AccountSid: S-1-5-21-1-2-3-1107, AccountName: jamie, AdditionalFields: {TO.GROUP: Backup Operators}}
-        - {Timestamp: -2d, ActionType: Group Membership changed, AccountSid: S-1-5-21-1-2-3-1107, AccountName: jamie, AdditionalFields: {FROM.GROUP: Backup Operators}}
+        - {Timestamp: -10d, ActionType: Group Membership changed, TargetAccountUpn: jamie@contoso.com, AdditionalFields: {TO.GROUP: Backup Operators}}
+        - {Timestamp: -2d, ActionType: Group Membership changed, TargetAccountUpn: jamie@contoso.com, AdditionalFields: {FROM.GROUP: Backup Operators}}
   - name: Removed, then added back
     description: Taken out of the group and returned, which is not a short stay.
     expect: no_rows
     rows:
       IdentityDirectoryEvents:
-        - {Timestamp: -5h, ActionType: Group Membership changed, AccountSid: S-1-5-21-1-2-3-1107, AccountName: jamie, AdditionalFields: {FROM.GROUP: Domain Admins}}
-        - {Timestamp: -2h, ActionType: Group Membership changed, AccountSid: S-1-5-21-1-2-3-1107, AccountName: jamie, AdditionalFields: {TO.GROUP: Domain Admins}}
+        - {Timestamp: -5h, ActionType: Group Membership changed, TargetAccountUpn: jamie@contoso.com, AdditionalFields: {FROM.GROUP: Domain Admins}}
+        - {Timestamp: -2h, ActionType: Group Membership changed, TargetAccountUpn: jamie@contoso.com, AdditionalFields: {TO.GROUP: Domain Admins}}
   - name: A group that is not privileged
     expect: no_rows
     rows:
       IdentityDirectoryEvents:
-        - {Timestamp: -5h, ActionType: Group Membership changed, AccountSid: S-1-5-21-1-2-3-1107, AccountName: jamie, AdditionalFields: {TO.GROUP: Marketing}}
-        - {Timestamp: -2h, ActionType: Group Membership changed, AccountSid: S-1-5-21-1-2-3-1107, AccountName: jamie, AdditionalFields: {FROM.GROUP: Marketing}}
+        - {Timestamp: -5h, ActionType: Group Membership changed, TargetAccountUpn: jamie@contoso.com, AdditionalFields: {TO.GROUP: Marketing}}
+        - {Timestamp: -2h, ActionType: Group Membership changed, TargetAccountUpn: jamie@contoso.com, AdditionalFields: {FROM.GROUP: Marketing}}

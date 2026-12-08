@@ -34,7 +34,8 @@ query: |
 triage: >-
   A VPN or a mobile network that exits in another country explains most rows: the ISP column and
   IsAnonymousProxy say which, and the same pair of countries for the same person every day is
-  their routine. A country the organisation has no one in, an ISP that is a hosting company, or
+  their routine. So does Microsoft acting for the person from its own data centres: an ISP of
+  Microsoft on one side is rarely travel. A country the organisation has no one in, an ISP that is a hosting company, or
   actions in the second country that change things (inbox rules, consents, downloads) mean
   revoking the account's sessions and resetting its password.
 promote: >-

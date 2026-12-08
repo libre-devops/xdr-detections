@@ -1,9 +1,9 @@
 # yaml-language-server: $schema=../../schema/hunt.schema.json
 #
 # Order of events: privileged-group-member-added alerts on the addition, and an intruder who
-# expects that removes the account again within hours, once it has done its work. Pairing each
-# addition with a later removal of the same account from the same group finds the short stays,
-# which change control rarely explains.
+# expects that removes the account again within hours, once it has done its work. Putting each
+# member's changes to each group in time order, and pairing every removal with the addition just
+# before it, finds each short stay, however many there were.
 title: Privileged group membership held briefly
 question: >-
   Which accounts were added to a privileged Active Directory group and removed from it again
@@ -22,23 +22,33 @@ query: |
   | where Timestamp > ago(30d)
   | where ActionType == "Group Membership changed"
   | extend Fields = parse_json(AdditionalFields)
-  | extend Added = tostring(Fields["TO.GROUP"]), Removed = tostring(Fields["FROM.GROUP"]),
-      Actor = tostring(Fields["ACTOR.ACCOUNT"])
-  | extend Group = iff(isnotempty(Added), Added, Removed)
-  | where Group in~ (privileged)
-  | summarize AddedAt = minif(Timestamp, isnotempty(Added)),
-      RemovedAt = maxif(Timestamp, isnotempty(Removed)), Actors = make_set(Actor, 5)
-      by AccountSid, AccountDomain, AccountName, Group = tolower(Group)
-  | where isnotnull(AddedAt) and isnotnull(RemovedAt) and RemovedAt > AddedAt
-  | extend HoursHeld = round(datetime_diff("minute", RemovedAt, AddedAt) / 60.0, 1)
+  | extend Added = tostring(Fields["TO.GROUP"]), Removed = tostring(Fields["FROM.GROUP"])
+  // In this event the Account columns are whoever made the change. The member is the target: a
+  // user, or a group nested in this one.
+  | extend Group = tolower(iff(isnotempty(Added), Added, Removed)),
+      Change = iff(isnotempty(Added), "Added", "Removed"),
+      Member = tolower(coalesce(TargetAccountUpn, TargetAccountDisplayName,
+          tostring(Fields["TARGET_OBJECT.USER"]), tostring(Fields["TARGET_OBJECT.GROUP"]))),
+      ChangedBy = iff(isnotempty(AccountName), strcat(AccountDomain, @"\", AccountName), "")
+  | where Group in~ (privileged) and isnotempty(Member)
+  | project Timestamp, Member, Group, Change, ChangedBy
+  | sort by Member asc, Group asc, Timestamp asc
+  // Each removal, with the change before it: the row before a member's first change in a group
+  // is another member's, or another group's.
+  | extend SameMembership = Member == prev(Member) and Group == prev(Group),
+      PreviousChange = prev(Change), AddedAt = prev(Timestamp), AddedBy = prev(ChangedBy)
+  | where Change == "Removed" and SameMembership and PreviousChange == "Added"
+  | extend HoursHeld = round(datetime_diff("minute", Timestamp, AddedAt) / 60.0, 1)
   | where HoursHeld <= 24
+  | project AddedAt, RemovedAt = Timestamp, HoursHeld, Member, Group, AddedBy,
+      RemovedBy = ChangedBy
   | order by AddedAt desc
 triage: >-
   Match each row to a change ticket or a just-in-time access request: some teams grant Domain
-  Admins for an afternoon on purpose, and Actors names who did it. No ticket, an actor who is not
-  an administrator, or an account that is a service account or has no reason to administer the
-  domain means finding what the account did while it held the group: its logons and directory
-  changes between AddedAt and RemovedAt.
+  Admins for an afternoon on purpose, and AddedBy and RemovedBy say who did it. No ticket, a
+  changer who is not an administrator, the same member held briefly more than once, or a member
+  that is a service account or has no reason to administer the domain means finding what it did
+  while it held the group: its logons and directory changes between AddedAt and RemovedAt.
 promote: >-
   It could be a daily rule (an addition and removal both inside its look-back), but the addition
   already alerts; this hunt is for reviewing the removals that alert alone would not explain.

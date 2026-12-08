@@ -38,8 +38,8 @@ triage: >-
   Ask whether the account has a reason: a project starting, a migration, a sync client set up
   on a new device (Apps and Addresses show which). An account under notice, one whose downloads
   came from an address it has not used, or files from many sites at once is worth escalating:
-  revoke its sessions and see what was taken, then mass-file-deletion's and the anonymous links
-  rule's alerts for the same account.
+  revoke its sessions, see what was taken, and read the same account's alerts from
+  mass-file-deletion and anonymous-links-burst.
 promote: >-
   Not as a rule: the baseline needs two weeks. For a fixed limit everyone shares, a rule on the
   count alone is simpler; this hunt is for the people that limit does not fit.

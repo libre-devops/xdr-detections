@@ -18,16 +18,20 @@ query: |
   CloudAppEvents
   | where Timestamp > ago(30d)
   | where ActionType == "Consent to application."
+  // Count by the application's id, not its name: a consent phish can take the name of an
+  // application everyone uses, and would hide among its consents.
+  | extend AppKey = iff(isnotempty(OAuthAppId), OAuthAppId, tolower(ObjectName))
   | summarize Consents = count(), People = dcount(AccountObjectId), FirstConsent = min(Timestamp),
       ConsentedBy = make_set(AccountDisplayName, 5),
-      arg_max(Timestamp, IPAddress, OAuthAppId) by App = ObjectName
+      arg_max(Timestamp, ObjectName, IPAddress, OAuthAppId) by AppKey
   | where People <= 2 and FirstConsent > ago(7d)
-  | project FirstConsent, LastConsent = Timestamp, App, OAuthAppId, People, Consents, ConsentedBy,
-      IPAddress
+  | project FirstConsent, LastConsent = Timestamp, App = ObjectName, OAuthAppId, People, Consents,
+      ConsentedBy, IPAddress
   | order by FirstConsent desc
 triage: >-
   Find the application by OAuthAppId in Entra ID: its publisher, whether it is verified, and the
-  permissions granted. A known product a person asked for is benign, though it may belong on the
+  permissions granted. An App that shares its name with one the organisation uses, under another
+  OAuthAppId, is an imitation until shown otherwise. A known product a person asked for is benign, though it may belong on the
   list of approved applications. An unverified publisher, a name imitating Microsoft or a
   well-known tool, or permissions to read mail or files for an application that should not need
   them: revoke the grant, disable the application, and ask the person what page they consented on.

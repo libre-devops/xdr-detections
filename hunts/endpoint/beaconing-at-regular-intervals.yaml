@@ -42,7 +42,10 @@ triage: >-
   (a VPN client, a backup agent) is benign, and worth an exclusion here once confirmed. A script
   host, rundll32, a process from a user's folder, or an address with no name and no reputation is
   not: isolate the device and read its timeline from the first connection. Some implants add
-  jitter of 10 to 30 per cent; raise the 0.1 for a wider net, at the cost of more rows.
+  jitter of 10 to 30 per cent; raise the 0.1 for a wider net, at the cost of more rows. No rows is
+  not proof of no beacon: Defender does not record every connection, and with aggregated
+  reporting turned on it reports repeated ones once an hour as ConnectionSuccessAggregatedReport,
+  which this hunt does not read.
 promote: >-
   Not as a rule: the gaps need a day of connections, more than a rule's run reads, and the
   popular-address list needs the whole estate. When the hunt finds an implant, block its

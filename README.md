@@ -162,14 +162,14 @@ never used. Each hunt is a YAML file in `hunts/`, never deployed, tested in the 
 rule (rows in, rows or none out), and run in the tenant with `just hunt`:
 
 <!-- BEGIN_HUNTS -->
-12 hunts, tested by 54 cases, covering 10 of the 14 ATT&CK tactics:
+12 hunts, tested by 60 cases, covering 10 of the 14 ATT&CK tactics:
 
 | Category | Hunts | Tests |
 | -------- | ----- | ----- |
-| [cloud-apps](docs/hunts.md#cloud-apps) | 3 | 12 |
-| [email](docs/hunts.md#email) | 2 | 10 |
+| [cloud-apps](docs/hunts.md#cloud-apps) | 3 | 13 |
+| [email](docs/hunts.md#email) | 2 | 11 |
 | [endpoint](docs/hunts.md#endpoint) | 4 | 17 |
-| [identity](docs/hunts.md#identity) | 3 | 15 |
+| [identity](docs/hunts.md#identity) | 3 | 19 |
 <!-- END_HUNTS -->
 
 [The hunts](docs/hunts.md) lists each with the question it answers, and [Hunting](docs/hunting.md)

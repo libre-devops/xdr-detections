@@ -31,8 +31,8 @@ query: |
   | order by NewDevices desc
 triage: >-
   Ask who owns the account. An administrator building or patching machines, a helpdesk account
-  during a rollout, or a vulnerability scanner's account is expected; confirm with them and note
-  it. An ordinary user's account, a service account reaching desktops, or logons from one device
+  during a rollout, a vulnerability scanner's account, or a management server's own account (its
+  name ends in $) reaching newly built devices is expected; confirm with them and note it. An ordinary user's account, a service account reaching desktops, or logons from one device
   in quick succession (From holds one address) is lateral movement: disable the account and look
   at the first device it came from.
 promote: >-

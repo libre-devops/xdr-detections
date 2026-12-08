@@ -13,6 +13,16 @@ cases:
         - {Timestamp: -5d, ActionType: Consent to application., ObjectName: Team Planner, AccountObjectId: b1c2d3e4-0000-4000-8000-00000000a001}
         - {Timestamp: -3d, ActionType: Consent to application., ObjectName: Team Planner, AccountObjectId: b1c2d3e4-0000-4000-8000-00000000a002}
         - {Timestamp: -2h, ActionType: Consent to application., ObjectName: Team Planner, AccountObjectId: b1c2d3e4-0000-4000-8000-00000000a003}
+  - name: An application named like one everyone uses, under its own id
+    description: Three people use the real Team Planner; one consents to another with its name.
+    expect: rows
+    count: 1
+    rows:
+      CloudAppEvents:
+        - {Timestamp: -20d, ActionType: Consent to application., ObjectName: Team Planner, OAuthAppId: c0ffee00-0000-4000-8000-000000000002, AccountObjectId: b1c2d3e4-0000-4000-8000-00000000a001}
+        - {Timestamp: -10d, ActionType: Consent to application., ObjectName: Team Planner, OAuthAppId: c0ffee00-0000-4000-8000-000000000002, AccountObjectId: b1c2d3e4-0000-4000-8000-00000000a002}
+        - {Timestamp: -5d, ActionType: Consent to application., ObjectName: Team Planner, OAuthAppId: c0ffee00-0000-4000-8000-000000000002, AccountObjectId: b1c2d3e4-0000-4000-8000-00000000a003}
+        - {Timestamp: -2h, ActionType: Consent to application., ObjectName: Team Planner, OAuthAppId: c0ffee00-0000-4000-8000-000000000003, AccountObjectId: b1c2d3e4-0000-4000-8000-00000000a004}
   - name: An application first consented to three weeks ago
     description: Its consent is not new this week, whoever consents again.
     expect: no_rows

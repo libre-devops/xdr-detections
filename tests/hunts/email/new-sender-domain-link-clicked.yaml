@@ -2,7 +2,7 @@ cases:
   - name: A link clicked in mail from a domain first seen today
     expect: rows
     count: 1
-    columns: [ClickTime, ClickedBy, Url, Domain, Subject]
+    columns: [ClickTime, ClickedBy, Url, Domain, Subject, Recipients]
     rows:
       EmailEvents:
         - {Timestamp: -2h, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000001, EmailDirection: Inbound, DeliveryAction: Delivered, SenderFromAddress: billing@c0ntoso-invoices.example, SenderFromDomain: c0ntoso-invoices.example, RecipientEmailAddress: alex@contoso.com, Subject: Overdue invoice}
@@ -16,6 +16,17 @@ cases:
         - {Timestamp: -2h, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000001, EmailDirection: Inbound, DeliveryAction: Delivered, SenderFromDomain: c0ntoso-invoices.example}
       UrlClickEvents:
         - {Timestamp: -1h, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000001, ActionType: ClickBlocked, IsClickedThrough: true, Url: 'https://c0ntoso-invoices.example/pay'}
+  - name: A message to three people, one of whom clicks
+    description: One click is one row, however many people the message went to.
+    expect: rows
+    count: 1
+    rows:
+      EmailEvents:
+        - {Timestamp: -2h, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000001, EmailDirection: Inbound, DeliveryAction: Delivered, SenderFromDomain: c0ntoso-invoices.example, RecipientEmailAddress: alex@contoso.com}
+        - {Timestamp: -2h, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000001, EmailDirection: Inbound, DeliveryAction: Delivered, SenderFromDomain: c0ntoso-invoices.example, RecipientEmailAddress: sam@contoso.com}
+        - {Timestamp: -2h, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000001, EmailDirection: Inbound, DeliveryAction: Delivered, SenderFromDomain: c0ntoso-invoices.example, RecipientEmailAddress: jo@contoso.com}
+      UrlClickEvents:
+        - {Timestamp: -1h, NetworkMessageId: 5d1f0c3a-0000-4000-8000-000000000001, ActionType: ClickAllowed, AccountUpn: sam@contoso.com, Url: 'https://c0ntoso-invoices.example/pay'}
   - name: A link clicked in mail from a domain that wrote last week too
     description: A supplier the organisation already hears from. Domains compare in any case.
     expect: no_rows

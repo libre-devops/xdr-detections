@@ -24,21 +24,25 @@ query: |
   | where EmailDirection == "Inbound" and DeliveryAction == "Delivered"
   | extend Domain = tolower(SenderFromDomain)
   | join kind=leftanti known on Domain
+  // EmailEvents has a row for each recipient: keep one per message, or each click would repeat
+  // once for every person the message went to. The clicks say who clicked.
+  | summarize Recipients = dcount(RecipientEmailAddress),
+      arg_max(Timestamp, Domain, SenderFromAddress, Subject, ThreatTypes) by NetworkMessageId
   | join kind=inner (
       UrlClickEvents
       | where Timestamp > ago(recent)
       | where ActionType == "ClickAllowed" or IsClickedThrough == true
       | project ClickTime = Timestamp, NetworkMessageId, ClickedBy = AccountUpn, Url
     ) on NetworkMessageId
-  | project ClickTime, ClickedBy, Url, Domain, SenderFromAddress, Subject, RecipientEmailAddress,
-      ThreatTypes, NetworkMessageId
+  | project ClickTime, ClickedBy, Url, Domain, SenderFromAddress, Subject, Recipients, ThreatTypes,
+      NetworkMessageId
   | order by ClickTime desc
 triage: >-
   Open the message in Explorer (by NetworkMessageId) and the URL in a sandbox. A new supplier, a
   conference or a newsletter someone signed up for is benign. A domain a few days old, one that
   imitates the organisation's or a supplier's, a sign-in page, or a file download is phishing:
   ask whoever clicked whether they entered a password, reset it if so, and remove the message from
-  every mailbox.
+  every mailbox: Recipients says how many people it reached.
 promote: >-
   Not as it is: knowing a domain is new needs the month before. Domains it finds can go on the
   tenant's block list, and a confirmed campaign is better served by a rule on its sender.
