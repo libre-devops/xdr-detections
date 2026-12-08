@@ -1,64 +1,148 @@
-# xdr-detections
+<div align="center">
 
-Custom detection rules for Microsoft Defender XDR: written in YAML, tested on your own machine,
-deployed with Terraform.
+<a href="https://libredevops.org">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://libredevops.org/assets/libre-devops-white.png">
+    <img alt="Libre DevOps" src="https://libredevops.org/assets/libre-devops-black.png" width="320">
+  </picture>
+</a>
 
-This is a worked example of detection engineering as code. Each rule comes with the rows it must
-alert on and the lookalikes it must stay quiet on, and every pull request runs them in Microsoft's
-Kusto emulator. No tenant is needed to know a rule works, and nothing reaches the tenant without
-its tests passing and a reviewer's approval.
+# XDR Detections
+
+Microsoft Defender XDR custom detection rules as code: written in YAML by analysts, tested
+offline, deployed with Terraform.
+
+[![CI](https://github.com/libre-devops/xdr-detections/actions/workflows/ci.yml/badge.svg)](https://github.com/libre-devops/xdr-detections/actions/workflows/ci.yml)
+[![Terraform module](https://img.shields.io/badge/module-xdr--custom--detection--rules-7B42BC?logo=terraform&logoColor=white)](https://registry.terraform.io/modules/libre-devops/xdr-custom-detection-rules/msgraph/latest)
+[![Tested with ldo](https://img.shields.io/badge/tested%20with-ldo-1793D1)](https://github.com/libre-devops/ldo-cli)
+[![LibreDevOpsHelpers](https://img.shields.io/powershellgallery/v/LibreDevOpsHelpers?label=LibreDevOpsHelpers&logo=powershell&logoColor=white&color=5391FE)](https://www.powershellgallery.com/packages/LibreDevOpsHelpers)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
+
+</div>
+
+---
+
+A worked example of detection engineering as code, for a security operations team whose
+analysts write the detections. Each rule is one YAML file, with the rows it must alert on and the
+lookalikes it must stay quiet on beside it, and every pull request runs them in Microsoft's Kusto
+emulator. No tenant is needed to know a rule works, and nothing reaches the tenant without its
+tests passing and a reviewer's approval.
+
+The rules are deployed by the
+[xdr-custom-detection-rules](https://github.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules)
+Terraform module, and checked by the Libre DevOps tools: [ldo](https://github.com/libre-devops/ldo-cli),
+the command line, and [LibreDevOpsHelpers](https://github.com/libre-devops/powershell-helpers),
+the PowerShell module.
+
+---
+
+## How it works
 
 ```text
 rules/<category>/<rule>.yaml    the rule: its query, its alert, ATT&CK and the entities   deployed
 tests/<category>/<rule>.yaml    its cases: rows in, alert or no alert out                 tested
 terraform/                      turns each rule file into a Defender rule, through
                                 libre-devops/xdr-custom-detection-rules/msgraph 4.0.0
+scripts/                        the emulator, the catalogue, and the PowerShell that runs
+                                LibreDevOpsHelpers
 ```
 
 ## What is checked
 
 | Check | What it catches | Run it with |
 | ----- | --------------- | ----------- |
-| YAML | broken YAML, and values Terraform reads differently from what was meant (`on`, `yes`, dates), with line and column | `just lint` |
-| Schema | a misspelt key in a rule, a value the module does not allow, a missing field, with line, column and the key meant | `just lint` |
-| Tests | a rule that misses its attack, fires on a lookalike, or drops a column Defender needs or the rule maps | `just test` |
+| YAML | broken YAML, and values Terraform reads differently from what was meant (`on`, `yes`, dates), with line and column | `just lint` (ldo) |
+| Schema | a misspelt key in a rule, a value the module does not allow, a missing field, with line, column and the key meant | `just lint` (ldo) and `just gate` (LibreDevOpsHelpers) |
+| KQL | a query that does not parse, named before it reaches the emulator or the tenant | `just gate` (LibreDevOpsHelpers) |
+| Tests | a rule that misses its attack, fires on a lookalike, or drops a column Defender needs or the rule maps | `just test` (ldo) |
 | House rules | a rule outside a known category, without ATT&CK, or informational | `just terraform` |
-| Catalogue | [docs/rules.md](docs/rules.md) out of step with the rules | `just lint` |
+| Catalogue | [docs/rules.md](docs/rules.md), or the summary below, out of step with the rules | `just lint` |
+| PowerShell | a PSScriptAnalyzer finding or a failing Pester test in `scripts/` | `just pwsh-check` |
 | The tenant | each query run against the tenant's own schema before the rule is created or changed | the deploy workflow |
 
-The YAML, schema and test checks are [ldo](https://github.com/libre-devops/ldo-cli)'s
-(`ldo yaml check` and `ldo xdr detections test`); the house rules are Terraform's own
-`terraform test`, with Graph mocked.
+Every pull request runs them all, on Linux and on Windows, apart from the tests, which run on
+Linux beside the emulator.
 
 ## Quick start
 
-You need [uv](https://docs.astral.sh/uv/), [just](https://just.systems), Terraform 1.9 or later,
-and Podman or Docker.
+You need [uv](https://docs.astral.sh/uv/), [just](https://just.systems),
+[PowerShell](https://learn.microsoft.com/powershell/scripting/install/installing-powershell) 7.4
+or later, Terraform 1.9 or later, and Podman or Docker.
 
 ```sh
 just check                      # everything CI runs
 just test                       # only the rules' tests (starts the emulator if need be)
 just test --case "Real-time monitoring turned off"
+just gate                       # parse every rule's query as KQL, offline
 just new endpoint my-new-rule   # a new rule and its tests, from the templates
 ```
 
 The first `just test` pulls Microsoft's emulator, about 3.6 GB. Starting it accepts Microsoft's
 licence: `just emulator-licence` shows it.
 
+## With PowerShell
+
+The scripts in `scripts/` import LibreDevOpsHelpers at the version this repository pins,
+installing it first if need be, so they run as they are:
+
+```powershell
+# Every rule through the detection gate: the YAML, the module's schema and the KQL, offline.
+./scripts/Test-DetectionRule.ps1 -SchemaPath ./terraform/.terraform/modules/detection_rules/schema/custom-detection.schema.json
+
+# The alerts each rule would have raised over the last 30 days: the number a pull request asks for.
+Connect-AzAccount -Tenant 00000000-0000-0000-0000-000000000000
+./scripts/Measure-DetectionRule.ps1 ./rules/email | Sort-Object Alerts -Descending
+```
+
+The module's own commands work on any rule:
+
+```powershell
+# The high severity rules, and the tactic Defender will file each under.
+Get-ChildItem ./rules -Recurse -Filter *.yaml | ForEach-Object {
+    [pscustomobject]@{
+        Rule = $_.BaseName
+        Severity = Get-LdoYamlValue -Path $_.FullName -Field alert.severity
+        Tactic = @(Get-LdoYamlValue -Path $_.FullName -Field 'alert.mitre[].tactic')[0]
+    }
+} | Where-Object Severity -EQ high | Sort-Object Tactic, Rule
+
+# The request Terraform will send Microsoft Graph for a rule, offline.
+ConvertTo-LdoDetectionRuleBody -Path ./rules/endpoint/event-log-cleared.yaml | ConvertTo-Json -Depth 20
+```
+
+[Working in PowerShell](docs/powershell.md) has more, and the ldo command for each.
+
 ## The rules
 
-Rules for endpoints, identity, email and cloud apps, each with its cases: the catalogue,
-[docs/rules.md](docs/rules.md), lists them with their ATT&CK coverage. Each reads only tables that
-every Defender XDR tenant has.
+<!-- BEGIN_RULES -->
+41 rules, tested by 122 cases, covering 12 of the 14 ATT&CK tactics:
+
+| Category | Rules | High | Medium | Low | Tests |
+| -------- | ----- | ---- | ------ | --- | ----- |
+| [cloud-apps](docs/rules.md#cloud-apps) | 5 | 3 | 2 | 0 | 12 |
+| [email](docs/rules.md#email) | 7 | 3 | 4 | 0 | 19 |
+| [endpoint](docs/rules.md#endpoint) | 24 | 13 | 11 | 0 | 77 |
+| [identity](docs/rules.md#identity) | 5 | 3 | 2 | 0 | 14 |
+<!-- END_RULES -->
+
+Each reads only tables that every Defender XDR tenant has. [The catalogue](docs/rules.md) lists
+each rule with its schedule, its ATT&CK techniques and its tests.
 
 ## Documentation
 
 - [Writing a rule](docs/writing-a-rule.md): your first rule, from nothing to a pull request.
 - [Testing rules](docs/testing.md): the test file, what passes, and what the tests cannot tell you.
+- [Working in PowerShell](docs/powershell.md): LibreDevOpsHelpers on the rules, offline and in a
+  tenant.
 - [A rule's life](docs/lifecycle.md): review, deployment, tuning and retiring.
 - [Deploying](docs/deploying.md): setting up the identities, the state and the deploy workflow.
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Each pull request fills in the template, passes CI, and is
+reviewed by the people in [CODEOWNERS](.github/CODEOWNERS).
+
 ## Licence
 
-MIT. The Kusto emulator is Microsoft's, under its own licence, and is not part of this
+[MIT](LICENSE). The Kusto emulator is Microsoft's, under its own licence, and is not part of this
 repository: it is pulled from Microsoft's registry when you run it.

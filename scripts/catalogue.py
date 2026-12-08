@@ -1,10 +1,12 @@
 # /// script
 # requires-python = ">=3.11"
 # ///
-"""Write docs/rules.md, the catalogue of rules, from the rules and their tests.
+"""Write docs/rules.md, the catalogue of rules, and the README's summary of it.
 
 Each rule's YAML is read as JSON through `ldo yaml show --json`, so this needs nothing beyond
-the standard library. With --check, nothing is written: it fails if the catalogue is out of step.
+the standard library. The summary goes between the README's BEGIN_RULES and END_RULES markers,
+as terraform-docs fills a module's README. With --check, nothing is written: it fails if either
+is out of step.
 """
 
 import argparse
@@ -16,6 +18,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOGUE = ROOT / "docs" / "rules.md"
+README = ROOT / "README.md"
+BEGIN, END = "<!-- BEGIN_RULES -->", "<!-- END_RULES -->"
 TACTICS = [
     "Reconnaissance", "ResourceDevelopment", "InitialAccess", "Execution", "Persistence",
     "PrivilegeEscalation", "DefenseEvasion", "CredentialAccess", "Discovery", "LateralMovement",
@@ -133,6 +137,40 @@ def render(rows: list[dict]) -> str:
     return "\n".join(lines)
 
 
+def summary(rows: list[dict]) -> list[str]:
+    """The README's account of the rules: how many, how severe, and how much of ATT&CK."""
+    covered = sum(1 for tactic in TACTICS if any(tactic in r["tactics"] for r in rows))
+    cases = sum(r["cases"] for r in rows)
+    lines = [
+        (
+            f"{len(rows)} rules, tested by {cases} cases, covering {covered} of the "
+            f"{len(TACTICS)} ATT&CK tactics:"
+        ),
+        "",
+        "| Category | Rules | High | Medium | Low | Tests |",
+        "| -------- | ----- | ---- | ------ | --- | ----- |",
+    ]
+    for category in sorted({r["category"] for r in rows}):
+        mine = [r for r in rows if r["category"] == category]
+        counts = [sum(1 for r in mine if r["severity"] == s) for s in SEVERITIES[:3]]
+        lines.append(
+            f"| [{category}](docs/rules.md#{category}) | {len(mine)} | "
+            + " | ".join(str(c) for c in counts)
+            + f" | {sum(r['cases'] for r in mine)} |"
+        )
+    return lines
+
+
+def readme(rows: list[dict]) -> str:
+    """The README, its summary of the rules brought up to date."""
+    text = README.read_text(encoding="utf-8")
+    if text.count(BEGIN) != 1 or text.count(END) != 1:
+        sys.exit(f"README.md needs one {BEGIN} and one {END}, around the rules' summary")
+    before, rest = text.split(BEGIN)
+    after = rest.split(END)[1]
+    return "\n".join([before + BEGIN, *summary(rows), END + after])
+
+
 def main() -> None:
     """Write the catalogue, or check it is in step."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -141,15 +179,19 @@ def main() -> None:
     given = parser.parse_args()
     ldo = shlex.split(given.ldo)
     rules = sorted((ROOT / "rules").rglob("*.y*ml"))
-    text = render([row(ldo, path) for path in rules])
+    rows = [row(ldo, path) for path in rules]
+    written = {CATALOGUE: render(rows), README: readme(rows)}
     if given.check:
-        if not CATALOGUE.exists() or CATALOGUE.read_text(encoding="utf-8") != text:
-            sys.exit("docs/rules.md is out of step with the rules: run `just catalogue`")
-        print("docs/rules.md is in step with the rules.")
+        for path, text in written.items():
+            if not path.exists() or path.read_text(encoding="utf-8") != text:
+                name = path.relative_to(ROOT).as_posix()
+                sys.exit(f"{name} is out of step with the rules: run `just catalogue`")
+        print("docs/rules.md and the README's summary are in step with the rules.")
         return
     CATALOGUE.parent.mkdir(exist_ok=True)
-    CATALOGUE.write_text(text, encoding="utf-8")
-    print(f"wrote docs/rules.md: {len(rules)} rules")
+    for path, text in written.items():
+        path.write_text(text, encoding="utf-8", newline="\n")
+    print(f"wrote docs/rules.md and the README's summary: {len(rules)} rules")
 
 
 if __name__ == "__main__":
