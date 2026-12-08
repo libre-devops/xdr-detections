@@ -52,8 +52,9 @@ describes the test file in full.
   [Create and manage custom detection rules](https://learn.microsoft.com/defender-xdr/custom-detection-rules):
   one table, only `where`, `extend`, `project` and the other operators that act on one event (no
   `has_any`, `has_all` or `in~`: write `X has "a" or X has "b"`), no comments, and each regular
-  expression a quoted string (`"\\d"`, not `@"\d"`). The emulator does not check them; `just gate`
-  does, and [continuous rules](how-it-works.md#continuous-nrt-rules) has the whole list.
+  expression a quoted string (`"\\d"`, not `@"\d"`). The emulator does not check them;
+  `just lint` and `just gate` do, and [continuous rules](how-it-works.md#continuous-nrt-rules)
+  has the whole list.
 - **Match what the attack has to do, not what it happens to be called.** The local
   Administrators rule matches the group's SID, which is the same in every language of Windows; the
   Run key rule matches what the value starts, not which folder it was written from.
@@ -136,10 +137,11 @@ RULE                     CASE                                     EXPECT    ROWS
 event-log-cleared-broad  An administrator reads and exports logs  no alert  1     fail    it alerted: the query returned 1 row
 ```
 
-A misspelt operator in a query, from `just gate` (paths shortened):
+A misspelt operator in a query, from `just gate` (times left out):
 
 ```text
-[ERROR] [Test-LdoKqlSyntax] KQL syntax: rules/endpoint/event-log-cleared.yaml: Query operator expected. (KS176 at position 22)
+[ERROR] [Test-LdoKqlSyntax] KQL syntax: rules/endpoint/event-log-cleared.yaml:14:5: Query operator expected. (KS176)
+[ERROR] [Test-LdoKqlSyntax] KQL syntax: rules/endpoint/event-log-cleared.yaml:14:10: Expected: ; (KS005)
 ```
 
 A misspelt key in a rule, from `just lint`:

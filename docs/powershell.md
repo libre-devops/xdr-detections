@@ -19,7 +19,7 @@ yourself, import the same version:
 or install it as you would any module:
 
 ```powershell
-Install-PSResource -Name LibreDevOpsHelpers -Version 3.2.0 -Scope CurrentUser
+Install-PSResource -Name LibreDevOpsHelpers -Version 3.3.0 -Scope CurrentUser
 Import-Module LibreDevOpsHelpers
 ```
 
@@ -32,16 +32,15 @@ Nothing here signs in anywhere.
 `just gate` runs [scripts/Test-DetectionRule.ps1](../scripts/Test-DetectionRule.ps1) over every
 rule: it reads the YAML, checks it against the module's schema, and parses the query with
 Kusto.Language, the library behind Defender's own query editor. A misspelt operator, which the
-emulator would only call an invalid request, is named (paths shortened):
+emulator would only call an invalid request, is named at its line and column in the rule's file
+(here `wher` for `where`; times left out):
 
 ```text
-[ERROR] [Test-LdoKqlSyntax] KQL syntax: rules/endpoint/event-log-cleared.yaml: Query operator expected. (KS176 at position 22)
+[ERROR] [Test-LdoKqlSyntax] KQL syntax: rules/endpoint/event-log-cleared.yaml:14:5: Query operator expected. (KS176)
+[ERROR] [Test-LdoKqlSyntax] KQL syntax: rules/endpoint/event-log-cleared.yaml:14:10: Expected: ; (KS005)
 detection-gate FAIL   rules/endpoint/event-log-cleared.yaml
-THROWN: Detection gate: 1 of 24 rule file(s) failed validation.
+Exception: Detection gate: 1 of 42 rule file(s) failed validation.
 ```
-
-The position counts characters from the start of the query, from 0: here, the `w` of `| wher (` on
-the query's second line.
 
 Kusto.Language is .NET code loaded into PowerShell, so
 [scripts/Import-KustoLanguage.ps1](../scripts/Import-KustoLanguage.ps1) pins its version and the
@@ -49,24 +48,24 @@ SHA-256 of its DLL, and anything else is refused.
 
 ### Continuous rules within Defender's limits
 
-`just gate` then runs `ldo xdr detections check`, which names whatever Defender would not run
-continuously in each continuous (`PT0S`) rule, at its line and column. In PowerShell,
-[scripts/Test-ContinuousRule.ps1](../scripts/Test-ContinuousRule.ps1) checks the same, reading each
-query with the same Kusto.Language:
+The gate also fails a continuous (`PT0S`) rule that Defender would not run continuously, naming
+each problem at its line and column. `Test-LdoDetectionRule` gives the same problems as objects,
+the twin of ldo's `ldo xdr detections check`, which `just lint` runs; here on event-log-cleared as
+it was first written:
 
 ```powershell
-./scripts/Test-ContinuousRule.ps1 -Path ./rules/endpoint -PassThru | Format-Table -AutoSize
+Test-LdoDetectionRule -Path ./rules/endpoint | Format-Table -AutoSize
 ```
 
 ```text
-Rule                                  Line Column Problem
-----                                  ---- ------ -------
-rules/endpoint/event-log-cleared.yaml   15     20 in~ is not one of the operators a continuous rule may use: write =~ ... or =~ ..., or tolower(...) in (...) instead
+File                                    Line Column Severity Rule                Message
+----                                    ---- ------ -------- ----                -------
+./rules/endpoint/event-log-cleared.yaml   14     62 error    continuous-operator has_any is not one of the operators a continuous rule may use: write has ... or has ... instead
+./rules/endpoint/event-log-cleared.yaml   15     20 error    continuous-operator in~ is not one of the operators a continuous rule may use: write =~ ... or =~ ..., or tolower(...) in (...) instead
+./rules/endpoint/event-log-cleared.yaml   16     34 error    continuous-operator has_any is not one of the operators a continuous rule may use: write has ... or has ... instead
 ```
 
-LibreDevOpsHelpers' next release brings this check into the module as `Test-LdoDetectionRule`,
-and `Invoke-LdoDetectionGate` then fails a continuous rule outside the limits itself; the script
-goes then. [Continuous rules](how-it-works.md#continuous-nrt-rules) lists the limits.
+[Continuous rules](how-it-works.md#continuous-nrt-rules) lists the limits.
 
 ### YAML and the schema, with line and column
 
@@ -226,7 +225,7 @@ as for any rule. In ldo: `ldo xdr detections list` and `ldo xdr detections expor
 | -- | --- | ------------------ |
 | Check YAML and the schema, with line and column | `ldo yaml check rules --strict --schema FILE` | `Test-LdoYaml -Path ./rules -SchemaPath FILE -Strict` |
 | Parse queries as KQL, offline | | `Invoke-LdoDetectionGate`, `Test-LdoKqlSyntax` |
-| Keep continuous rules within Defender's limits | `ldo xdr detections check` | `scripts/Test-ContinuousRule.ps1`, on Kusto.Language (`Test-LdoDetectionRule` from the next release) |
+| Keep continuous rules within Defender's limits | `ldo xdr detections check` | `Test-LdoDetectionRule`, and `Invoke-LdoDetectionGate` |
 | Read a value from a rule | `ldo yaml get FILE alert.severity` | `Get-LdoYamlValue -Path FILE -Field alert.severity` |
 | Test rules against their cases in the emulator | `ldo xdr detections test` | |
 | See the request Terraform will send | | `ConvertTo-LdoDetectionRuleBody` |

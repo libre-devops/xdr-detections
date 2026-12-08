@@ -17,10 +17,10 @@ The most effective way to propose a change is a pull request following the
    [Libre DevOps standards](https://libredevops.org/docs/documents).
 3. For a new rule, start from the templates with `just new <category> <name>`, and write its cases
    before its query: [Writing a rule](docs/writing-a-rule.md) walks through it.
-4. Run `just check`, which runs everything CI does: the YAML and schema checks
+4. Run `just check`, which runs everything CI does: the YAML, schema and continuous rule checks
    ([ldo](https://github.com/libre-devops/ldo-cli)), the detection gate that parses every query
-   ([LibreDevOpsHelpers](https://www.powershellgallery.com/packages/LibreDevOpsHelpers)), the
-   check that keeps continuous rules within Defender's limits (ldo), every
+   and checks the same
+   ([LibreDevOpsHelpers](https://www.powershellgallery.com/packages/LibreDevOpsHelpers)), every
    rule's tests in the Kusto emulator, the Terraform and its house rules, and the PowerShell.
    [How it works](docs/how-it-works.md) shows how the pieces fit together.
 5. Run `just catalogue`, and commit `docs/rules.md` and `README.md` with your change.

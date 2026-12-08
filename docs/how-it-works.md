@@ -54,14 +54,14 @@ flowchart LR
 [LibreDevOpsHelpers](https://www.powershellgallery.com/packages/LibreDevOpsHelpers) is the Libre
 DevOps PowerShell module. Its detection gate (`just gate`) reads each rule and checks it against
 the module's schema. It also parses each query with Kusto.Language, the library behind Defender's
-own query editor, which names a mistake the emulator would only call an invalid request. Then
-[ldo](https://github.com/libre-devops/ldo-cli), the Libre DevOps command line, reads each
-continuous rule's query (`ldo xdr detections check`) and names, at its line and column, anything
-Defender would not run continuously (see [continuous rules](#continuous-nrt-rules)). Beside them,
-`just lint` runs ldo's
-YAML checks: values Terraform reads differently from what was meant (`on`, `yes`, dates), and a
-misspelt key, with the key meant. None of this needs a tenant, so it runs on every save if you
-like, and first in CI.
+own query editor, which names a mistake the emulator would only call an invalid request, and
+names anything in a continuous rule that Defender would not run continuously (see
+[continuous rules](#continuous-nrt-rules)). [ldo](https://github.com/libre-devops/ldo-cli), the
+Libre DevOps command line, runs its own checks in `just lint`: values Terraform reads differently
+from what was meant (`on`, `yes`, dates), a misspelt key, with the key meant, and the same
+continuous rule limits (`ldo xdr detections check`), which the two tools agree on finding for
+finding. Each places a problem at its line and column in the rule's file. None of this needs a
+tenant, so it runs on every save if you like, and first in CI.
 
 ### Kusto engine: the Docker container
 
@@ -115,7 +115,7 @@ sequenceDiagram
 | Start a rule and its tests from the templates | `just new <category> <name>` | | | |
 | Check the YAML and the schema | `just lint` | `ldo yaml check rules --strict --schema FILE` | `Test-LdoYaml -Path ./rules -SchemaPath FILE -Strict` | The module checks the schema when it plans |
 | Parse each query as KQL | `just gate` | | `Invoke-LdoDetectionGate` | |
-| Keep continuous rules within Defender's limits | `just gate` | `ldo xdr detections check` | `scripts/Test-ContinuousRule.ps1`, and `Test-LdoDetectionRule` from the next release | The module checks the table, joins, unions, `externaldata` and comments when it plans |
+| Keep continuous rules within Defender's limits | `just lint`, `just gate` | `ldo xdr detections check` | `Test-LdoDetectionRule`, and `Invoke-LdoDetectionGate` | The module checks the table, joins, unions, `externaldata` and comments when it plans |
 | Prove each rule against its cases | `just test` | `ldo xdr detections test` | | |
 | Check the house rules | `just terraform` | | | `terraform test`, with Graph mocked |
 | See what Graph will be sent | | | `ConvertTo-LdoDetectionRuleBody` | `terraform plan` |
@@ -224,8 +224,9 @@ Defender runs a query continuously only within the limits Microsoft documents in
   not verbatim (`@"\d"`).
 - **Not `LatestDeliveryLocation` or `LatestDeliveryAction`** from `EmailEvents`.
 
-`just gate` checks every one, offline, with `ldo xdr detections check`, and names what breaks a
-limit at its line and column. This is event-log-cleared as it was first written:
+`just lint` checks every one, offline, with `ldo xdr detections check`, and `just gate` again
+with LibreDevOpsHelpers' detection gate. Each names what breaks a limit at its line and column.
+This is event-log-cleared as it was first written, from `just lint`:
 
 ```text
 FILE                                   LINE  COLUMN  SEVERITY  RULE                 MESSAGE
@@ -237,7 +238,8 @@ rules/endpoint/event-log-cleared.yaml  16    34      error     continuous-operat
 ```
 
 The module checks part of the same when it plans (the table, joins, unions, `externaldata` and
-comments), and the emulator checks none of it, so `just gate` is where these are caught.
+comments), and the emulator checks none of it, so `just lint` and `just gate` are where these
+are caught.
 LibreDevOpsHelpers' `Test-LdoDetectionRule` checks the same with Kusto.Language, and a shared set
 of cases keeps the two agreeing finding for finding. Where Microsoft's pages disagree (the custom
 detections page calls a `summarize` fit to run continuously), both follow the list it links to.
@@ -250,7 +252,7 @@ flowchart TD
     single -->|"no: it counts, joins<br/>or compares events"| scheduled
     single -->|"yes"| limits{"Can it be written with only<br/>the listed operators and functions?"}
     limits -->|"no"| scheduled
-    limits -->|"yes"| continuous["frequency: PT0S<br/>just gate checks the limits"]
+    limits -->|"yes"| continuous["frequency: PT0S<br/>just lint and just gate<br/>check the limits"]
 ```
 
 ## CI and deployment
@@ -313,7 +315,7 @@ team will ask after:
 | **Destructive automation gated** | The module refuses automated response actions unless they are explicitly allowed |
 | **Alert volume known before deployment** | `just measure` counts the alerts a rule would have raised over 30 days; Defender raises at most 150 alerts a run for a rule, so a noisy rule also hides alerts |
 | **Validated against the real schema** | The module runs each new or changed query in the tenant before it creates or changes the rule |
-| **Fast where it matters** | Ten continuous rules, kept within Defender's limits by `just gate` |
+| **Fast where it matters** | Ten continuous rules, kept within Defender's limits by `just lint` and `just gate` |
 
 What an organisation adds, which this repository leaves to you:
 

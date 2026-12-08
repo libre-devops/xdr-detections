@@ -24,16 +24,16 @@ default:
 # Everything CI checks: the YAML, the KQL, the rules' tests in the emulator, the Terraform, and the PowerShell.
 check: lint gate test terraform pwsh-check
 
-# Check rules and tests for YAML that Terraform reads differently, and each rule against the module's schema.
+# Early validation with ldo, offline: YAML that Terraform reads differently, each rule against the module's schema, and each continuous rule against the limits for running continuously.
 lint: init
     {{ ldo }} yaml check rules tests templates --strict
     {{ ldo }} yaml check rules templates/rule.yaml --strict --schema {{ schema }}
+    {{ ldo }} xdr detections check rules
     uv run --script scripts/catalogue.py --ldo "{{ ldo }}" --check
 
-# Early validation, offline: LibreDevOpsHelpers' detection gate (the YAML, the schema, each query parsed as KQL), then ldo's check of each continuous rule against the limits for running continuously.
+# Early validation with LibreDevOpsHelpers, offline: its detection gate (the YAML, the schema, each query parsed as KQL, and each continuous rule against the limits for running continuously).
 gate: init
     pwsh -NoLogo -NoProfile -File scripts/Test-DetectionRule.ps1 -SchemaPath {{ schema }}
-    {{ ldo }} xdr detections check rules
 
 # Test each rule against its cases in the emulator. Options pass to ldo: just test --case "NAME", just test -o json.
 [positional-arguments]

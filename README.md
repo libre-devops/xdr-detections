@@ -71,7 +71,7 @@ scripts/                        the emulator, the catalogue, and the PowerShell 
 | YAML | broken YAML, and values Terraform reads differently from what was meant (`on`, `yes`, dates), with line and column | `just lint` (ldo) |
 | Schema | a misspelt key in a rule, a value the module does not allow, a missing field, with line, column and the key meant | `just lint` (ldo) and `just gate` (LibreDevOpsHelpers) |
 | KQL | a query that does not parse, named before it reaches the emulator or the tenant | `just gate` (LibreDevOpsHelpers) |
-| Continuous rules | a continuous (NRT) rule Defender would refuse to run continuously: a second table, an operator or function outside Microsoft's list, a comment, with line and column | `just gate` (ldo) |
+| Continuous rules | a continuous (NRT) rule Defender would refuse to run continuously: a second table, an operator or function outside Microsoft's list, a comment, with line and column | `just lint` (ldo) and `just gate` (LibreDevOpsHelpers) |
 | Tests | a rule that misses its attack, fires on a lookalike, or drops a column Defender needs or the rule maps | `just test` (ldo) |
 | House rules | a rule outside a known category, without ATT&CK, or informational | `just terraform` |
 | Catalogue | [docs/rules.md](docs/rules.md), or the summary below, out of step with the rules | `just lint` |
@@ -92,7 +92,7 @@ or later, Terraform 1.9 or later, and Podman or Docker.
 just check                      # everything CI runs, apart from the secret scan
 just test                       # only the rules' tests (starts the emulator if need be)
 just test --case "Real-time monitoring turned off"
-just gate                       # parse every rule's query as KQL, offline
+just gate                       # parse every rule's query as KQL, and check continuous rules, offline
 just new endpoint my-new-rule   # a new rule and its tests, from the templates
 ```
 
