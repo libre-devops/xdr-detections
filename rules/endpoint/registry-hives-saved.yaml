@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# The SAM, SECURITY and SYSTEM hives together hold the device's local password hashes and cached
+# domain credentials. reg save of a whole hive is how they are taken without touching LSASS. Only
+# the hive itself matches: exporting a key under SYSTEM, which administrators do, does not.
+display_name: Credential registry hive saved to a file
+description: >-
+  reg saved or exported the whole SAM, SECURITY or SYSTEM hive: the local password hashes and
+  cached domain credentials, taken to crack offline.
+status: enabled
+frequency: PT0S
+query: |
+  DeviceProcessEvents
+  | where FileName =~ "reg.exe" and ProcessCommandLine has_any ("save", "export")
+  | where ProcessCommandLine matches regex @"(?i)\b(HKLM|HKEY_LOCAL_MACHINE)\\(SAM|SECURITY|SYSTEM)(\s|""|$)"
+  | project Timestamp, ReportId, DeviceId, DeviceName, AccountName, AccountDomain, AccountSid,
+      FileName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessCommandLine
+alert:
+  severity: high
+  recommended_actions: >-
+    Find the saved files and who ran reg. Reset the local administrator password (LAPS) and the
+    passwords of accounts that signed in to the device, and look for where the files went.
+  mitre:
+    - tactic: CredentialAccess
+      techniques:
+        - technique: T1003
+          sub_techniques: [T1003.002, T1003.004, T1003.005]
+  custom_details:
+    CommandLine: ProcessCommandLine
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid

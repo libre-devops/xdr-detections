@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# Consent phishing asks a user to grant an app access to their mail or files, and the app then
+# reads them through Graph, with no password and past MFA. Reading the scopes granted from the
+# audit record and matching them one by one (Mail.Read, not Mail.ReadBasic) keeps out the
+# sign-in-only consents (User.Read, openid, profile) that every app asks for.
+display_name: Consent granted to an app for mail, files or the directory
+description: >-
+  A user or administrator consented to an app reading or changing mail, files or the directory:
+  the way consent phishing gets lasting access without a password.
+status: enabled
+frequency: PT1H
+query: |
+  let risky = dynamic(["Mail.Read", "Mail.ReadWrite", "Mail.Send", "MailboxSettings.ReadWrite",
+      "Files.Read.All", "Files.ReadWrite.All", "Sites.Read.All", "Sites.ReadWrite.All",
+      "Notes.Read.All", "Directory.ReadWrite.All", "User.ReadWrite.All", "Application.ReadWrite.All",
+      "AppRoleAssignment.ReadWrite.All", "RoleManagement.ReadWrite.Directory",
+      "full_access_as_user", "EWS.AccessAsUser.All"]);
+  CloudAppEvents
+  | where ActionType == "Consent to application."
+  | mv-expand Property = RawEventData.ModifiedProperties
+  | where tostring(Property.Name) == "ConsentAction.Permissions"
+  | extend Scopes = extract(@"Scope:\s*([^,\]]+)", 1, tostring(Property.NewValue))
+  | mv-expand Scope = split(trim(@"\s+", Scopes), " ")
+  | where tostring(Scope) in~ (risky)
+  | summarize Granted = make_set(tostring(Scope)), arg_max(Timestamp, ReportId, AccountDisplayName,
+      IPAddress, OAuthAppId) by AccountObjectId, App = ObjectName
+  | extend Granted = tostring(Granted)
+  | project Timestamp, ReportId, AccountObjectId, AccountDisplayName, IPAddress, App, OAuthAppId,
+      Granted
+alert:
+  severity: high
+  recommended_actions: >-
+    Check the app's publisher and who else consented to it. If it is not one you know, revoke its
+    consent, disable its service principal, and look at what it read through Graph since.
+  mitre:
+    - tactic: CredentialAccess
+      techniques: [T1528]
+    - tactic: InitialAccess
+      techniques:
+        - technique: T1566
+          sub_techniques: [T1566.002]
+  custom_details:
+    App: App
+    Permissions: Granted
+  entity_mappings:
+    accounts:
+      - aad_user_id_column: AccountObjectId
+        name_column: AccountDisplayName
+    oauth_applications:
+      - oauth_app_id_column: OAuthAppId
+    ips:
+      - address_column: IPAddress

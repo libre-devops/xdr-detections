@@ -1,0 +1,21 @@
+cases:
+  - name: The SAM and SYSTEM hives saved together
+    expect: alert
+    count: 2
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -4m, ReportId: 7101, DeviceId: a1b2c3d4e5, DeviceName: ws-17, AccountName: jdoe, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-1107, FileName: reg.exe, ProcessCommandLine: 'reg save HKLM\SAM C:\Users\Public\sam.save'}
+        - {Timestamp: -4m, ReportId: 7102, DeviceId: a1b2c3d4e5, FileName: reg.exe, ProcessCommandLine: 'reg.exe save "HKEY_LOCAL_MACHINE\SYSTEM" C:\Users\Public\sys.save /y'}
+  - name: The SECURITY hive as the last argument
+    expect: alert
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -4m, ReportId: 7103, DeviceId: a1b2c3d4e5, FileName: reg.exe, ProcessCommandLine: 'reg export C:\x.reg HKLM\SECURITY'}
+  - name: An administrator exports a service's key, and saves the software hive
+    description: Keys under SYSTEM, and other hives, hold no credentials.
+    expect: no_alert
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -4m, ReportId: 7104, DeviceId: a1b2c3d4e5, FileName: reg.exe, ProcessCommandLine: 'reg export HKLM\SYSTEM\CurrentControlSet\Services\Spooler C:\backup\spooler.reg'}
+        - {Timestamp: -4m, ReportId: 7105, DeviceId: a1b2c3d4e5, FileName: reg.exe, ProcessCommandLine: 'reg save HKLM\SOFTWARE C:\backup\software.hiv'}
+        - {Timestamp: -4m, ReportId: 7106, DeviceId: a1b2c3d4e5, FileName: reg.exe, ProcessCommandLine: 'reg query HKLM\SAM'}

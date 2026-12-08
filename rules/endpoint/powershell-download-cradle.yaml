@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# A download cradle fetches a script and runs it straight from memory (IEX of DownloadString, or of
+# Invoke-WebRequest), so nothing touches the disk for antivirus to scan. Some installers are
+# fetched this way on purpose, Chocolatey's for one: put the sources you trust in `trusted`, and a
+# cradle from anywhere else still alerts.
+display_name: PowerShell runs a script straight from the internet
+description: >-
+  PowerShell downloaded a script and ran it in memory with Invoke-Expression: a common first step
+  after a phishing document, and a way past antivirus.
+status: enabled
+frequency: PT1H
+query: |
+  let trusted = dynamic(["community.chocolatey.org"]);
+  DeviceProcessEvents
+  | where ProcessCommandLine matches regex @"(?i)\b(iex|Invoke-Expression)\b"
+  | where ProcessCommandLine matches regex @"(?i)(DownloadString|DownloadData|Invoke-WebRequest|\biwr\b|Invoke-RestMethod|\birm\b|Net\.WebClient|Start-BitsTransfer)"
+  | extend Url = extract(@"(?i)(https?://[^\s'""\)]+)", 1, ProcessCommandLine)
+  | where isempty(Url) or not(Url has_any (trusted))
+  | project Timestamp, ReportId, DeviceId, DeviceName, AccountName, AccountDomain, AccountSid,
+      FileName, ProcessCommandLine, Url, InitiatingProcessFileName, InitiatingProcessCommandLine
+alert:
+  severity: medium
+  recommended_actions: >-
+    Fetch the URL safely (from a sandbox, not the device) to see what ran. If the parent is an
+    Office application, a browser or a script host, treat it as initial access and isolate the
+    device.
+  mitre:
+    - tactic: Execution
+      techniques:
+        - technique: T1059
+          sub_techniques: [T1059.001]
+    - tactic: CommandAndControl
+      techniques: [T1105]
+  custom_details:
+    CommandLine: ProcessCommandLine
+    Url: Url
+    Parent: InitiatingProcessFileName
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid
+    urls:
+      - address_column: Url

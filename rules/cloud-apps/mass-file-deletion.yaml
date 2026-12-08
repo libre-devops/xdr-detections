@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# Deleting files in bulk from SharePoint and OneDrive is how an insider, or an attacker holding an
+# account, destroys work, or the last step of extortion after the files were taken. 200 deletions
+# by one account in the rule's look-back (12 hours, when it runs every three) is a starting point:
+# raise it for accounts that tidy large libraries.
+display_name: Mass file deletion in SharePoint or OneDrive by one account
+description: >-
+  One account deleted 200 or more files from SharePoint or OneDrive: destruction of data, by an
+  insider or by an attacker using the account.
+status: enabled
+frequency: PT3H
+query: |
+  CloudAppEvents
+  | where ActionType in ("FileDeleted", "FileRecycled", "FileDeletedFirstStageRecycleBin",
+      "FileDeletedSecondStageRecycleBin")
+  | summarize Deleted = count(), Sample = make_set(ObjectName, 10),
+      arg_max(Timestamp, ReportId, IPAddress, Application) by AccountObjectId, AccountDisplayName
+  | where Deleted >= 200
+  | extend Sample = tostring(Sample)
+  | project Timestamp, ReportId, AccountObjectId, AccountDisplayName, IPAddress, Application,
+      Deleted, Sample
+alert:
+  severity: medium
+  recommended_actions: >-
+    Ask the account's owner and the site's owner whether it was planned. If not, restore the files
+    from the recycle bin or the site's backup, and revoke the account's sessions.
+  mitre:
+    - tactic: Impact
+      techniques: [T1485]
+  custom_details:
+    Deleted: Deleted
+    Sample: Sample
+  entity_mappings:
+    accounts:
+      - aad_user_id_column: AccountObjectId
+        name_column: AccountDisplayName
+    ips:
+      - address_column: IPAddress

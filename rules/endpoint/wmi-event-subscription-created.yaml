@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# A WMI event subscription runs a command or a script whenever its event fires (every start, every
+# minute), inside the WMI service, with no file in a startup folder or Run key to find. Creating
+# the filter and consumer classes from a command line is rare outside management agents, which
+# use the API rather than PowerShell or wmic. Reading the classes does not match.
+display_name: WMI event subscription created from the command line
+description: >-
+  PowerShell, wmic or mofcomp created a WMI event filter, consumer or binding: a command that runs
+  inside the WMI service whenever its event fires, surviving restarts.
+status: enabled
+frequency: PT1H
+query: |
+  DeviceProcessEvents
+  | where FileName in~ ("powershell.exe", "pwsh.exe", "wmic.exe", "mofcomp.exe")
+  | where ProcessCommandLine contains "EventFilter"
+      or ProcessCommandLine contains "CommandLineEventConsumer"
+      or ProcessCommandLine contains "ActiveScriptEventConsumer"
+      or ProcessCommandLine contains "FilterToConsumerBinding"
+      or FileName =~ "mofcomp.exe"
+  | where FileName =~ "mofcomp.exe"
+      or ProcessCommandLine matches regex @"(?i)\b(Set-WmiInstance|New-CimInstance|Register-WmiEvent|create)\b"
+  | where not(FileName =~ "mofcomp.exe" and ProcessCommandLine matches regex @"(?i)\\(Windows\\System32\\wbem|Program Files)")
+  | project Timestamp, ReportId, DeviceId, DeviceName, AccountName, AccountDomain, AccountSid,
+      FileName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessCommandLine
+alert:
+  severity: high
+  recommended_actions: >-
+    List the subscriptions (Get-CimInstance -Namespace root/subscription -ClassName
+    __FilterToConsumerBinding) and remove any nobody installed, with its filter and consumer.
+  mitre:
+    - tactic: Persistence
+      techniques:
+        - technique: T1546
+          sub_techniques: [T1546.003]
+    - tactic: Execution
+      techniques: [T1047]
+  custom_details:
+    CommandLine: ProcessCommandLine
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid

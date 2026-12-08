@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# Remote access tools (AnyDesk, ScreenConnect, Atera and the rest) give whoever holds the session
+# the device, through the vendor's cloud, past the firewall. Intruders install them for a way back
+# in. This runs daily and reads 30 days, so it can ask whether a tool is new to a device: one seen
+# there before, or one you list in `approved`, does not alert.
+display_name: Remote access tool running on a device for the first time
+description: >-
+  A remote access tool ran on a device that had not run it in the last 30 days, and is not on the
+  approved list: a way in for whoever holds its session.
+status: enabled
+frequency: PT24H
+query: |
+  let approved = dynamic([]);
+  let tools = dynamic(["anydesk.exe", "teamviewer.exe", "teamviewer_service.exe",
+      "screenconnect.clientservice.exe", "screenconnect.windowsclient.exe", "ateraagent.exe",
+      "rustdesk.exe", "srservice.exe", "meshagent.exe", "tacticalrmm.exe", "client32.exe",
+      "remotepcservice.exe", "rutserv.exe", "simplehelpcustomer.exe", "todesk.exe", "dwrcs.exe"]);
+  DeviceProcessEvents
+  | where tolower(FileName) in (tools) and not(tolower(FileName) in (approved))
+  | summarize FirstSeen = min(Timestamp), arg_max(Timestamp, ReportId, DeviceName, AccountName,
+      AccountDomain, AccountSid, FolderPath, ProcessCommandLine) by DeviceId, FileName
+  | where FirstSeen > ago(1d)
+  | project Timestamp, ReportId, DeviceId, DeviceName, AccountName, AccountDomain, AccountSid,
+      FileName, FolderPath, ProcessCommandLine
+alert:
+  severity: medium
+  recommended_actions: >-
+    Ask the user and the service desk whether anyone installed it. If not, remove it, find how it
+    was installed, and look at what happened on the device during its sessions.
+  mitre:
+    - tactic: CommandAndControl
+      techniques:
+        - technique: T1219
+          sub_techniques: [T1219.002]
+  custom_details:
+    Tool: FileName
+    Path: FolderPath
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid

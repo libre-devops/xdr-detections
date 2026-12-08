@@ -1,0 +1,21 @@
+cases:
+  - name: Word drops a script into the user's temp folder
+    expect: alert
+    count: 1
+    rows:
+      DeviceFileEvents:
+        - {Timestamp: -35m, ReportId: 8501, DeviceId: f2a3b4c5d6, DeviceName: hr-lt-14, ActionType: FileCreated, FileName: update.js, FolderPath: 'C:\Users\amiller\AppData\Local\Temp\update.js', SHA1: 9a8b7c6d5e4f30211203f4e5d6c7b8a9f0e1d2c3, SHA256: 0f0e0d0c0b0a09080706050403020100f0e0d0c0b0a090807060504030201000, InitiatingProcessFileName: WINWORD.EXE, InitiatingProcessCommandLine: '"WINWORD.EXE" /n "C:\Users\amiller\Downloads\CV_2026.docm"', InitiatingProcessAccountName: amiller, InitiatingProcessAccountDomain: contoso, InitiatingProcessAccountSid: S-1-5-21-1-2-3-1801}
+  - name: Excel writes a DLL and Outlook a screensaver
+    expect: alert
+    count: 2
+    rows:
+      DeviceFileEvents:
+        - {Timestamp: -35m, ReportId: 8502, DeviceId: f2a3b4c5d6, ActionType: FileCreated, FileName: xl.dll, FolderPath: 'C:\ProgramData\xl.dll', InitiatingProcessFileName: EXCEL.EXE}
+        - {Timestamp: -35m, ReportId: 8503, DeviceId: f2a3b4c5d6, ActionType: FileCreated, FileName: photos.scr, FolderPath: 'C:\Users\amiller\AppData\Local\Microsoft\Windows\INetCache\Content.Outlook\AB12CD34\photos.scr', InitiatingProcessFileName: OUTLOOK.EXE}
+  - name: Documents saved, shortcuts for recent files, and a program written by an installer
+    expect: no_alert
+    rows:
+      DeviceFileEvents:
+        - {Timestamp: -35m, ReportId: 8504, DeviceId: f2a3b4c5d6, ActionType: FileCreated, FileName: Budget.xlsx, FolderPath: 'C:\Users\amiller\Documents\Budget.xlsx', InitiatingProcessFileName: EXCEL.EXE}
+        - {Timestamp: -35m, ReportId: 8505, DeviceId: f2a3b4c5d6, ActionType: FileCreated, FileName: Budget.xlsx.LNK, FolderPath: 'C:\Users\amiller\AppData\Roaming\Microsoft\Office\Recent\Budget.xlsx.LNK', InitiatingProcessFileName: EXCEL.EXE}
+        - {Timestamp: -35m, ReportId: 8506, DeviceId: f2a3b4c5d6, ActionType: FileCreated, FileName: setup.exe, FolderPath: 'C:\Program Files\Acme\setup.exe', InitiatingProcessFileName: msiexec.exe}

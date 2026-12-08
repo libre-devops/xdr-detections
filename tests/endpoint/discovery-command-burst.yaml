@@ -1,0 +1,54 @@
+cases:
+  - name: Six different commands in six minutes
+    expect: alert
+    count: 1
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -10m, ReportId: 9001, DeviceId: a3b4c5d6e7, DeviceName: ws-52, AccountName: bwhite, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-1901, FileName: whoami.exe, ProcessCommandLine: 'whoami /all', InitiatingProcessFileName: cmd.exe}
+        - {Timestamp: -11m, ReportId: 9002, DeviceId: a3b4c5d6e7, DeviceName: ws-52, AccountName: bwhite, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-1901, FileName: net.exe, ProcessCommandLine: 'net group "domain admins" /domain', InitiatingProcessFileName: cmd.exe}
+        - {Timestamp: -12m, ReportId: 9003, DeviceId: a3b4c5d6e7, DeviceName: ws-52, AccountName: bwhite, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-1901, FileName: nltest.exe, ProcessCommandLine: 'nltest /dclist:contoso.local', InitiatingProcessFileName: cmd.exe}
+        - {Timestamp: -13m, ReportId: 9004, DeviceId: a3b4c5d6e7, DeviceName: ws-52, AccountName: bwhite, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-1901, FileName: ipconfig.exe, ProcessCommandLine: 'ipconfig /all', InitiatingProcessFileName: cmd.exe}
+        - {Timestamp: -14m, ReportId: 9005, DeviceId: a3b4c5d6e7, DeviceName: ws-52, AccountName: bwhite, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-1901, FileName: systeminfo.exe, ProcessCommandLine: 'systeminfo', InitiatingProcessFileName: cmd.exe}
+        - {Timestamp: -15m, ReportId: 9006, DeviceId: a3b4c5d6e7, DeviceName: ws-52, AccountName: bwhite, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-1901, FileName: arp.exe, ProcessCommandLine: 'arp -a', InitiatingProcessFileName: cmd.exe}
+  - name: Five commands is under the threshold
+    expect: no_alert
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -10m, ReportId: 9011, DeviceId: a3b4c5d6e7, DeviceName: ws-52, AccountName: bwhite, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-1901, FileName: whoami.exe, ProcessCommandLine: 'whoami /all', InitiatingProcessFileName: cmd.exe}
+        - {Timestamp: -11m, ReportId: 9012, DeviceId: a3b4c5d6e7, DeviceName: ws-52, AccountName: bwhite, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-1901, FileName: net.exe, ProcessCommandLine: 'net group "domain admins" /domain', InitiatingProcessFileName: cmd.exe}
+        - {Timestamp: -12m, ReportId: 9013, DeviceId: a3b4c5d6e7, DeviceName: ws-52, AccountName: bwhite, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-1901, FileName: nltest.exe, ProcessCommandLine: 'nltest /dclist:contoso.local', InitiatingProcessFileName: cmd.exe}
+        - {Timestamp: -13m, ReportId: 9014, DeviceId: a3b4c5d6e7, DeviceName: ws-52, AccountName: bwhite, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-1901, FileName: ipconfig.exe, ProcessCommandLine: 'ipconfig /all', InitiatingProcessFileName: cmd.exe}
+        - {Timestamp: -14m, ReportId: 9015, DeviceId: a3b4c5d6e7, DeviceName: ws-52, AccountName: bwhite, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-1901, FileName: systeminfo.exe, ProcessCommandLine: 'systeminfo', InitiatingProcessFileName: cmd.exe}
+  - name: The same command run six times
+    description: One command repeated is a person checking something, not working through a list.
+    expect: no_alert
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -10m, ReportId: 9021, DeviceId: a3b4c5d6e7, DeviceName: ws-52, AccountName: bwhite, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-1901, FileName: ipconfig.exe, ProcessCommandLine: 'ipconfig /all', InitiatingProcessFileName: cmd.exe}
+        - {Timestamp: -11m, ReportId: 9022, DeviceId: a3b4c5d6e7, DeviceName: ws-52, AccountName: bwhite, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-1901, FileName: ipconfig.exe, ProcessCommandLine: 'ipconfig /all', InitiatingProcessFileName: cmd.exe}
+        - {Timestamp: -12m, ReportId: 9023, DeviceId: a3b4c5d6e7, DeviceName: ws-52, AccountName: bwhite, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-1901, FileName: ipconfig.exe, ProcessCommandLine: 'ipconfig /all', InitiatingProcessFileName: cmd.exe}
+        - {Timestamp: -13m, ReportId: 9024, DeviceId: a3b4c5d6e7, DeviceName: ws-52, AccountName: bwhite, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-1901, FileName: ipconfig.exe, ProcessCommandLine: 'ipconfig /all', InitiatingProcessFileName: cmd.exe}
+        - {Timestamp: -14m, ReportId: 9025, DeviceId: a3b4c5d6e7, DeviceName: ws-52, AccountName: bwhite, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-1901, FileName: ipconfig.exe, ProcessCommandLine: 'ipconfig /all', InitiatingProcessFileName: cmd.exe}
+        - {Timestamp: -15m, ReportId: 9026, DeviceId: a3b4c5d6e7, DeviceName: ws-52, AccountName: bwhite, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-1901, FileName: ipconfig.exe, ProcessCommandLine: 'ipconfig /all', InitiatingProcessFileName: cmd.exe}
+  - name: Six commands spread over an hour
+    expect: no_alert
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -5m, ReportId: 9031, DeviceId: a3b4c5d6e7, DeviceName: ws-52, AccountName: bwhite, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-1901, FileName: whoami.exe, ProcessCommandLine: 'whoami /all', InitiatingProcessFileName: cmd.exe}
+        - {Timestamp: -16m, ReportId: 9032, DeviceId: a3b4c5d6e7, DeviceName: ws-52, AccountName: bwhite, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-1901, FileName: net.exe, ProcessCommandLine: 'net group "domain admins" /domain', InitiatingProcessFileName: cmd.exe}
+        - {Timestamp: -27m, ReportId: 9033, DeviceId: a3b4c5d6e7, DeviceName: ws-52, AccountName: bwhite, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-1901, FileName: nltest.exe, ProcessCommandLine: 'nltest /dclist:contoso.local', InitiatingProcessFileName: cmd.exe}
+        - {Timestamp: -38m, ReportId: 9034, DeviceId: a3b4c5d6e7, DeviceName: ws-52, AccountName: bwhite, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-1901, FileName: ipconfig.exe, ProcessCommandLine: 'ipconfig /all', InitiatingProcessFileName: cmd.exe}
+        - {Timestamp: -49m, ReportId: 9035, DeviceId: a3b4c5d6e7, DeviceName: ws-52, AccountName: bwhite, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-1901, FileName: systeminfo.exe, ProcessCommandLine: 'systeminfo', InitiatingProcessFileName: cmd.exe}
+        - {Timestamp: -60m, ReportId: 9036, DeviceId: a3b4c5d6e7, DeviceName: ws-52, AccountName: bwhite, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-1901, FileName: arp.exe, ProcessCommandLine: 'arp -a', InitiatingProcessFileName: cmd.exe}
+  - name: A burst across one of the clock's ten-minute marks
+    description: From 10:07 to 10:12; fixed ten-minute bins would split it at 10:10.
+    expect: alert
+    count: 1
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: '2026-12-07T10:07:00Z', ReportId: 9041, DeviceId: a3b4c5d6e7, AccountSid: S-1-5-21-1-2-3-1901, FileName: whoami.exe, ProcessCommandLine: 'whoami /all'}
+        - {Timestamp: '2026-12-07T10:08:00Z', ReportId: 9042, DeviceId: a3b4c5d6e7, AccountSid: S-1-5-21-1-2-3-1901, FileName: net.exe, ProcessCommandLine: 'net group "domain admins" /domain'}
+        - {Timestamp: '2026-12-07T10:09:00Z', ReportId: 9043, DeviceId: a3b4c5d6e7, AccountSid: S-1-5-21-1-2-3-1901, FileName: nltest.exe, ProcessCommandLine: 'nltest /dclist:contoso.local'}
+        - {Timestamp: '2026-12-07T10:10:00Z', ReportId: 9044, DeviceId: a3b4c5d6e7, AccountSid: S-1-5-21-1-2-3-1901, FileName: ipconfig.exe, ProcessCommandLine: 'ipconfig /all'}
+        - {Timestamp: '2026-12-07T10:11:00Z', ReportId: 9045, DeviceId: a3b4c5d6e7, AccountSid: S-1-5-21-1-2-3-1901, FileName: systeminfo.exe, ProcessCommandLine: 'systeminfo'}
+        - {Timestamp: '2026-12-07T10:12:00Z', ReportId: 9046, DeviceId: a3b4c5d6e7, AccountSid: S-1-5-21-1-2-3-1901, FileName: arp.exe, ProcessCommandLine: 'arp -a'}

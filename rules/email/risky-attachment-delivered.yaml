@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# Programs, scripts, disk images and shortcuts have no business arriving by email: they are how a
+# message becomes code running on a device. This joins each such attachment to its message and
+# keeps those delivered to a mailbox, whatever the filters thought of them. A file type you trade
+# in (a vendor's .msi, say) belongs in a mail flow rule's exceptions, not removed from this list.
+display_name: Program, script or disk image delivered as an email attachment
+description: >-
+  An inbound message carrying an executable, a script, a disk image or a shortcut was delivered to
+  a mailbox: one click from code running on a device.
+status: enabled
+frequency: PT1H
+query: |
+  let risky = dynamic(["exe", "scr", "com", "pif", "cpl", "msi", "js", "jse", "vbs", "vbe", "wsf",
+      "hta", "ps1", "bat", "cmd", "lnk", "iso", "img", "vhd", "vhdx", "one", "xll"]);
+  EmailAttachmentInfo
+  | extend Extension = tolower(extract(@"\.([^.]+)$", 1, FileName))
+  | where Extension in (risky)
+  | join kind=inner (
+      EmailEvents
+      | where EmailDirection == "Inbound" and DeliveryAction == "Delivered"
+      | project NetworkMessageId, RecipientEmailAddress, Subject, DeliveryLocation
+    ) on NetworkMessageId, RecipientEmailAddress
+  | project Timestamp, ReportId, NetworkMessageId, RecipientEmailAddress, SenderFromAddress,
+      Subject, FileName, Extension, SHA256, DeliveryLocation
+alert:
+  severity: medium
+  recommended_actions: >-
+    Check the attachment's hash, purge the message, and find whether the recipient opened the file
+    on a device (the file name in the device's file and process events).
+  mitre:
+    - tactic: InitialAccess
+      techniques:
+        - technique: T1566
+          sub_techniques: [T1566.001]
+    - tactic: Execution
+      techniques:
+        - technique: T1204
+          sub_techniques: [T1204.002]
+  custom_details:
+    Attachment: FileName
+    Subject: Subject
+  entity_mappings:
+    mailboxes:
+      - primary_address_column: RecipientEmailAddress
+    files:
+      - name_column: FileName
+        sha256_column: SHA256
+    mail_messages:
+      - network_message_id_column: NetworkMessageId
+        recipient_column: RecipientEmailAddress
+        sender_column: SenderFromAddress
+        subject_column: Subject

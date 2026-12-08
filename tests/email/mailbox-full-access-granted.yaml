@@ -1,0 +1,40 @@
+cases:
+  - name: The finance director's mailbox opened to another account
+    expect: alert
+    count: 1
+    rows:
+      CloudAppEvents:
+        - Timestamp: -25m
+          ReportId: mp-1
+          Application: Microsoft Exchange Online
+          ActionType: Add-MailboxPermission
+          AccountObjectId: 2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e
+          AccountDisplayName: Exchange Admin
+          IPAddress: 203.0.113.91
+          RawEventData:
+            Parameters:
+              - {Name: Identity, Value: fd@contoso.com}
+              - {Name: User, Value: it-temp7@contoso.com}
+              - {Name: AccessRights, Value: FullAccess}
+              - {Name: InheritanceType, Value: All}
+  - name: Read permission only, and a permission removed
+    expect: no_alert
+    rows:
+      CloudAppEvents:
+        - Timestamp: -25m
+          ReportId: mp-2
+          Application: Microsoft Exchange Online
+          ActionType: Add-MailboxPermission
+          RawEventData:
+            Parameters:
+              - {Name: Identity, Value: room-101@contoso.com}
+              - {Name: User, Value: reception@contoso.com}
+              - {Name: AccessRights, Value: ReadPermission}
+        - Timestamp: -25m
+          ReportId: mp-3
+          Application: Microsoft Exchange Online
+          ActionType: Remove-MailboxPermission
+          RawEventData:
+            Parameters:
+              - {Name: Identity, Value: fd@contoso.com}
+              - {Name: AccessRights, Value: FullAccess}

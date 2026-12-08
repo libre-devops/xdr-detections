@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# AMSI lets Defender scan PowerShell and other scripts as they run, after any obfuscation is
+# undone. Turning it off first, by setting amsiInitFailed or patching AmsiScanBuffer, is what a
+# script does when it knows it would be caught. Nothing legitimate does either on a command line.
+display_name: Attempt to turn off AMSI script scanning
+description: >-
+  A command line reached into AMSI (amsiInitFailed, AmsiUtils, AmsiScanBuffer) to stop Defender
+  scanning the scripts that run next.
+status: enabled
+frequency: PT0S
+query: |
+  DeviceProcessEvents
+  | where ProcessCommandLine has_any ("AmsiUtils", "amsiInitFailed", "AmsiScanBuffer", "amsiContext", "AmsiOpenSession")
+  | project Timestamp, ReportId, DeviceId, DeviceName, AccountName, AccountDomain, AccountSid,
+      FileName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessCommandLine
+alert:
+  severity: high
+  recommended_actions: >-
+    Isolate the device: whatever ran after this was not scanned. Look at the parent process and
+    the script that followed in the device's timeline.
+  mitre:
+    - tactic: DefenseEvasion
+      techniques:
+        - technique: T1562
+          sub_techniques: [T1562.001]
+  custom_details:
+    CommandLine: ProcessCommandLine
+    Parent: InitiatingProcessCommandLine
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid

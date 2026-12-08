@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# Mimikatz's commands are module::command (sekurlsa::logonpasswords, lsadump::dcsync), a syntax
+# nothing else puts on a command line. Renaming the binary does not change it, so this matches the
+# commands, wherever they are run from, and Invoke-Mimikatz.
+display_name: Mimikatz commands on a command line
+description: >-
+  A command line carried Mimikatz's module::command syntax or Invoke-Mimikatz: credential theft,
+  ticket forgery or DCSync, whatever the binary is called.
+status: enabled
+frequency: PT0S
+query: |
+  DeviceProcessEvents
+  | where ProcessCommandLine matches regex @"(?i)\b(sekurlsa|lsadump|kerberos|privilege|token|crypto|dpapi|vault|misc|sid)::[a-z]+"
+      or ProcessCommandLine has "Invoke-Mimikatz"
+  | project Timestamp, ReportId, DeviceId, DeviceName, AccountName, AccountDomain, AccountSid,
+      FileName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessCommandLine, SHA1, SHA256
+alert:
+  severity: high
+  recommended_actions: >-
+    Isolate the device and treat every account that signed in to it as stolen. lsadump::dcsync
+    means every hash in the domain: reset krbtgt twice and the privileged accounts first.
+  mitre:
+    - tactic: CredentialAccess
+      techniques:
+        - technique: T1003
+          sub_techniques: [T1003.001, T1003.006]
+        - technique: T1558
+          sub_techniques: [T1558.001]
+  custom_details:
+    CommandLine: ProcessCommandLine
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid
+    files:
+      - name_column: FileName
+        sha1_column: SHA1
+        sha256_column: SHA256

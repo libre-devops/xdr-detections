@@ -1,0 +1,19 @@
+cases:
+  - name: AdFind dumps computers and trusts under another name
+    expect: alert
+    count: 2
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -50m, ReportId: 9101, DeviceId: b4c5d6e7f8, DeviceName: ws-60, AccountName: svc-print, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-2601, FileName: af.exe, ProcessCommandLine: 'af.exe -f "(objectcategory=computer)" > c.txt', ProcessVersionInfoOriginalFileName: AdFind.exe}
+        - {Timestamp: -50m, ReportId: 9102, DeviceId: b4c5d6e7f8, FileName: af.exe, ProcessCommandLine: 'af.exe -gcb -sc trustdmp'}
+  - name: SharpHound collects everything
+    expect: alert
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -50m, ReportId: 9103, DeviceId: b4c5d6e7f8, FileName: sh.exe, ProcessCommandLine: 'sh.exe --CollectionMethod All --ZipFileName out.zip'}
+  - name: Directory lookups administrators make
+    expect: no_alert
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -50m, ReportId: 9104, DeviceId: b4c5d6e7f8, FileName: dsquery.exe, ProcessCommandLine: 'dsquery user -name j*'}
+        - {Timestamp: -50m, ReportId: 9105, DeviceId: b4c5d6e7f8, FileName: powershell.exe, ProcessCommandLine: 'powershell -c Get-ADUser -Filter * -SearchBase "OU=Staff,DC=contoso,DC=local"'}

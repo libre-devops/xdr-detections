@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# ngrok, Cloudflare's quick tunnels and their like publish a port on a device to the internet, or
+# carry a session out through them, without any firewall change. Intruders use them to keep a way
+# in. A browser opening a link on one of these domains is someone visiting a page, so browsers
+# are left out; any other program connecting is a tunnel.
+display_name: Program connected to a tunnelling service
+description: >-
+  A program other than a browser connected to ngrok, Cloudflare quick tunnels or a similar
+  service: a way into the device from the internet that no firewall rule allowed.
+status: enabled
+frequency: PT1H
+query: |
+  DeviceNetworkEvents
+  | where RemoteUrl matches regex @"(?i)(^|[./])(ngrok\.io|ngrok-free\.app|ngrok\.app|ngrok-free\.dev|trycloudflare\.com|loca\.lt|serveo\.net|localhost\.run|bore\.pub|pinggy\.link)(:|/|$)"
+  | where InitiatingProcessFileName !in~ ("chrome.exe", "msedge.exe", "firefox.exe", "brave.exe",
+      "opera.exe", "iexplore.exe", "safari")
+  | project Timestamp, ReportId, DeviceId, DeviceName, RemoteUrl, RemoteIP, RemotePort,
+      InitiatingProcessFileName, InitiatingProcessCommandLine, InitiatingProcessAccountName,
+      InitiatingProcessAccountDomain, InitiatingProcessAccountSid
+alert:
+  severity: medium
+  recommended_actions: >-
+    Find the program (its command line names the tunnel) and who started it. Stop it, and look at
+    what connected in through it while it ran.
+  mitre:
+    - tactic: CommandAndControl
+      techniques: [T1572, T1090]
+  custom_details:
+    Tunnel: RemoteUrl
+    Program: InitiatingProcessCommandLine
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: InitiatingProcessAccountName
+        nt_domain_column: InitiatingProcessAccountDomain
+        sid_column: InitiatingProcessAccountSid
+    urls:
+      - address_column: RemoteUrl
+    ips:
+      - address_column: RemoteIP

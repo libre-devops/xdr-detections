@@ -1,0 +1,19 @@
+cases:
+  - name: A task runs hidden PowerShell every hour as SYSTEM
+    expect: alert
+    count: 1
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -20m, ReportId: 8001, DeviceId: a7b8c9d0e1, DeviceName: ws-31, AccountName: lchen, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-1401, FileName: schtasks.exe, ProcessCommandLine: 'schtasks /create /sc hourly /ru SYSTEM /tn "OneDrive Sync" /tr "powershell -w hidden -ep bypass -f C:\ProgramData\s.ps1"'}
+  - name: A task starts a file from the temp folder
+    expect: alert
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -20m, ReportId: 8002, DeviceId: a7b8c9d0e1, FileName: schtasks.exe, ProcessCommandLine: 'schtasks /Create /SC ONLOGON /TN upd /TR C:\Users\lchen\AppData\Local\Temp\upd.exe'}
+  - name: Updaters scheduled from Program Files, and tasks being read
+    expect: no_alert
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -20m, ReportId: 8003, DeviceId: a7b8c9d0e1, FileName: schtasks.exe, ProcessCommandLine: 'schtasks /create /tn "GoogleUpdateTaskMachineUA" /sc daily /tr "C:\Program Files (x86)\Google\Update\GoogleUpdate.exe /ua /installsource scheduler"'}
+        - {Timestamp: -20m, ReportId: 8004, DeviceId: a7b8c9d0e1, FileName: schtasks.exe, ProcessCommandLine: 'schtasks /query /tn "OneDrive Sync" /v'}
+        - {Timestamp: -20m, ReportId: 8005, DeviceId: a7b8c9d0e1, FileName: schtasks.exe, ProcessCommandLine: 'schtasks /delete /tn upd /f'}

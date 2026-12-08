@@ -1,0 +1,15 @@
+cases:
+  - name: Two administrative changes over Tor
+    expect: alert
+    count: 1
+    rows:
+      CloudAppEvents:
+        - {Timestamp: -15m, ReportId: px-1, ActionType: Set-Mailbox, AccountObjectId: 6e7f8a9b-0c1d-4e2f-9a3b-4c5d6e7f8a90, AccountDisplayName: Exchange Admin, IPAddress: 185.220.101.7, CountryCode: DE, Application: Microsoft Exchange Online, IsAnonymousProxy: true, IsAdminOperation: true}
+        - {Timestamp: -14m, ReportId: px-2, ActionType: New-TransportRule, AccountObjectId: 6e7f8a9b-0c1d-4e2f-9a3b-4c5d6e7f8a90, AccountDisplayName: Exchange Admin, IPAddress: 185.220.101.7, IsAnonymousProxy: true, IsAdminOperation: true}
+  - name: Reading mail over a proxy, and administration from the office
+    description: A proxy alone, or administration alone, is not this.
+    expect: no_alert
+    rows:
+      CloudAppEvents:
+        - {Timestamp: -15m, ReportId: px-3, ActionType: MailItemsAccessed, AccountObjectId: 6e7f8a9b-0c1d-4e2f-9a3b-4c5d6e7f8a91, IsAnonymousProxy: true, IsAdminOperation: false}
+        - {Timestamp: -15m, ReportId: px-4, ActionType: Set-Mailbox, AccountObjectId: 6e7f8a9b-0c1d-4e2f-9a3b-4c5d6e7f8a90, IsAnonymousProxy: false, IsAdminOperation: true}

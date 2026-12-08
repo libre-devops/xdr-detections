@@ -1,0 +1,30 @@
+cases:
+  - name: A user lets an unknown app read and send their mail
+    expect: alert
+    count: 1
+    rows:
+      CloudAppEvents:
+        - Timestamp: -20m
+          ReportId: oc-1
+          ActionType: Consent to application.
+          AccountObjectId: 4e5f6a7b-8c9d-4e0f-a1b2-c3d4e5f6a7b8
+          AccountDisplayName: Maria Silva
+          IPAddress: 198.51.100.31
+          ObjectName: Docs Viewer Pro
+          OAuthAppId: 9f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a
+          RawEventData:
+            ModifiedProperties:
+              - {Name: ConsentContext.IsAdminConsent, NewValue: "False"}
+              - {Name: ConsentAction.Permissions, NewValue: "[] => [[Id: abc, ClientId: 123, ConsentType: Principal, Scope:  Mail.Read Mail.Send offline_access User.Read, CreatedDateTime: , LastModifiedDateTime: ]]; "}
+  - name: Sign-in scopes, and a lookalike scope that is not on the list
+    description: Every app asks for User.Read and openid; Mail.ReadBasic reads no message bodies.
+    expect: no_alert
+    rows:
+      CloudAppEvents:
+        - Timestamp: -20m
+          ReportId: oc-2
+          ActionType: Consent to application.
+          ObjectName: Zoom
+          RawEventData:
+            ModifiedProperties:
+              - {Name: ConsentAction.Permissions, NewValue: "[] => [[Id: def, ConsentType: Principal, Scope:  User.Read openid profile email offline_access Mail.ReadBasic, CreatedDateTime: ]]; "}

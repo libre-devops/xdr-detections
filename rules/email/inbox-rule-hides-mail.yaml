@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# After taking a mailbox, an attacker hides the replies that would give them away: a rule that
+# deletes, or files into a folder nobody opens, any message about invoices, payments or a
+# compromised account, often with a name like "." so it is not noticed in the list. A rule must
+# both hide mail and pick it by those words, or carry a name of a few punctuation marks.
+display_name: Inbox rule hides messages about payments or security
+description: >-
+  An inbox rule deletes, or moves to a rarely opened folder, messages about invoices, payments or
+  security, or hides mail under a name of punctuation alone: someone covering their tracks in a
+  mailbox they have taken.
+status: enabled
+frequency: PT1H
+query: |
+  let words = dynamic(["invoice", "payment", "bank", "wire", "transfer", "remittance", "iban",
+      "security", "phish", "hacked", "compromised", "suspicious", "password", "mfa", "helpdesk"]);
+  let hiding_folders = dynamic(["RSS Feeds", "RSS Subscriptions", "Conversation History",
+      "Archive", "Junk Email", "Deleted Items", "Notes"]);
+  CloudAppEvents
+  | where Application == "Microsoft Exchange Online" and ActionType in ("New-InboxRule", "Set-InboxRule")
+  | mv-apply Parameter = RawEventData.Parameters on (
+      summarize Parameters = make_bag(bag_pack(tostring(Parameter.Name), tostring(Parameter.Value))))
+  | extend RuleName = tostring(Parameters.Name), Folder = tostring(Parameters.MoveToFolder),
+      Matching = strcat(Parameters.SubjectContainsWords, " ", Parameters.SubjectOrBodyContainsWords,
+          " ", Parameters.BodyContainsWords)
+  | where tostring(Parameters.DeleteMessage) =~ "True" or Folder in~ (hiding_folders)
+  | where Matching has_any (words) or RuleName matches regex @"^[\W_]{1,3}$"
+  | extend Mailbox = tostring(RawEventData.UserId)
+  | project Timestamp, ReportId, AccountObjectId, AccountDisplayName, Mailbox, IPAddress, RuleName,
+      Folder, Matching
+alert:
+  severity: high
+  recommended_actions: >-
+    Remove the rule, revoke the account's sessions and reset its password. Then read what the rule
+    hid: those are the messages someone did not want the owner to see.
+  mitre:
+    - tactic: DefenseEvasion
+      techniques:
+        - technique: T1564
+          sub_techniques: [T1564.008]
+    - tactic: Collection
+      techniques:
+        - technique: T1114
+          sub_techniques: [T1114.002]
+  custom_details:
+    Rule: RuleName
+    MovesTo: Folder
+    Words: Matching
+  entity_mappings:
+    accounts:
+      - aad_user_id_column: AccountObjectId
+        name_column: AccountDisplayName
+    mailboxes:
+      - primary_address_column: Mailbox
+    ips:
+      - address_column: IPAddress

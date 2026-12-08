@@ -1,0 +1,19 @@
+cases:
+  - name: PSEXESVC starts a command prompt
+    expect: alert
+    count: 1
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -30m, ReportId: 7401, DeviceId: e5f6a7b8c9, DeviceName: srv-file-01, AccountName: adm-ops, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-1500, FileName: cmd.exe, ProcessCommandLine: cmd.exe, InitiatingProcessFileName: PSEXESVC.exe, InitiatingProcessCommandLine: C:\Windows\PSEXESVC.exe}
+  - name: A PAExec clone with a random suffix
+    expect: alert
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -30m, ReportId: 7402, DeviceId: e5f6a7b8c9, FileName: whoami.exe, ProcessCommandLine: whoami /all, InitiatingProcessFileName: PAExec-4120-WS22.exe}
+  - name: The PsExec client, and a service named like it
+    description: The client side is a different event; psexesvc_helper is not the service.
+    expect: no_alert
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -30m, ReportId: 7403, DeviceId: c3d4e5f6a7, FileName: PsExec64.exe, ProcessCommandLine: 'PsExec64.exe \\srv-file-01 cmd', InitiatingProcessFileName: cmd.exe}
+        - {Timestamp: -30m, ReportId: 7404, DeviceId: c3d4e5f6a7, FileName: notepad.exe, ProcessCommandLine: notepad.exe, InitiatingProcessFileName: psexesvc_helper.exe}

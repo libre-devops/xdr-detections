@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# Administrators work from the organisation's own networks and devices. An administrative action
+# from Tor or an anonymising proxy is someone hiding where they are while using an account that
+# can change the tenant: a stolen session or password, most often. Defender marks both the address
+# (IsAnonymousProxy) and the action (IsAdminOperation).
+display_name: Administrative action from an anonymising proxy
+description: >-
+  An account made administrative changes from Tor or an anonymising proxy: someone hiding their
+  location while holding an account that can change the tenant.
+status: enabled
+frequency: PT1H
+query: |
+  CloudAppEvents
+  | where IsAnonymousProxy == true and IsAdminOperation == true
+  | summarize Operations = count(), Actions = make_set(ActionType, 10),
+      arg_max(Timestamp, ReportId, IPAddress, CountryCode, Application)
+      by AccountObjectId, AccountDisplayName
+  | extend Actions = tostring(Actions)
+  | project Timestamp, ReportId, AccountObjectId, AccountDisplayName, IPAddress, CountryCode,
+      Application, Operations, Actions
+alert:
+  severity: high
+  recommended_actions: >-
+    Revoke the account's sessions and reset its password and MFA methods. Review and undo the
+    changes it made, starting with any to roles, apps and conditional access.
+  mitre:
+    - tactic: CommandAndControl
+      techniques:
+        - technique: T1090
+          sub_techniques: [T1090.003]
+    - tactic: InitialAccess
+      techniques:
+        - technique: T1078
+          sub_techniques: [T1078.004]
+  custom_details:
+    Actions: Actions
+    Country: CountryCode
+  entity_mappings:
+    accounts:
+      - aad_user_id_column: AccountObjectId
+        name_column: AccountDisplayName
+    ips:
+      - address_column: IPAddress

@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# Phishing or malware sent from one of the organisation's own mailboxes means the mailbox has been
+# taken and is being used against its colleagues, partners and customers, who trust it. Even one
+# message is worth an alert; this raises one per sender, with the count.
+display_name: Internal mailbox sending phishing or malware
+description: >-
+  A mailbox in the organisation sent messages identified as phishing or malware, to colleagues or
+  outside: a compromised account used to spread the attack.
+status: enabled
+frequency: PT1H
+query: |
+  EmailEvents
+  | where EmailDirection in ("Outbound", "Intra-org") and ThreatTypes has_any ("Phish", "Malware")
+  | summarize Messages = count(), Recipients = dcount(RecipientEmailAddress),
+      Threats = make_set(ThreatTypes, 5),
+      arg_max(Timestamp, ReportId, NetworkMessageId, Subject, SenderObjectId, RecipientEmailAddress)
+      by SenderFromAddress
+  | extend Threats = tostring(Threats)
+  | project Timestamp, ReportId, NetworkMessageId, SenderFromAddress, SenderObjectId, Subject,
+      RecipientEmailAddress, Messages, Recipients, Threats
+alert:
+  severity: high
+  recommended_actions: >-
+    Revoke the sender's sessions and reset their password and MFA methods, then purge what they
+    sent and warn the recipients outside the organisation.
+  mitre:
+    - tactic: LateralMovement
+      techniques: [T1534]
+    - tactic: InitialAccess
+      techniques: [T1078]
+  custom_details:
+    Messages: Messages
+    Recipients: Recipients
+    Threats: Threats
+  entity_mappings:
+    mailboxes:
+      - primary_address_column: SenderFromAddress
+    accounts:
+      - aad_user_id_column: SenderObjectId
+    mail_messages:
+      - network_message_id_column: NetworkMessageId
+        recipient_column: RecipientEmailAddress
+        sender_column: SenderFromAddress
+        subject_column: Subject

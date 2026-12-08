@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# After getting in, an intruder looks around: who am I, which groups, which domain controllers,
+# what else is on the network. Each command is harmless on its own and administrators run them all
+# the time, but six different ones from one account on one device within ten minutes is someone
+# working through a list. The ten minutes start at the first command (a session), not on the
+# clock's ten-minute marks, which would split a burst that crosses one. Raise the threshold if a
+# login script of yours runs as many.
+display_name: Burst of discovery commands from one account
+description: >-
+  One account ran six or more different discovery commands (whoami, net, nltest, ipconfig,
+  systeminfo and the like) on one device within ten minutes: someone mapping where they are.
+status: enabled
+frequency: PT1H
+query: |
+  let commands = dynamic(["whoami.exe", "net.exe", "nltest.exe", "ipconfig.exe", "systeminfo.exe",
+      "arp.exe", "quser.exe", "qwinsta.exe", "netstat.exe", "tasklist.exe", "route.exe",
+      "dsquery.exe", "klist.exe", "nslookup.exe", "cmdkey.exe"]);
+  DeviceProcessEvents
+  | where FileName in~ (commands)
+  | sort by DeviceId asc, AccountSid asc, Timestamp asc
+  | extend Burst = row_window_session(Timestamp, 10m, 10m,
+      DeviceId != prev(DeviceId) or AccountSid != prev(AccountSid))
+  | summarize Commands = dcount(tolower(FileName)), Ran = make_set(ProcessCommandLine, 20),
+      arg_max(Timestamp, ReportId, DeviceName, AccountName, AccountDomain, InitiatingProcessFileName)
+      by DeviceId, AccountSid, Burst
+  | where Commands >= 6
+  | extend Ran = tostring(Ran)
+  | project Timestamp, ReportId, DeviceId, DeviceName, AccountName, AccountDomain, AccountSid,
+      Commands, Ran, InitiatingProcessFileName
+alert:
+  severity: medium
+  recommended_actions: >-
+    Read the commands and ask the account's owner. If they did not run them, isolate the device:
+    discovery comes before moving to the next one.
+  mitre:
+    - tactic: Discovery
+      techniques: [T1033, T1087, T1016, T1082, T1049]
+  custom_details:
+    Commands: Ran
+    Parent: InitiatingProcessFileName
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid

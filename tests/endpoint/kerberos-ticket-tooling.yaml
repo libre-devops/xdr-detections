@@ -1,0 +1,22 @@
+cases:
+  - name: Rubeus kerberoasts every service account
+    expect: alert
+    count: 1
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -12m, ReportId: 7301, DeviceId: c3d4e5f6a7, DeviceName: ws-22, AccountName: kpatel, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-1301, FileName: svc.exe, ProcessCommandLine: 'svc.exe kerberoast /outfile:C:\Users\Public\h.txt /nowrap'}
+  - name: Impacket and PowerView roast from a jump host
+    expect: alert
+    count: 2
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -12m, ReportId: 7302, DeviceId: c3d4e5f6a7, FileName: python.exe, ProcessCommandLine: 'python GetUserSPNs.py contoso.local/kpatel -request -outputfile h.txt'}
+        - {Timestamp: -12m, ReportId: 7303, DeviceId: c3d4e5f6a7, FileName: powershell.exe, ProcessCommandLine: 'powershell -c Invoke-Kerberoast -OutputFormat Hashcat'}
+  - name: Ticket housekeeping and runas
+    description: klist and setspn manage tickets and SPNs; runas has a /user switch but no verb.
+    expect: no_alert
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -12m, ReportId: 7304, DeviceId: c3d4e5f6a7, FileName: klist.exe, ProcessCommandLine: klist purge}
+        - {Timestamp: -12m, ReportId: 7305, DeviceId: c3d4e5f6a7, FileName: setspn.exe, ProcessCommandLine: setspn -L svc-sql}
+        - {Timestamp: -12m, ReportId: 7306, DeviceId: c3d4e5f6a7, FileName: runas.exe, ProcessCommandLine: 'runas /user:contoso\adm-kpatel mmc'}

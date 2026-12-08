@@ -1,0 +1,42 @@
+cases:
+  - name: An account made Global Administrator, and another made eligible for Security Administrator
+    expect: alert
+    count: 2
+    rows:
+      CloudAppEvents:
+        - Timestamp: -10m
+          ReportId: ra-1
+          ActionType: Add member to role.
+          AccountObjectId: 1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d
+          AccountDisplayName: Help Desk 3
+          IPAddress: 203.0.113.90
+          RawEventData:
+            ObjectId: backup-admin@contoso.com
+            ModifiedProperties:
+              - {Name: Role.ObjectID, NewValue: 62e90394-69f5-4237-9190-012177145e10}
+              - {Name: Role.DisplayName, NewValue: Global Administrator}
+        - Timestamp: -10m
+          ReportId: ra-2
+          ActionType: Add eligible member to role in PIM completed (permanent)
+          RawEventData:
+            ObjectId: new.analyst@contoso.com
+            ModifiedProperties:
+              - {Name: Role.DisplayName, NewValue: '"Security Administrator"'}
+  - name: A reader role, and an administrator removed
+    expect: no_alert
+    rows:
+      CloudAppEvents:
+        - Timestamp: -10m
+          ReportId: ra-3
+          ActionType: Add member to role.
+          RawEventData:
+            ObjectId: auditor@contoso.com
+            ModifiedProperties:
+              - {Name: Role.DisplayName, NewValue: Reports Reader}
+        - Timestamp: -10m
+          ReportId: ra-4
+          ActionType: Remove member from role.
+          RawEventData:
+            ObjectId: old-admin@contoso.com
+            ModifiedProperties:
+              - {Name: Role.DisplayName, NewValue: Global Administrator}

@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# A Global Administrator, or one of the roles that can make one (Privileged Role Administrator,
+# Privileged Authentication Administrator), controls the whole tenant. An attacker who gets one
+# adds their own account to it. Each assignment, direct or made eligible through PIM, should match
+# an approved request; activations through PIM are left out, as their approval is PIM's job.
+display_name: Account given a privileged Entra ID role
+description: >-
+  An account was added to Global Administrator or another role that controls the tenant, its
+  security or its sign-ins, directly or as eligible in PIM.
+status: enabled
+frequency: PT1H
+query: |
+  let privileged = dynamic(["Global Administrator", "Privileged Role Administrator",
+      "Privileged Authentication Administrator", "Security Administrator", "Exchange Administrator",
+      "SharePoint Administrator", "Application Administrator", "Cloud Application Administrator",
+      "User Administrator", "Authentication Administrator", "Conditional Access Administrator",
+      "Hybrid Identity Administrator", "Intune Administrator"]);
+  CloudAppEvents
+  | where ActionType in ("Add member to role.", "Add eligible member to role.")
+      or ActionType startswith "Add eligible member to role in PIM completed"
+  | mv-expand Property = RawEventData.ModifiedProperties
+  | where tostring(Property.Name) == "Role.DisplayName"
+  | extend Role = trim(@"[""\s]+", tostring(Property.NewValue))
+  | where Role in~ (privileged)
+  | extend Member = tostring(RawEventData.ObjectId)
+  | project Timestamp, ReportId, AccountObjectId, AccountDisplayName, IPAddress, Role, Member,
+      ActionType
+alert:
+  severity: high
+  recommended_actions: >-
+    Match the assignment to an approved request. If there is none, remove it, revoke the member's
+    sessions, and review what both accounts did since.
+  mitre:
+    - tactic: Persistence
+      techniques:
+        - technique: T1098
+          sub_techniques: [T1098.003]
+    - tactic: PrivilegeEscalation
+      techniques:
+        - technique: T1098
+          sub_techniques: [T1098.003]
+  custom_details:
+    Role: Role
+    Member: Member
+    How: ActionType
+  entity_mappings:
+    accounts:
+      - aad_user_id_column: AccountObjectId
+        name_column: AccountDisplayName
+      - upn_column: Member
+    ips:
+      - address_column: IPAddress

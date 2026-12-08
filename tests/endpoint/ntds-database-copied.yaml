@@ -1,0 +1,31 @@
+cases:
+  - name: ntdsutil creates an install-from-media copy
+    expect: alert
+    count: 1
+    rows:
+      DeviceProcessEvents:
+        - Timestamp: -3m
+          ReportId: 7001
+          DeviceId: d0c1a2b3e4
+          DeviceName: dc-01.contoso.local
+          AccountName: adm-ops
+          AccountDomain: contoso
+          AccountSid: S-1-5-21-1004336348-1177238915-682003330-1500
+          FileName: ntdsutil.exe
+          ProcessCommandLine: 'ntdsutil "ac i ntds" "ifm" "create full C:\Windows\Temp\x" q q'
+          InitiatingProcessFileName: cmd.exe
+          InitiatingProcessCommandLine: cmd.exe /c run.cmd
+  - name: The database copied out of a shadow copy
+    expect: alert
+    count: 2
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -2m, ReportId: 7002, DeviceId: d0c1a2b3e4, FileName: cmd.exe, ProcessCommandLine: 'cmd /c copy \\?\GLOBALROOT\Device\HarddiskVolumeShadowCopy1\Windows\NTDS\ntds.dit C:\Users\Public\n.dit'}
+        - {Timestamp: -2m, ReportId: 7003, DeviceId: d0c1a2b3e4, FileName: esentutl.exe, ProcessCommandLine: 'esentutl.exe /y /vss C:\Windows\NTDS\ntds.dit /d C:\Users\Public\n.dit'}
+  - name: Directory maintenance with ntdsutil
+    description: Metadata clean-up and reading the files' locations do not copy the database.
+    expect: no_alert
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -5m, ReportId: 7004, DeviceId: d0c1a2b3e4, FileName: ntdsutil.exe, ProcessCommandLine: 'ntdsutil "metadata cleanup" "remove selected server dc-old" q q'}
+        - {Timestamp: -5m, ReportId: 7005, DeviceId: d0c1a2b3e4, FileName: ntdsutil.exe, ProcessCommandLine: 'ntdsutil "ac i ntds" files info q q'}

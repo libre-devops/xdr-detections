@@ -1,0 +1,15 @@
+cases:
+  - name: ngrok and cloudflared open tunnels
+    expect: alert
+    count: 2
+    rows:
+      DeviceNetworkEvents:
+        - {Timestamp: -15m, ReportId: 9401, DeviceId: e7f8a9b0c1, DeviceName: dev-ws-07, RemoteUrl: tunnel.us.ngrok.com.ngrok.io, RemoteIP: 203.0.113.140, RemotePort: 443, InitiatingProcessFileName: svc.exe, InitiatingProcessCommandLine: 'svc.exe tcp 3389', InitiatingProcessAccountName: jlee, InitiatingProcessAccountDomain: contoso, InitiatingProcessAccountSid: S-1-5-21-1-2-3-2901}
+        - {Timestamp: -15m, ReportId: 9402, DeviceId: e7f8a9b0c1, RemoteUrl: 'https://warm-river-1234.trycloudflare.com/', RemoteIP: 203.0.113.141, RemotePort: 443, InitiatingProcessFileName: cloudflared.exe}
+  - name: A browser opens a page, and lookalike domains
+    expect: no_alert
+    rows:
+      DeviceNetworkEvents:
+        - {Timestamp: -15m, ReportId: 9403, DeviceId: e7f8a9b0c1, RemoteUrl: demo-5678.ngrok-free.app, RemoteIP: 203.0.113.142, InitiatingProcessFileName: msedge.exe}
+        - {Timestamp: -15m, ReportId: 9404, DeviceId: e7f8a9b0c1, RemoteUrl: ngrok.io.example.com, RemoteIP: 192.0.2.50, InitiatingProcessFileName: curl.exe}
+        - {Timestamp: -15m, ReportId: 9405, DeviceId: e7f8a9b0c1, RemoteUrl: notngrok.io, RemoteIP: 192.0.2.51, InitiatingProcessFileName: curl.exe}

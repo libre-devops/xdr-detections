@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# Ransomware renames each file it encrypts, usually to a new extension of its own. One process
+# changing the extension of a hundred files within five minutes of its first is that, in progress
+# (one process, by its unique id, not every process of the same name). People
+# renaming files keep the extension, and programs that save through a temporary file change a
+# handful, not a hundred.
+display_name: One process changed the extension of 100 files in five minutes
+description: >-
+  A single process renamed 100 or more files to a different extension within five minutes: the
+  pattern of ransomware encrypting files, while it is still running.
+status: enabled
+frequency: PT1H
+query: |
+  DeviceFileEvents
+  | where ActionType == "FileRenamed"
+  | extend NewExtension = tolower(extract(@"\.([^.\\]+)$", 1, FileName)),
+      OldExtension = tolower(extract(@"\.([^.\\]+)$", 1, PreviousFileName))
+  | where NewExtension != OldExtension
+  | sort by DeviceId asc, InitiatingProcessUniqueId asc, Timestamp asc
+  | extend Burst = row_window_session(Timestamp, 5m, 5m,
+      DeviceId != prev(DeviceId) or InitiatingProcessUniqueId != prev(InitiatingProcessUniqueId))
+  | summarize Renamed = count(), Extensions = make_set(NewExtension, 5),
+      arg_max(Timestamp, ReportId, DeviceName, FolderPath, InitiatingProcessFileName,
+          InitiatingProcessCommandLine, InitiatingProcessAccountName,
+          InitiatingProcessAccountDomain, InitiatingProcessAccountSid)
+      by DeviceId, InitiatingProcessUniqueId, Burst
+  | where Renamed >= 100
+  | extend Extensions = tostring(Extensions)
+  | project Timestamp, ReportId, DeviceId, DeviceName, InitiatingProcessFileName,
+      InitiatingProcessCommandLine, InitiatingProcessAccountName, InitiatingProcessAccountDomain,
+      InitiatingProcessAccountSid, Renamed, Extensions, FolderPath
+alert:
+  severity: high
+  recommended_actions: >-
+    Isolate the device now, and every device the account signed in to. Look for the ransom note in
+    the folder, and for shadow copies being deleted on the same device.
+  mitre:
+    - tactic: Impact
+      techniques: [T1486]
+  custom_details:
+    Files: Renamed
+    NewExtensions: Extensions
+    Program: InitiatingProcessCommandLine
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: InitiatingProcessAccountName
+        nt_domain_column: InitiatingProcessAccountDomain
+        sid_column: InitiatingProcessAccountSid

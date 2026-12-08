@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# A scheduled task runs again and again, as whoever it names, often SYSTEM. Installed software
+# schedules its own updater from Program Files; an intruder schedules a script host, a proxy
+# binary, a download, or a file in a folder anyone can write to. Some vendors' tasks run
+# PowerShell too: add their exact command lines to `known` once you have checked them.
+display_name: Scheduled task created to run a script host, a download or a public file
+description: >-
+  schtasks created a task that runs PowerShell, mshta, a script host or a proxy binary, fetches
+  from a URL, or runs a file from a temporary or public folder: persistence, and often SYSTEM.
+status: enabled
+frequency: PT1H
+query: |
+  let known = dynamic([]);
+  DeviceProcessEvents
+  | where FileName =~ "schtasks.exe" and ProcessCommandLine has "create"
+  | where ProcessCommandLine matches regex @"(?i)\b(powershell|pwsh|mshta|wscript|cscript|rundll32|regsvr32|certutil|bitsadmin)(\.exe)?\b"
+      or ProcessCommandLine matches regex @"(?i)\\(Users\\Public|Windows\\Temp|AppData\\Local\\Temp|ProgramData)\\|https?://"
+  | where ProcessCommandLine !in (known)
+  | project Timestamp, ReportId, DeviceId, DeviceName, AccountName, AccountDomain, AccountSid,
+      FileName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessCommandLine
+alert:
+  severity: medium
+  recommended_actions: >-
+    Read the task's action (schtasks /query /tn NAME /v) and who created it. Delete it and what it
+    runs if nobody meant it, then find how the creator got there.
+  mitre:
+    - tactic: Persistence
+      techniques:
+        - technique: T1053
+          sub_techniques: [T1053.005]
+    - tactic: Execution
+      techniques:
+        - technique: T1053
+          sub_techniques: [T1053.005]
+  custom_details:
+    CommandLine: ProcessCommandLine
+    Parent: InitiatingProcessCommandLine
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid

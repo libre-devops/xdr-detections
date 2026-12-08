@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# Full Access to someone else's mailbox lets an account read all of it, quietly: the mailbox's
+# owner sees nothing, and sign-ins are the delegate's own. An attacker with an admin account grants
+# it to keep reading a target's mail after the first way in is closed. Assistants and shared
+# mailboxes get it legitimately, which is why this is medium; it is the audit trail you want.
+display_name: Full Access to a mailbox granted to another account
+description: >-
+  Add-MailboxPermission gave an account Full Access to someone else's mailbox: every message it
+  holds, readable without the owner knowing.
+status: enabled
+frequency: PT1H
+query: |
+  CloudAppEvents
+  | where Application == "Microsoft Exchange Online" and ActionType == "Add-MailboxPermission"
+  | mv-apply Parameter = RawEventData.Parameters on (
+      summarize Parameters = make_bag(bag_pack(tostring(Parameter.Name), tostring(Parameter.Value))))
+  | extend Rights = tostring(Parameters.AccessRights), Mailbox = tostring(Parameters.Identity),
+      Grantee = tostring(Parameters.User)
+  | where Rights has "FullAccess"
+  | project Timestamp, ReportId, AccountObjectId, AccountDisplayName, IPAddress, Mailbox, Grantee,
+      Rights
+alert:
+  severity: medium
+  recommended_actions: >-
+    Confirm the grant with the mailbox's owner. If they did not ask for it, remove it, and look at
+    what the grantee read since (MailItemsAccessed in the audit log).
+  mitre:
+    - tactic: Persistence
+      techniques:
+        - technique: T1098
+          sub_techniques: [T1098.002]
+  custom_details:
+    Mailbox: Mailbox
+    GrantedTo: Grantee
+  entity_mappings:
+    accounts:
+      - aad_user_id_column: AccountObjectId
+        name_column: AccountDisplayName
+    mailboxes:
+      - primary_address_column: Mailbox
+    ips:
+      - address_column: IPAddress

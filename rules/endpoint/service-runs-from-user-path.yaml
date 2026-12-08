@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# A service starts with the device, as SYSTEM, from the ImagePath in its registry key. Installers
+# put that in Program Files or System32; an intruder points it at a script host or a folder anyone
+# can write to. Reading the registry catches sc create, New-Service, PsExec's clones and the API
+# alike, where a command line rule sees only one of them.
+display_name: Service set to run a script host or a file in a public folder
+description: >-
+  A service's ImagePath was set to cmd, PowerShell, mshta or rundll32, or to a file in a user's,
+  temporary or public folder: code that runs as SYSTEM every time the device starts.
+status: enabled
+frequency: PT1H
+query: |
+  DeviceRegistryEvents
+  | where ActionType == "RegistryValueSet" and RegistryValueName =~ "ImagePath"
+  | where RegistryKey matches regex @"(?i)\\SYSTEM\\(CurrentControlSet|ControlSet\d+)\\Services\\[^\\]+$"
+  | where RegistryValueData matches regex @"(?i)\b(cmd|powershell|pwsh|mshta|rundll32|regsvr32|wscript|cscript)(\.exe)?\b"
+      or RegistryValueData matches regex @"(?i)\\(Users|ProgramData|PerfLogs|Windows\\Temp)\\"
+  | project Timestamp, ReportId, DeviceId, DeviceName, RegistryKey, RegistryValueName,
+      RegistryValueData, InitiatingProcessAccountName, InitiatingProcessAccountDomain,
+      InitiatingProcessAccountSid, InitiatingProcessFileName, InitiatingProcessCommandLine
+alert:
+  severity: medium
+  recommended_actions: >-
+    Read what the service runs and stop it if nobody installed it. Remove the service and its
+    file, then find who created it: services.exe writes the key, so look at what ran sc or
+    New-Service just before.
+  mitre:
+    - tactic: Persistence
+      techniques:
+        - technique: T1543
+          sub_techniques: [T1543.003]
+    - tactic: PrivilegeEscalation
+      techniques:
+        - technique: T1543
+          sub_techniques: [T1543.003]
+  custom_details:
+    Service: RegistryKey
+    Runs: RegistryValueData
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: InitiatingProcessAccountName
+        nt_domain_column: InitiatingProcessAccountDomain
+        sid_column: InitiatingProcessAccountSid
+    registry_values:
+      - key_column: RegistryKey
+        value_name_column: RegistryValueName

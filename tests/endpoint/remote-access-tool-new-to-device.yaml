@@ -1,0 +1,21 @@
+cases:
+  - name: AnyDesk runs on a device for the first time
+    expect: alert
+    count: 1
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -3h, ReportId: 9301, DeviceId: d6e7f8a9b0, DeviceName: fin-lt-03, AccountName: pwhite, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-2801, FileName: AnyDesk.exe, FolderPath: 'C:\Users\pwhite\Downloads\AnyDesk.exe', ProcessCommandLine: '"AnyDesk.exe" --control'}
+        - {Timestamp: -2h, ReportId: 9302, DeviceId: d6e7f8a9b0, FileName: AnyDesk.exe, ProcessCommandLine: '"AnyDesk.exe" --control'}
+  - name: TeamViewer that has run on the device all month
+    description: The rule asks whether a tool is new to a device, not whether it runs.
+    expect: no_alert
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -20d, ReportId: 9303, DeviceId: d6e7f8a9b0, FileName: TeamViewer.exe}
+        - {Timestamp: -1h, ReportId: 9304, DeviceId: d6e7f8a9b0, FileName: TeamViewer.exe}
+  - name: Ordinary programs
+    expect: no_alert
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -1h, ReportId: 9305, DeviceId: d6e7f8a9b0, FileName: mstsc.exe}
+        - {Timestamp: -1h, ReportId: 9306, DeviceId: d6e7f8a9b0, FileName: Teams.exe}

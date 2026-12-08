@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# NTDS.dit holds every account's password hash in the domain. Taking a copy (ntdsutil's install
+# from media, or a copy out of a shadow copy) lets an attacker crack or pass those hashes offline,
+# so a domain controller should never see it outside a planned build of a new one.
+display_name: Active Directory database (NTDS.dit) copied
+description: >-
+  ntdsutil made an install-from-media copy of the directory, or a command copied ntds.dit: every
+  password hash in the domain, taken for use offline.
+status: enabled
+frequency: PT0S
+query: |
+  DeviceProcessEvents
+  | where (FileName =~ "ntdsutil.exe" and ProcessCommandLine has "ifm" and ProcessCommandLine has "create")
+      or (ProcessCommandLine has "ntds.dit"
+          and ProcessCommandLine has_any ("copy", "Copy-Item", "esentutl", "robocopy", "xcopy", "HarddiskVolumeShadowCopy"))
+  | project Timestamp, ReportId, DeviceId, DeviceName, AccountName, AccountDomain, AccountSid,
+      FileName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessCommandLine
+alert:
+  severity: high
+  recommended_actions: >-
+    Find out whether a domain controller build was planned. If not, treat every account in the
+    domain as exposed: isolate the device, reset the krbtgt account twice, and reset privileged
+    accounts first.
+  mitre:
+    - tactic: CredentialAccess
+      techniques:
+        - technique: T1003
+          sub_techniques: [T1003.003]
+  custom_details:
+    CommandLine: ProcessCommandLine
+    Parent: InitiatingProcessCommandLine
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid

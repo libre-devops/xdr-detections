@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# An "anyone with the link" share needs no sign-in, so a file shared that way can be read by
+# anyone the link reaches, and leaves no trace of who. One account making 25 of them in the
+# rule's look-back is files being handed out, not one being shared. Where anonymous links are
+# turned off for the tenant, this rule can be retired.
+display_name: Burst of anonymous sharing links from one account
+description: >-
+  One account created 25 or more "anyone with the link" sharing links: files made readable by
+  whoever holds the links, with no sign-in.
+status: enabled
+frequency: PT1H
+query: |
+  CloudAppEvents
+  | where ActionType == "AnonymousLinkCreated"
+  | summarize Links = count(), Sample = make_set(ObjectName, 10),
+      arg_max(Timestamp, ReportId, IPAddress, Application) by AccountObjectId, AccountDisplayName
+  | where Links >= 25
+  | extend Sample = tostring(Sample)
+  | project Timestamp, ReportId, AccountObjectId, AccountDisplayName, IPAddress, Application,
+      Links, Sample
+alert:
+  severity: medium
+  recommended_actions: >-
+    List the links and what they share. Remove any that should not exist, and ask the owner why
+    they were made; if the account is not theirs to explain, revoke its sessions.
+  mitre:
+    - tactic: Exfiltration
+      techniques: [T1567]
+  custom_details:
+    Links: Links
+    Sample: Sample
+  entity_mappings:
+    accounts:
+      - aad_user_id_column: AccountObjectId
+        name_column: AccountDisplayName
+    ips:
+      - address_column: IPAddress

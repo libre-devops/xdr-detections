@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# Delegation lets an account act for others towards a service. Unconstrained delegation lets a
+# compromised server take the tickets of everyone who connects to it; constrained delegation to a
+# domain controller's services is a path to the domain. Setting either is rare and done by a few
+# people, so each change is worth checking.
+display_name: An account's Kerberos delegation was changed
+description: >-
+  An account's delegation settings changed (unconstrained, constrained, or the services it may
+  delegate to): a way to impersonate users towards other services, as far as the domain.
+status: enabled
+frequency: PT1H
+query: |
+  IdentityDirectoryEvents
+  | where ActionType in ("Account Delegation changed", "Account Constrained Delegation SPNs changed",
+      "Account Constrained Delegation State changed")
+  | extend ChangedBy = tostring(parse_json(AdditionalFields)["ACTOR.ACCOUNT"])
+  | project Timestamp, ReportId, AccountName, AccountDomain, AccountSid, AccountUpn, ActionType,
+      ChangedBy, DestinationDeviceName
+alert:
+  severity: medium
+  recommended_actions: >-
+    Read the account's new delegation (userAccountControl and msDS-AllowedToDelegateTo) and
+    confirm it against a change request. Remove it if there is none.
+  mitre:
+    - tactic: Persistence
+      techniques: [T1098]
+    - tactic: PrivilegeEscalation
+      techniques:
+        - technique: T1134
+          sub_techniques: [T1134.001]
+  custom_details:
+    Change: ActionType
+    ChangedBy: ChangedBy
+  entity_mappings:
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid
+        upn_column: AccountUpn

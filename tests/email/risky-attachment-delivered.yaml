@@ -1,0 +1,21 @@
+cases:
+  - name: A disk image and a shortcut delivered to inboxes
+    expect: alert
+    count: 2
+    rows:
+      EmailAttachmentInfo:
+        - {Timestamp: -22m, ReportId: at-1, NetworkMessageId: 11111111-2222-4333-8444-555555555555, RecipientEmailAddress: lee.chan@contoso.com, SenderFromAddress: billing@supplier.example, FileName: Invoice_8841.iso, SHA256: aa11bb22cc33dd44ee55ff6600112233445566778899aabbccddeeff00112233}
+        - {Timestamp: -22m, ReportId: at-2, NetworkMessageId: 66666666-7777-4888-9999-aaaaaaaaaaaa, RecipientEmailAddress: sam@contoso.com, SenderFromAddress: hr@partner.example, FileName: Policy.pdf.lnk}
+      EmailEvents:
+        - {Timestamp: -22m, ReportId: em-1, NetworkMessageId: 11111111-2222-4333-8444-555555555555, RecipientEmailAddress: lee.chan@contoso.com, EmailDirection: Inbound, DeliveryAction: Delivered, DeliveryLocation: Inbox/folder, Subject: Invoice 8841}
+        - {Timestamp: -22m, ReportId: em-2, NetworkMessageId: 66666666-7777-4888-9999-aaaaaaaaaaaa, RecipientEmailAddress: sam@contoso.com, EmailDirection: Inbound, DeliveryAction: Delivered, DeliveryLocation: Inbox/folder, Subject: Updated policy}
+  - name: A blocked executable, and documents delivered
+    description: A risky file that was blocked never reached anyone; documents are not on the list.
+    expect: no_alert
+    rows:
+      EmailAttachmentInfo:
+        - {Timestamp: -22m, ReportId: at-3, NetworkMessageId: bbbbbbbb-cccc-4ddd-8eee-ffffffffffff, RecipientEmailAddress: lee.chan@contoso.com, FileName: setup.exe}
+        - {Timestamp: -22m, ReportId: at-4, NetworkMessageId: 12121212-3434-4565-8787-909090909090, RecipientEmailAddress: lee.chan@contoso.com, FileName: Q3 report.docx}
+      EmailEvents:
+        - {Timestamp: -22m, ReportId: em-3, NetworkMessageId: bbbbbbbb-cccc-4ddd-8eee-ffffffffffff, RecipientEmailAddress: lee.chan@contoso.com, EmailDirection: Inbound, DeliveryAction: Blocked}
+        - {Timestamp: -22m, ReportId: em-4, NetworkMessageId: 12121212-3434-4565-8787-909090909090, RecipientEmailAddress: lee.chan@contoso.com, EmailDirection: Inbound, DeliveryAction: Delivered}

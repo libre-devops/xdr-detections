@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# Impacket's wmiexec and smbexec run each command through cmd /Q /c and write its output to a file
+# named __ and a number (or __output) on the ADMIN$ or C$ share, to read it back over SMB. The
+# file name is theirs alone, so a match is the tool, whatever started it.
+display_name: Remote command output written to an admin share (Impacket)
+description: >-
+  A command's output was redirected to __ files on ADMIN$ or C$, the way Impacket's wmiexec and
+  smbexec run commands on a device from another.
+status: enabled
+frequency: PT0S
+query: |
+  DeviceProcessEvents
+  | where FileName =~ "cmd.exe"
+  | where ProcessCommandLine matches regex @"(?i)\\(ADMIN|C)\$\\__(output|\d)"
+  | project Timestamp, ReportId, DeviceId, DeviceName, AccountName, AccountDomain, AccountSid,
+      FileName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessCommandLine
+alert:
+  severity: high
+  recommended_actions: >-
+    Isolate the device and find the device the commands came from: the account in the alert
+    signed in to this device over the network just before.
+  mitre:
+    - tactic: Execution
+      techniques: [T1047]
+    - tactic: LateralMovement
+      techniques:
+        - technique: T1021
+          sub_techniques: [T1021.002]
+  custom_details:
+    CommandLine: ProcessCommandLine
+    Parent: InitiatingProcessFileName
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid

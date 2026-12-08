@@ -1,0 +1,19 @@
+cases:
+  - name: A renamed rclone copies a share to MEGA
+    expect: alert
+    count: 1
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -45m, ReportId: 9201, DeviceId: c5d6e7f8a9, DeviceName: srv-file-02, AccountName: adm-backup, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-2701, FileName: svchost32.exe, ProcessCommandLine: 'svchost32.exe copy \\srv-file-02\finance mega:dump --transfers 32 --multi-thread-streams 8 -q', ProcessVersionInfoOriginalFileName: rclone.exe, SHA256: 1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809}
+  - name: rclone syncs a folder by its own name
+    expect: alert
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -45m, ReportId: 9202, DeviceId: c5d6e7f8a9, FileName: rclone.exe, ProcessCommandLine: 'rclone.exe sync D:\HR remote:hr'}
+  - name: rclone's version and config, and robocopy's own copy
+    expect: no_alert
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -45m, ReportId: 9203, DeviceId: c5d6e7f8a9, FileName: rclone.exe, ProcessCommandLine: rclone version}
+        - {Timestamp: -45m, ReportId: 9204, DeviceId: c5d6e7f8a9, FileName: rclone.exe, ProcessCommandLine: rclone config show}
+        - {Timestamp: -45m, ReportId: 9205, DeviceId: c5d6e7f8a9, FileName: robocopy.exe, ProcessCommandLine: 'robocopy D:\HR E:\Backup\HR /MIR'}

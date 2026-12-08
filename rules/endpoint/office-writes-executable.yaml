@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# Word, Excel, PowerPoint and Outlook write documents, not programs. A macro or an exploit that
+# drops its next stage writes it through the Office process, so an executable or script created by
+# one is the moment a document became an attack. Shortcuts are left out: Office writes them for
+# its recent-files list.
+display_name: Office application wrote an executable or script
+description: >-
+  Word, Excel, PowerPoint, Outlook or another Office application created an executable, a DLL or
+  a script: a document dropping its next stage.
+status: enabled
+frequency: PT1H
+query: |
+  DeviceFileEvents
+  | where ActionType == "FileCreated"
+  | where InitiatingProcessFileName in~ ("winword.exe", "excel.exe", "powerpnt.exe", "outlook.exe",
+      "msaccess.exe", "mspub.exe", "onenote.exe", "visio.exe")
+  | where FileName matches regex @"(?i)\.(exe|dll|scr|com|pif|cpl|js|jse|vbs|vbe|wsf|wsh|hta|ps1|bat|cmd)$"
+  | project Timestamp, ReportId, DeviceId, DeviceName, FileName, FolderPath, SHA1, SHA256,
+      InitiatingProcessFileName, InitiatingProcessCommandLine, InitiatingProcessAccountName,
+      InitiatingProcessAccountDomain, InitiatingProcessAccountSid
+alert:
+  severity: medium
+  recommended_actions: >-
+    Find the document that was open (the Office process's command line) and where it came from.
+    Check whether the dropped file ran, and isolate the device if it did.
+  mitre:
+    - tactic: InitialAccess
+      techniques:
+        - technique: T1566
+          sub_techniques: [T1566.001]
+    - tactic: Execution
+      techniques:
+        - technique: T1204
+          sub_techniques: [T1204.002]
+  custom_details:
+    Written: FolderPath
+    Document: InitiatingProcessCommandLine
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: InitiatingProcessAccountName
+        nt_domain_column: InitiatingProcessAccountDomain
+        sid_column: InitiatingProcessAccountSid
+    files:
+      - name_column: FileName
+        sha1_column: SHA1
+        sha256_column: SHA256

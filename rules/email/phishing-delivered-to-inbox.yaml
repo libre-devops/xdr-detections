@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# A message that Defender for Office 365 knows is phishing should never sit in an inbox. When one
+# was delivered and is still there (zero-hour purge has not moved it since), people can still
+# click it. One alert per campaign (sender and subject), naming how many people have it, is what
+# the analyst needs to purge it. The module's baseline covers malware; this is phishing.
+display_name: Phishing message delivered and still in inboxes
+description: >-
+  A message identified as phishing was delivered to inboxes and has not been removed since: people
+  can still open it and enter their passwords.
+status: enabled
+frequency: PT1H
+query: |
+  EmailEvents
+  | where EmailDirection == "Inbound" and DeliveryAction == "Delivered" and ThreatTypes has "Phish"
+  | extend Location = iff(isempty(LatestDeliveryLocation), DeliveryLocation, LatestDeliveryLocation)
+  | where Location == "Inbox/folder"
+  | summarize Recipients = dcount(RecipientEmailAddress),
+      arg_max(Timestamp, ReportId, NetworkMessageId, RecipientEmailAddress, SenderFromDomain)
+      by SenderFromAddress, Subject
+  | project Timestamp, ReportId, NetworkMessageId, SenderFromAddress, SenderFromDomain, Subject,
+      RecipientEmailAddress, Recipients
+alert:
+  severity: medium
+  recommended_actions: >-
+    Purge the message from every mailbox (Threat Explorer, or a soft delete by its network message
+    id), block the sender, and check who clicked its links.
+  mitre:
+    - tactic: InitialAccess
+      techniques:
+        - technique: T1566
+          sub_techniques: [T1566.002]
+  custom_details:
+    Subject: Subject
+    Recipients: Recipients
+  entity_mappings:
+    mailboxes:
+      - primary_address_column: RecipientEmailAddress
+    mail_messages:
+      - network_message_id_column: NetworkMessageId
+        recipient_column: RecipientEmailAddress
+        sender_column: SenderFromAddress
+        subject_column: Subject

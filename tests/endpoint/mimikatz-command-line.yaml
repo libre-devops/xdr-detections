@@ -1,0 +1,22 @@
+cases:
+  - name: A renamed binary dumps logon passwords
+    expect: alert
+    count: 1
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -1m, ReportId: 7201, DeviceId: b2c3d4e5f6, DeviceName: srv-app-02, AccountName: svc-sql, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-2201, FileName: notepad64.exe, ProcessCommandLine: 'notepad64.exe "privilege::debug" "sekurlsa::logonpasswords" exit', SHA1: 0a1b2c3d4e5f60718293a4b5c6d7e8f901234567, SHA256: 1f2e3d4c5b6a79880716253443526170898a7b6c5d4e3f201918171615141312}
+  - name: DCSync and an in-memory Invoke-Mimikatz
+    expect: alert
+    count: 2
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -1m, ReportId: 7202, DeviceId: b2c3d4e5f6, FileName: m.exe, ProcessCommandLine: 'm.exe "lsadump::dcsync /domain:contoso.local /user:krbtgt" exit'}
+        - {Timestamp: -1m, ReportId: 7203, DeviceId: b2c3d4e5f6, FileName: powershell.exe, ProcessCommandLine: "powershell -nop -c \"IEX (gc .\\im.ps1 -Raw); Invoke-Mimikatz -DumpCreds\""}
+  - name: Double colons that are not Mimikatz
+    description: ".NET static calls use :: too, with other words before them."
+    expect: no_alert
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -1m, ReportId: 7204, DeviceId: b2c3d4e5f6, FileName: powershell.exe, ProcessCommandLine: 'powershell -c [System.Environment]::GetFolderPath("Desktop")'}
+        - {Timestamp: -1m, ReportId: 7205, DeviceId: b2c3d4e5f6, FileName: powershell.exe, ProcessCommandLine: 'powershell -c [Net.ServicePointManager]::SecurityProtocol'}
+        - {Timestamp: -1m, ReportId: 7206, DeviceId: b2c3d4e5f6, FileName: klist.exe, ProcessCommandLine: klist tickets}

@@ -1,0 +1,19 @@
+cases:
+  - name: PowerShell binds a filter to a command line consumer
+    expect: alert
+    count: 2
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -25m, ReportId: 8201, DeviceId: c9d0e1f2a3, DeviceName: ws-44, AccountName: adm-x, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-1501, FileName: powershell.exe, ProcessCommandLine: "powershell -c \"$f = Set-WmiInstance -Namespace root/subscription -Class __EventFilter -Arguments @{Name='u';QueryLanguage='WQL';Query='SELECT * FROM __InstanceModificationEvent WITHIN 60'}\""}
+        - {Timestamp: -25m, ReportId: 8202, DeviceId: c9d0e1f2a3, FileName: powershell.exe, ProcessCommandLine: "powershell -c \"Set-WmiInstance -Namespace root/subscription -Class CommandLineEventConsumer -Arguments @{Name='u';CommandLineTemplate='C:\\ProgramData\\u.exe'}\""}
+  - name: A MOF file compiled from a temp folder
+    expect: alert
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -25m, ReportId: 8203, DeviceId: c9d0e1f2a3, FileName: mofcomp.exe, ProcessCommandLine: 'mofcomp.exe C:\Users\Public\x.mof'}
+  - name: Subscriptions listed, and Windows recompiling its own MOF
+    expect: no_alert
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -25m, ReportId: 8204, DeviceId: c9d0e1f2a3, FileName: powershell.exe, ProcessCommandLine: 'powershell -c Get-CimInstance -Namespace root/subscription -ClassName __EventFilter'}
+        - {Timestamp: -25m, ReportId: 8205, DeviceId: c9d0e1f2a3, FileName: mofcomp.exe, ProcessCommandLine: 'mofcomp.exe C:\Windows\System32\wbem\cimwin32.mof'}

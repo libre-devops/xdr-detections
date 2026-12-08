@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# An account's SID history lets it act with the rights of the SIDs listed there, which is how a
+# migrated account keeps access to its old domain's resources. An attacker who adds a privileged
+# SID (Domain Admins' own) gets those rights while looking like an ordinary account. Outside a
+# planned domain migration, no change to SID history is routine: disable this during one.
+display_name: An account's SID history was changed
+description: >-
+  An account's SID history changed: outside a domain migration, a way to give an ordinary-looking
+  account the rights of another, such as Domain Admins.
+status: enabled
+frequency: PT1H
+query: |
+  IdentityDirectoryEvents
+  | where ActionType == "SID History changed"
+  | extend ChangedBy = tostring(parse_json(AdditionalFields)["ACTOR.ACCOUNT"])
+  | project Timestamp, ReportId, AccountName, AccountDomain, AccountSid, AccountUpn, ChangedBy,
+      DestinationDeviceName
+alert:
+  severity: high
+  recommended_actions: >-
+    Read the account's sIDHistory attribute and clear any SID nobody migrated. Find who made the
+    change, and treat that account as compromised.
+  mitre:
+    - tactic: PrivilegeEscalation
+      techniques:
+        - technique: T1134
+          sub_techniques: [T1134.005]
+    - tactic: DefenseEvasion
+      techniques:
+        - technique: T1134
+          sub_techniques: [T1134.005]
+  custom_details:
+    ChangedBy: ChangedBy
+    DomainController: DestinationDeviceName
+  entity_mappings:
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid
+        upn_column: AccountUpn

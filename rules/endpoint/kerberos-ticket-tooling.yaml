@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# Kerberoasting and AS-REP roasting ask the domain for tickets encrypted with an account's
+# password, to crack offline; forged and passed tickets let an attacker act as anyone. Rubeus and
+# Impacket do these with their own verbs and switches (asktgs, /nowrap, /rc4:), which no ordinary
+# Kerberos tool uses. A verb alone is not enough: both a verb and a switch must be there.
+display_name: Kerberos ticket theft or forgery tooling
+description: >-
+  Rubeus, Impacket or Invoke-Kerberoast requested, roasted, forged or passed Kerberos tickets:
+  password hashes taken to crack offline, or tickets used to act as another account.
+status: enabled
+frequency: PT1H
+query: |
+  DeviceProcessEvents
+  | where ProcessCommandLine has_any ("Invoke-Kerberoast", "GetUserSPNs", "GetNPUsers")
+      or (ProcessCommandLine matches regex @"(?i)\b(kerberoast|asreproast|asktgt|asktgs|s4u|tgtdeleg|golden|silver|diamond|ptt)\b"
+          and ProcessCommandLine matches regex @"(?i)/(nowrap|ticket:|rc4:|aes256:|certificate:|outfile:|impersonateuser:|msdsspn:|user:)")
+  | project Timestamp, ReportId, DeviceId, DeviceName, AccountName, AccountDomain, AccountSid,
+      FileName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessCommandLine
+alert:
+  severity: high
+  recommended_actions: >-
+    Isolate the device. Reset the passwords of the service accounts whose tickets were requested,
+    giving them long random ones, and look for their use from elsewhere since.
+  mitre:
+    - tactic: CredentialAccess
+      techniques:
+        - technique: T1558
+          sub_techniques: [T1558.003, T1558.004, T1558.001]
+        - technique: T1550
+          sub_techniques: [T1550.003]
+  custom_details:
+    CommandLine: ProcessCommandLine
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid

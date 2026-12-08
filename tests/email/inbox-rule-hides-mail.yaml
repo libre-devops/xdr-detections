@@ -1,0 +1,59 @@
+cases:
+  - name: A rule named "." deletes replies about invoices
+    expect: alert
+    count: 1
+    rows:
+      CloudAppEvents:
+        - Timestamp: -18m
+          ReportId: ir-1
+          Application: Microsoft Exchange Online
+          ActionType: New-InboxRule
+          AccountObjectId: 3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f
+          AccountDisplayName: Accounts Payable
+          IPAddress: 198.51.100.120
+          RawEventData:
+            UserId: ap@contoso.com
+            Parameters:
+              - {Name: Name, Value: "."}
+              - {Name: SubjectOrBodyContainsWords, Value: "invoice;payment;bank details"}
+              - {Name: DeleteMessage, Value: "True"}
+  - name: Security warnings filed in RSS Feeds by a rule with an ordinary name
+    expect: alert
+    rows:
+      CloudAppEvents:
+        - Timestamp: -18m
+          ReportId: ir-2
+          Application: Microsoft Exchange Online
+          ActionType: Set-InboxRule
+          RawEventData:
+            UserId: ceo@contoso.com
+            Parameters:
+              - {Name: Name, Value: Newsletters}
+              - {Name: SubjectContainsWords, Value: "suspicious sign-in;password"}
+              - {Name: MoveToFolder, Value: RSS Feeds}
+              - {Name: MarkAsRead, Value: "True"}
+  - name: Rules people make for themselves
+    description: Filing newsletters, and deleting spam by sender, hide nothing about money or security.
+    expect: no_alert
+    rows:
+      CloudAppEvents:
+        - Timestamp: -18m
+          ReportId: ir-3
+          Application: Microsoft Exchange Online
+          ActionType: New-InboxRule
+          RawEventData:
+            UserId: staff@contoso.com
+            Parameters:
+              - {Name: Name, Value: Vendor news}
+              - {Name: From, Value: news@vendor.example}
+              - {Name: MoveToFolder, Value: Newsletters}
+        - Timestamp: -18m
+          ReportId: ir-4
+          Application: Microsoft Exchange Online
+          ActionType: New-InboxRule
+          RawEventData:
+            UserId: staff@contoso.com
+            Parameters:
+              - {Name: Name, Value: Payments team}
+              - {Name: SubjectContainsWords, Value: payment}
+              - {Name: MoveToFolder, Value: Payments}

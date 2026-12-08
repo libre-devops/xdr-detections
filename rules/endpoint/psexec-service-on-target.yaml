@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# PsExec, PAExec, RemCom and their clones copy a service to the target and run commands under it.
+# On the target, the service is the parent of whatever was run, which is what this matches: it
+# sees the remote end even when the client ran on a device without Defender. Administrators use
+# PsExec too, which is why this is medium; list your own admin jump hosts to tune it.
+display_name: Command run on a device through a PsExec-style service
+description: >-
+  A process was started by PSEXESVC or a clone (PAExec, RemCom, CSExec) on this device: a command
+  run on it remotely, a common way to move from one device to the next.
+status: enabled
+frequency: PT1H
+query: |
+  DeviceProcessEvents
+  | where InitiatingProcessFileName matches regex @"(?i)^(psexesvc|remcomsvc|csexecsvc|paexec-[^.]*)\.exe$"
+  | project Timestamp, ReportId, DeviceId, DeviceName, AccountName, AccountDomain, AccountSid,
+      FileName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessCommandLine
+alert:
+  severity: medium
+  recommended_actions: >-
+    Find the device the command came from (the device's logons around this time) and whether an
+    administrator ran it. If not, isolate both devices.
+  mitre:
+    - tactic: LateralMovement
+      techniques:
+        - technique: T1021
+          sub_techniques: [T1021.002]
+    - tactic: Execution
+      techniques:
+        - technique: T1569
+          sub_techniques: [T1569.002]
+  custom_details:
+    CommandLine: ProcessCommandLine
+    Service: InitiatingProcessFileName
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid

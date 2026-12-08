@@ -1,0 +1,13 @@
+cases:
+  - name: A SID added to an ordinary account's history
+    expect: alert
+    count: 1
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -40m, ReportId: sh-1, ActionType: SID History changed, AccountName: svc-legacy, AccountDomain: contoso.local, AccountSid: S-1-5-21-1-2-3-3101, AccountUpn: svc-legacy@contoso.com, DestinationDeviceName: dc-02, AdditionalFields: {ACTOR.ACCOUNT: CONTOSO\adm-ops}}
+  - name: Other changes to the same account
+    expect: no_alert
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -40m, ReportId: sh-2, ActionType: Account Password changed, AccountSid: S-1-5-21-1-2-3-3101}
+        - {Timestamp: -40m, ReportId: sh-3, ActionType: Account Disabled changed, AccountSid: S-1-5-21-1-2-3-3101}

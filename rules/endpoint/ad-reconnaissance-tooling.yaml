@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# AdFind and SharpHound (BloodHound's collector) read the whole directory: every user, group,
+# computer, trust and who can control whom. Attackers use them to find their path to Domain
+# Admins. Their switches give them away even when the binary is renamed.
+display_name: Active Directory reconnaissance tooling
+description: >-
+  AdFind or SharpHound collected the directory's users, groups, computers and trusts: an attacker
+  finding their path to the domain's administrators.
+status: enabled
+frequency: PT1H
+query: |
+  DeviceProcessEvents
+  | where FileName in~ ("adfind.exe", "sharphound.exe")
+      or ProcessVersionInfoOriginalFileName in~ ("adfind.exe", "sharphound.exe")
+      or ProcessCommandLine has_any ("Invoke-BloodHound", "SharpHound", "CollectionMethod")
+      or ProcessCommandLine has_any ("trustdmp", "dcmodes", "computers_pwdnotreqd")
+      or (ProcessCommandLine has "-f" and ProcessCommandLine contains "objectcategory=")
+  | project Timestamp, ReportId, DeviceId, DeviceName, AccountName, AccountDomain, AccountSid,
+      FileName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessCommandLine
+alert:
+  severity: high
+  recommended_actions: >-
+    Find who ran it and from where. If it was not an approved assessment, isolate the device and
+    treat the account as compromised: the output maps every way to Domain Admins.
+  mitre:
+    - tactic: Discovery
+      techniques:
+        - technique: T1087
+          sub_techniques: [T1087.002]
+        - T1482
+        - T1069
+  custom_details:
+    CommandLine: ProcessCommandLine
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid

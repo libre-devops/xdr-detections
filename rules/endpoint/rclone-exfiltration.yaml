@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# rclone copies files to almost any cloud storage, and ransomware crews use it to take data before
+# they encrypt. It is rarely installed for business use; when it is, it is configured, not renamed.
+# Its copy and sync verbs, or its tuning switches with any binary name, are what match. Checking
+# its version or editing its config does not.
+display_name: Files copied out with rclone
+description: >-
+  rclone, or a renamed copy of it, copied or synced files to remote storage: data being taken,
+  often days before ransomware.
+status: enabled
+frequency: PT1H
+query: |
+  DeviceProcessEvents
+  | where FileName =~ "rclone.exe"
+      or ProcessVersionInfoOriginalFileName =~ "rclone.exe"
+      or ProcessVersionInfoFileDescription =~ "Rsync for cloud storage"
+      or ProcessCommandLine has_any ("--multi-thread-streams", "--transfers", "--no-check-certificate", "--ignore-existing")
+  | where ProcessCommandLine has_any ("copy", "sync", "move", "copyto")
+  | project Timestamp, ReportId, DeviceId, DeviceName, AccountName, AccountDomain, AccountSid,
+      FileName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessCommandLine, SHA256
+alert:
+  severity: high
+  recommended_actions: >-
+    Find what was copied (the source path) and where to (the remote named in the command line, and
+    the device's network connections). Isolate the device, and prepare for ransomware.
+  mitre:
+    - tactic: Exfiltration
+      techniques:
+        - technique: T1567
+          sub_techniques: [T1567.002]
+        - T1048
+  custom_details:
+    CommandLine: ProcessCommandLine
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid
+    files:
+      - name_column: FileName
+        sha256_column: SHA256

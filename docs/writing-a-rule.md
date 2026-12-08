@@ -36,7 +36,8 @@ describes the test file in full.
   query reads a `Device` table. Without them Defender cannot raise the alert, and `just test`
   fails every case.
 - **Return every column the rule maps**, in `entity_mappings` and `custom_details`.
-- **Leave time out of the query.** Each run reads a look-back Defender sets from the schedule:
+- **Leave time out of the query**, unless the rule asks whether something is new (see the
+  patterns below). Each run reads a look-back Defender sets from the schedule:
 
   | frequency | Runs | Reads the last |
   | --------- | ---- | -------------- |
@@ -57,6 +58,29 @@ describes the test file in full.
   `SeenBy`): the emulator does not have them, so a rule using one cannot be tested here.
 
 Change the query until every case passes.
+
+### Patterns worth copying
+
+- **A list to tune with, at the top.** `let trusted = dynamic([...])` in
+  [powershell-download-cradle](../rules/endpoint/powershell-download-cradle.yaml), `approved` in
+  [remote-access-tool-new-to-device](../rules/endpoint/remote-access-tool-new-to-device.yaml):
+  whoever tunes the rule changes the list, not the logic, and adds a case for what they let
+  through.
+- **A burst, counted from its first event.** `row_window_session` in
+  [discovery-command-burst](../rules/endpoint/discovery-command-burst.yaml) groups events that
+  follow one another closely. `bin(Timestamp, 10m)` cuts at the clock's ten-minute marks instead,
+  and splits a burst that crosses one; that rule has a case pinned to the clock to prove it.
+- **New to this device.** A daily rule reads 30 days, so it can compare the last day with the
+  rest: [remote-access-tool-new-to-device](../rules/endpoint/remote-access-tool-new-to-device.yaml)
+  takes each tool's first sighting and keeps those from the last day (the one place `ago()`
+  belongs).
+- **Two steps, joined.** [sign-in-after-password-spray](../rules/identity/sign-in-after-password-spray.yaml)
+  finds the spraying addresses with `let`, then joins the successful sign-ins to them.
+- **Audit records' parameters as a bag.** Exchange's cmdlets arrive as a list of name and value
+  pairs; `mv-apply ... make_bag(bag_pack(...))` in
+  [inbox-rule-hides-mail](../rules/email/inbox-rule-hides-mail.yaml) turns them into fields.
+- **What it is, not what it is called.** Group SIDs over group names, Mimikatz's `module::command`
+  syntax over its file name, a renamed tool by its version information.
 
 ## 4. Describe the alert
 

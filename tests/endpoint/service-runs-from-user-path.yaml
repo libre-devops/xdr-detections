@@ -1,0 +1,25 @@
+cases:
+  - name: A service runs PowerShell from ProgramData
+    expect: alert
+    count: 1
+    rows:
+      DeviceRegistryEvents:
+        - {Timestamp: -15m, ReportId: 8101, DeviceId: b8c9d0e1f2, DeviceName: srv-web-04, ActionType: RegistryValueSet, RegistryKey: 'HKEY_LOCAL_MACHINE\SYSTEM\ControlSet001\Services\WinSysMon', RegistryValueName: ImagePath, RegistryValueData: 'cmd.exe /c powershell -ep bypass -f C:\ProgramData\m.ps1', InitiatingProcessAccountName: system, InitiatingProcessAccountDomain: nt authority, InitiatingProcessAccountSid: S-1-5-18, InitiatingProcessFileName: services.exe}
+  - name: A service binary in a user's folder
+    expect: alert
+    rows:
+      DeviceRegistryEvents:
+        - {Timestamp: -15m, ReportId: 8102, DeviceId: b8c9d0e1f2, ActionType: RegistryValueSet, RegistryKey: 'HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\updsvc', RegistryValueName: ImagePath, RegistryValueData: 'C:\Users\kpatel\Downloads\updsvc.exe'}
+  - name: Services and drivers installed where they belong
+    description: Program Files, System32 and the driver store are where installers put them.
+    expect: no_alert
+    rows:
+      DeviceRegistryEvents:
+        - {Timestamp: -15m, ReportId: 8103, DeviceId: b8c9d0e1f2, ActionType: RegistryValueSet, RegistryKey: 'HKEY_LOCAL_MACHINE\SYSTEM\ControlSet001\Services\AcmeAgent', RegistryValueName: ImagePath, RegistryValueData: '"C:\Program Files\Acme\Agent\acmesvc.exe" -service'}
+        - {Timestamp: -15m, ReportId: 8104, DeviceId: b8c9d0e1f2, ActionType: RegistryValueSet, RegistryKey: 'HKEY_LOCAL_MACHINE\SYSTEM\ControlSet001\Services\nvlddmkm', RegistryValueName: ImagePath, RegistryValueData: '\SystemRoot\System32\DriverStore\FileRepository\nv.inf_amd64\nvlddmkm.sys'}
+  - name: A script host named in a value that is not ImagePath, under a service's subkey
+    expect: no_alert
+    rows:
+      DeviceRegistryEvents:
+        - {Timestamp: -15m, ReportId: 8105, DeviceId: b8c9d0e1f2, ActionType: RegistryValueSet, RegistryKey: 'HKEY_LOCAL_MACHINE\SYSTEM\ControlSet001\Services\AcmeAgent\Parameters', RegistryValueName: ImagePath, RegistryValueData: 'powershell.exe'}
+        - {Timestamp: -15m, ReportId: 8106, DeviceId: b8c9d0e1f2, ActionType: RegistryValueSet, RegistryKey: 'HKEY_LOCAL_MACHINE\SYSTEM\ControlSet001\Services\AcmeAgent', RegistryValueName: Description, RegistryValueData: 'Runs cmd checks'}

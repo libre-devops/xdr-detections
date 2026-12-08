@@ -1,0 +1,20 @@
+cases:
+  - name: A compromised mailbox phishes its colleagues
+    expect: alert
+    count: 1
+    rows:
+      EmailEvents:
+        - {Timestamp: -30m, ReportId: ip-0, RecipientEmailAddress: staff00@contoso.com, NetworkMessageId: 0b1c2d3e-4f50-4617-8293-a4b5c6d7e800, EmailDirection: Intra-org, ThreatTypes: Phish, SenderFromAddress: dana.reyes@contoso.com, SenderObjectId: 0b6f6a1e-3c2d-4f5a-9e8d-7c6b5a4f3e2d, Subject: 'Shared document'}
+        - {Timestamp: -31m, ReportId: ip-1, RecipientEmailAddress: staff01@contoso.com, NetworkMessageId: 0b1c2d3e-4f50-4617-8293-a4b5c6d7e801, EmailDirection: Intra-org, ThreatTypes: Phish, SenderFromAddress: dana.reyes@contoso.com, SenderObjectId: 0b6f6a1e-3c2d-4f5a-9e8d-7c6b5a4f3e2d, Subject: 'Shared document'}
+        - {Timestamp: -32m, ReportId: ip-2, RecipientEmailAddress: staff02@contoso.com, NetworkMessageId: 0b1c2d3e-4f50-4617-8293-a4b5c6d7e802, EmailDirection: Intra-org, ThreatTypes: Phish, SenderFromAddress: dana.reyes@contoso.com, SenderObjectId: 0b6f6a1e-3c2d-4f5a-9e8d-7c6b5a4f3e2d, Subject: 'Shared document'}
+        - {Timestamp: -33m, ReportId: ip-3, RecipientEmailAddress: staff03@contoso.com, NetworkMessageId: 0b1c2d3e-4f50-4617-8293-a4b5c6d7e803, EmailDirection: Intra-org, ThreatTypes: Phish, SenderFromAddress: dana.reyes@contoso.com, SenderObjectId: 0b6f6a1e-3c2d-4f5a-9e8d-7c6b5a4f3e2d, Subject: 'Shared document'}
+        - {Timestamp: -34m, ReportId: ip-4, RecipientEmailAddress: staff04@contoso.com, NetworkMessageId: 0b1c2d3e-4f50-4617-8293-a4b5c6d7e804, EmailDirection: Intra-org, ThreatTypes: Phish, SenderFromAddress: dana.reyes@contoso.com, SenderObjectId: 0b6f6a1e-3c2d-4f5a-9e8d-7c6b5a4f3e2d, Subject: 'Shared document'}
+  - name: Inbound phishing, and clean outbound mail
+    description: Phishing from outside is another rule's; clean mail from inside is normal.
+    expect: no_alert
+    rows:
+      EmailEvents:
+        - {Timestamp: -30m, ReportId: in-0, RecipientEmailAddress: staff00@contoso.com, NetworkMessageId: 0b1c2d3e-4f50-4617-8293-a4b5c6d7e800, EmailDirection: Inbound, ThreatTypes: Phish, SenderFromAddress: x@bad.example, Subject: Invoice}
+        - {Timestamp: -31m, ReportId: in-1, RecipientEmailAddress: staff01@contoso.com, NetworkMessageId: 0b1c2d3e-4f50-4617-8293-a4b5c6d7e801, EmailDirection: Inbound, ThreatTypes: Phish, SenderFromAddress: x@bad.example, Subject: Invoice}
+        - {Timestamp: -30m, ReportId: out-0, RecipientEmailAddress: staff00@contoso.com, NetworkMessageId: 0b1c2d3e-4f50-4617-8293-a4b5c6d7e800, EmailDirection: Outbound, ThreatTypes: '', SenderFromAddress: sales@contoso.com, Subject: Quote}
+        - {Timestamp: -31m, ReportId: out-1, RecipientEmailAddress: staff01@contoso.com, NetworkMessageId: 0b1c2d3e-4f50-4617-8293-a4b5c6d7e801, EmailDirection: Outbound, ThreatTypes: '', SenderFromAddress: sales@contoso.com, Subject: Quote}

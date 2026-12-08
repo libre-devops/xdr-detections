@@ -47,7 +47,7 @@ licence: `just emulator-licence` shows it.
 
 ## The rules
 
-10 rules across endpoint, identity and email, tested by 35 cases: the catalogue,
+Rules for endpoints, identity, email and cloud apps, each with its cases: the catalogue,
 [docs/rules.md](docs/rules.md), lists them with their ATT&CK coverage. Each reads only tables that
 every Defender XDR tenant has.
 
