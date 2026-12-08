@@ -11,8 +11,8 @@ status: enabled
 frequency: PT0S
 query: |
   DeviceProcessEvents
-  | where FileName =~ "reg.exe" and ProcessCommandLine has_any ("save", "export")
-  | where ProcessCommandLine matches regex @"(?i)\b(HKLM|HKEY_LOCAL_MACHINE)\\(SAM|SECURITY|SYSTEM)(\s|""|$)"
+  | where FileName =~ "reg.exe" and (ProcessCommandLine has "save" or ProcessCommandLine has "export")
+  | where ProcessCommandLine matches regex "(?i)\\b(HKLM|HKEY_LOCAL_MACHINE)\\\\(SAM|SECURITY|SYSTEM)(\\s|\"|$)"
   | project Timestamp, ReportId, DeviceId, DeviceName, AccountName, AccountDomain, AccountSid,
       FileName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessCommandLine
 alert:

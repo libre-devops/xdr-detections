@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+#
+# An attacker who controls an Exchange Online administrator turns auditing off before doing
+# anything worth hiding: the unified audit log's ingestion, the admin audit log, a mailbox's own
+# auditing, or the organisation's, or exempts an account from it. Each is one cmdlet, audited as it
+# runs, so the rule reads the setting it changed and fires only when auditing went off. It runs
+# continuously: whatever follows may not be logged at all.
+display_name: Exchange Online auditing turned off
+description: >-
+  An administrator turned off the unified audit log, admin or mailbox auditing, or exempted an
+  account from mailbox auditing: what is done after this may leave no record.
+status: enabled
+frequency: PT0S
+query: |
+  CloudAppEvents
+  | where Application == "Microsoft Exchange Online"
+  | where ActionType in ("Set-AdminAuditLogConfig", "Set-OrganizationConfig", "Set-Mailbox",
+      "Set-MailboxAuditBypassAssociation")
+  | extend Parameters = tostring(RawEventData.Parameters)
+  | extend TurnedOff = case(
+      ActionType == "Set-AdminAuditLogConfig",
+          extract('"Name":"(UnifiedAuditLogIngestionEnabled|AdminAuditLogEnabled)","Value":"\\$?(?i:false)"', 1, Parameters),
+      ActionType == "Set-OrganizationConfig",
+          extract('"Name":"(AuditDisabled)","Value":"\\$?(?i:true)"', 1, Parameters),
+      ActionType == "Set-Mailbox",
+          extract('"Name":"(AuditEnabled)","Value":"\\$?(?i:false)"', 1, Parameters),
+      extract('"Name":"(AuditBypassEnabled)","Value":"\\$?(?i:true)"', 1, Parameters))
+  | where isnotempty(TurnedOff)
+  | extend Target = tostring(RawEventData.ObjectId)
+  | project Timestamp, ReportId, AccountObjectId, AccountDisplayName, IPAddress, ActionType,
+      TurnedOff, Target
+alert:
+  severity: high
+  recommended_actions: >-
+    Find the change request. If there is none, turn the auditing back on, revoke the
+    administrator's sessions and reset its credentials, then work out what it did while auditing
+    was off from what is still recorded: sign-ins, Defender for Cloud Apps and the mailbox itself.
+  mitre:
+    - tactic: DefenseEvasion
+      techniques:
+        - technique: T1562
+          sub_techniques: [T1562.008]
+  custom_details:
+    Cmdlet: ActionType
+    Setting: TurnedOff
+    Target: Target
+  entity_mappings:
+    accounts:
+      - aad_user_id_column: AccountObjectId
+        name_column: AccountDisplayName
+    ips:
+      - address_column: IPAddress

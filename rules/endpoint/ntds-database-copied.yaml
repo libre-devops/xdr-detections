@@ -13,7 +13,9 @@ query: |
   DeviceProcessEvents
   | where (FileName =~ "ntdsutil.exe" and ProcessCommandLine has "ifm" and ProcessCommandLine has "create")
       or (ProcessCommandLine has "ntds.dit"
-          and ProcessCommandLine has_any ("copy", "Copy-Item", "esentutl", "robocopy", "xcopy", "HarddiskVolumeShadowCopy"))
+          and (ProcessCommandLine has "copy" or ProcessCommandLine has "Copy-Item"
+              or ProcessCommandLine has "esentutl" or ProcessCommandLine has "robocopy"
+              or ProcessCommandLine has "xcopy" or ProcessCommandLine has "HarddiskVolumeShadowCopy"))
   | project Timestamp, ReportId, DeviceId, DeviceName, AccountName, AccountDomain, AccountSid,
       FileName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessCommandLine
 alert:

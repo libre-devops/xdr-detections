@@ -12,7 +12,7 @@ frequency: PT0S
 query: |
   DeviceProcessEvents
   | where FileName =~ "cmd.exe"
-  | where ProcessCommandLine matches regex @"(?i)\\(ADMIN|C)\$\\__(output|\d)"
+  | where ProcessCommandLine matches regex "(?i)\\\\(ADMIN|C)\\$\\\\__(output|\\d)"
   | project Timestamp, ReportId, DeviceId, DeviceName, AccountName, AccountDomain, AccountSid,
       FileName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessCommandLine
 alert:

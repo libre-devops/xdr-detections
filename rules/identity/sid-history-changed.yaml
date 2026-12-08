@@ -9,7 +9,7 @@ description: >-
   An account's SID history changed: outside a domain migration, a way to give an ordinary-looking
   account the rights of another, such as Domain Admins.
 status: enabled
-frequency: PT1H
+frequency: PT0S
 query: |
   IdentityDirectoryEvents
   | where ActionType == "SID History changed"

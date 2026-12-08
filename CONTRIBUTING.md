@@ -19,8 +19,10 @@ The most effective way to propose a change is a pull request following the
    before its query: [Writing a rule](docs/writing-a-rule.md) walks through it.
 4. Run `just check`, which runs everything CI does: the YAML and schema checks
    ([ldo](https://github.com/libre-devops/ldo-cli)), the detection gate that parses every query
+   and keeps continuous rules within Defender's limits
    ([LibreDevOpsHelpers](https://www.powershellgallery.com/packages/LibreDevOpsHelpers)), every
    rule's tests in the Kusto emulator, the Terraform and its house rules, and the PowerShell.
+   [How it works](docs/how-it-works.md) shows how the pieces fit together.
 5. Run `just catalogue`, and commit `docs/rules.md` and `README.md` with your change.
 6. If you can sign in to the tenant, count the alerts each new or changed rule would have raised
    over the last 30 days with `just measure`, for the pull request.

@@ -11,14 +11,18 @@ status: enabled
 frequency: PT0S
 query: |
   DeviceProcessEvents
-  | where (FileName =~ "vssadmin.exe" and ProcessCommandLine has_all ("delete", "shadows"))
-      or (FileName =~ "vssadmin.exe" and ProcessCommandLine has_all ("resize", "shadowstorage"))
-      or (FileName =~ "wmic.exe" and ProcessCommandLine has_all ("shadowcopy", "delete"))
+  | where (FileName =~ "vssadmin.exe" and ProcessCommandLine has "delete" and ProcessCommandLine has "shadows")
+      or (FileName =~ "vssadmin.exe" and ProcessCommandLine has "resize"
+          and ProcessCommandLine has "shadowstorage")
+      or (FileName =~ "wmic.exe" and ProcessCommandLine has "shadowcopy" and ProcessCommandLine has "delete")
       or (FileName =~ "wbadmin.exe" and ProcessCommandLine has "delete"
-          and ProcessCommandLine has_any ("catalog", "systemstatebackup", "backup"))
-      or (FileName =~ "bcdedit.exe" and ProcessCommandLine has_any ("recoveryenabled", "ignoreallfailures"))
-      or (FileName in~ ("powershell.exe", "pwsh.exe") and ProcessCommandLine has "Win32_ShadowCopy"
-          and ProcessCommandLine has_any ("Delete", "Remove-WmiObject", "Remove-CimInstance"))
+          and (ProcessCommandLine has "catalog" or ProcessCommandLine has "systemstatebackup"
+              or ProcessCommandLine has "backup"))
+      or (FileName =~ "bcdedit.exe"
+          and (ProcessCommandLine has "recoveryenabled" or ProcessCommandLine has "ignoreallfailures"))
+      or ((FileName =~ "powershell.exe" or FileName =~ "pwsh.exe") and ProcessCommandLine has "Win32_ShadowCopy"
+          and (ProcessCommandLine has "Delete" or ProcessCommandLine has "Remove-WmiObject"
+              or ProcessCommandLine has "Remove-CimInstance"))
   | project Timestamp, ReportId, DeviceId, DeviceName, AccountName, AccountDomain, AccountSid,
       FileName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessCommandLine
 alert:

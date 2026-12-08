@@ -47,10 +47,13 @@ describes the test file in full.
   | `PT12H` | every 12 hours | 48 hours |
   | `PT24H` | every day | 30 days |
 
-- **Keep continuous rules simple**: one table, `where` and `project`, no joins, unions or
-  comments. Microsoft lists the limits in
-  [Create and manage custom detection rules](https://learn.microsoft.com/defender-xdr/custom-detection-rules);
-  the emulator does not check them.
+- **Run a rule continuously (`PT0S`) when an alert is worth minutes**, and keep it within the
+  limits Microsoft lists in
+  [Create and manage custom detection rules](https://learn.microsoft.com/defender-xdr/custom-detection-rules):
+  one table, only `where`, `extend`, `project` and the other operators that act on one event (no
+  `has_any`, `has_all` or `in~`: write `X has "a" or X has "b"`), no comments, and each regular
+  expression a quoted string (`"\\d"`, not `@"\d"`). The emulator does not check them; `just gate`
+  does, and [continuous rules](how-it-works.md#continuous-nrt-rules) has the whole list.
 - **Match what the attack has to do, not what it happens to be called.** The local
   Administrators rule matches the group's SID, which is the same in every language of Windows; the
   Run key rule matches what the value starts, not which folder it was written from.

@@ -38,6 +38,23 @@ the PowerShell module.
 
 ## How it works
 
+We use the helpers for early validation, the Docker container as a Kusto engine, and Terraform as a
+state engine:
+
+```mermaid
+flowchart LR
+    rule["A rule and its tests,<br/>in YAML"] --> early["Early validation<br/>LibreDevOpsHelpers and ldo:<br/>YAML, schema, KQL,<br/>continuous limits"]
+    early --> kusto["Kusto engine<br/>Microsoft's emulator,<br/>in a Docker container:<br/>each case run"]
+    kusto --> state["State engine<br/>Terraform: plan, review,<br/>approve, apply"]
+    state --> defender(["Defender XDR"])
+```
+
+Each stops a change before the next: a query that does not parse never reaches the emulator, and a
+rule that misses its attack never reaches the tenant.
+[How it works, end to end](docs/how-it-works.md) walks through the whole process, with the CLI, the
+helpers and Terraform, continuous (NRT) rules, and what the repository does for enterprise
+readiness.
+
 ```text
 rules/<category>/<rule>.yaml    the rule: its query, its alert, ATT&CK and the entities   deployed
 tests/<category>/<rule>.yaml    its cases: rows in, alert or no alert out                 tested
@@ -54,6 +71,7 @@ scripts/                        the emulator, the catalogue, and the PowerShell 
 | YAML | broken YAML, and values Terraform reads differently from what was meant (`on`, `yes`, dates), with line and column | `just lint` (ldo) |
 | Schema | a misspelt key in a rule, a value the module does not allow, a missing field, with line, column and the key meant | `just lint` (ldo) and `just gate` (LibreDevOpsHelpers) |
 | KQL | a query that does not parse, named before it reaches the emulator or the tenant | `just gate` (LibreDevOpsHelpers) |
+| Continuous rules | a continuous (NRT) rule Defender would refuse to run continuously: a second table, an operator or function outside Microsoft's list, a comment, with line and column | `just gate` (Kusto.Language) |
 | Tests | a rule that misses its attack, fires on a lookalike, or drops a column Defender needs or the rule maps | `just test` (ldo) |
 | House rules | a rule outside a known category, without ATT&CK, or informational | `just terraform` |
 | Catalogue | [docs/rules.md](docs/rules.md), or the summary below, out of step with the rules | `just lint` |
@@ -116,14 +134,14 @@ ConvertTo-LdoDetectionRuleBody -Path ./rules/endpoint/event-log-cleared.yaml | C
 ## The rules
 
 <!-- BEGIN_RULES -->
-41 rules, tested by 122 cases, covering 12 of the 14 ATT&CK tactics:
+42 rules, tested by 125 cases, covering 12 of the 14 ATT&CK tactics:
 
-| Category | Rules | High | Medium | Low | Tests |
-| -------- | ----- | ---- | ------ | --- | ----- |
-| [cloud-apps](docs/rules.md#cloud-apps) | 5 | 3 | 2 | 0 | 12 |
-| [email](docs/rules.md#email) | 7 | 3 | 4 | 0 | 19 |
-| [endpoint](docs/rules.md#endpoint) | 24 | 13 | 11 | 0 | 77 |
-| [identity](docs/rules.md#identity) | 5 | 3 | 2 | 0 | 14 |
+| Category | Rules | Continuous (NRT) | High | Medium | Low | Tests |
+| -------- | ----- | ---------------- | ---- | ------ | --- | ----- |
+| [cloud-apps](docs/rules.md#cloud-apps) | 6 | 1 | 4 | 2 | 0 | 15 |
+| [email](docs/rules.md#email) | 7 | 1 | 3 | 4 | 0 | 19 |
+| [endpoint](docs/rules.md#endpoint) | 24 | 7 | 13 | 11 | 0 | 77 |
+| [identity](docs/rules.md#identity) | 5 | 1 | 3 | 2 | 0 | 14 |
 <!-- END_RULES -->
 
 Each reads only tables that every Defender XDR tenant has. [The catalogue](docs/rules.md) lists
@@ -131,6 +149,9 @@ each rule with its schedule, its ATT&CK techniques and its tests.
 
 ## Documentation
 
+- [How it works, end to end](docs/how-it-works.md): the three engines, the whole process, where
+  Terraform comes in, continuous (NRT) rules, using the repository as your own, and enterprise
+  readiness.
 - [Writing a rule](docs/writing-a-rule.md): your first rule, from nothing to a pull request.
 - [Testing rules](docs/testing.md): the test file, what passes, and what the tests cannot tell you.
 - [Working in PowerShell](docs/powershell.md): LibreDevOpsHelpers on the rules, offline and in a

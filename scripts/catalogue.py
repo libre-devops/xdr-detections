@@ -147,14 +147,15 @@ def summary(rows: list[dict]) -> list[str]:
             f"{len(TACTICS)} ATT&CK tactics:"
         ),
         "",
-        "| Category | Rules | High | Medium | Low | Tests |",
-        "| -------- | ----- | ---- | ------ | --- | ----- |",
+        "| Category | Rules | Continuous (NRT) | High | Medium | Low | Tests |",
+        "| -------- | ----- | ---------------- | ---- | ------ | --- | ----- |",
     ]
     for category in sorted({r["category"] for r in rows}):
         mine = [r for r in rows if r["category"] == category]
         counts = [sum(1 for r in mine if r["severity"] == s) for s in SEVERITIES[:3]]
+        continuous = sum(1 for r in mine if r["schedule"] == "continuous")
         lines.append(
-            f"| [{category}](docs/rules.md#{category}) | {len(mine)} | "
+            f"| [{category}](docs/rules.md#{category}) | {len(mine)} | {continuous} | "
             + " | ".join(str(c) for c in counts)
             + f" | {sum(r['cases'] for r in mine)} |"
         )

@@ -11,7 +11,9 @@ status: enabled
 frequency: PT0S
 query: |
   DeviceProcessEvents
-  | where ProcessCommandLine has_any ("AmsiUtils", "amsiInitFailed", "AmsiScanBuffer", "amsiContext", "AmsiOpenSession")
+  | where ProcessCommandLine has "AmsiUtils" or ProcessCommandLine has "amsiInitFailed"
+      or ProcessCommandLine has "AmsiScanBuffer" or ProcessCommandLine has "amsiContext"
+      or ProcessCommandLine has "AmsiOpenSession"
   | project Timestamp, ReportId, DeviceId, DeviceName, AccountName, AccountDomain, AccountSid,
       FileName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessCommandLine
 alert:

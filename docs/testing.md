@@ -85,7 +85,7 @@ shows.
   fire. Run the query in advanced hunting over the last 30 days before the pull request:
   `just measure` does it for every rule you name
   ([Working in PowerShell](powershell.md#how-often-a-rule-would-fire)).
-- **Defender's own functions, and continuous rules' limits** (see
-  [Writing a rule](writing-a-rule.md)).
+- **Defender's own functions** (see [Writing a rule](writing-a-rule.md)), **or continuous rules'
+  limits**, which `just gate` checks instead ([continuous rules](how-it-works.md#continuous-nrt-rules)).
 - **A column Defender has since renamed.** The tables come with ldo. The deploy workflow runs each
   query in the tenant before the rule is created or changed, which catches it there.

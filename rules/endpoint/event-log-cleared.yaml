@@ -11,9 +11,10 @@ status: enabled
 frequency: PT0S
 query: |
   DeviceProcessEvents
-  | where (FileName =~ "wevtutil.exe" and ProcessCommandLine has_any ("cl", "clear-log"))
-      or (FileName in~ ("powershell.exe", "pwsh.exe")
-          and ProcessCommandLine has_any ("Clear-EventLog", "Remove-EventLog", "ClearLog"))
+  | where (FileName =~ "wevtutil.exe" and (ProcessCommandLine has "cl" or ProcessCommandLine has "clear-log"))
+      or ((FileName =~ "powershell.exe" or FileName =~ "pwsh.exe")
+          and (ProcessCommandLine has "Clear-EventLog" or ProcessCommandLine has "Remove-EventLog"
+              or ProcessCommandLine has "ClearLog"))
   | project Timestamp, ReportId, DeviceId, DeviceName, AccountName, AccountDomain, AccountSid,
       FileName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessCommandLine
 alert:

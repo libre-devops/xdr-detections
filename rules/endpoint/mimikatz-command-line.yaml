@@ -11,7 +11,7 @@ status: enabled
 frequency: PT0S
 query: |
   DeviceProcessEvents
-  | where ProcessCommandLine matches regex @"(?i)\b(sekurlsa|lsadump|kerberos|privilege|token|crypto|dpapi|vault|misc|sid)::[a-z]+"
+  | where ProcessCommandLine matches regex "(?i)\\b(sekurlsa|lsadump|kerberos|privilege|token|crypto|dpapi|vault|misc|sid)::[a-z]+"
       or ProcessCommandLine has "Invoke-Mimikatz"
   | project Timestamp, ReportId, DeviceId, DeviceName, AccountName, AccountDomain, AccountSid,
       FileName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessCommandLine, SHA1, SHA256

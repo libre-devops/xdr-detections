@@ -8,11 +8,11 @@ description: >-
   A user clicked through a Safe Links warning, or opened a link already known as phishing or
   malware.
 status: enabled
-frequency: PT1H
+frequency: PT0S
 query: |
   UrlClickEvents
   | where (ActionType == "ClickBlocked" and IsClickedThrough)
-      or (ActionType == "ClickAllowed" and ThreatTypes has_any ("Phish", "Malware"))
+      or (ActionType == "ClickAllowed" and (ThreatTypes has "Phish" or ThreatTypes has "Malware"))
   | project Timestamp, ReportId, AccountUpn, Url, IPAddress, NetworkMessageId, Workload,
       ThreatTypes, ActionType
 alert:

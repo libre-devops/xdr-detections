@@ -1,12 +1,13 @@
 # The rules
 
-Written by `just catalogue` from the rules and their tests: do not edit it by hand. 41 rules, tested by 122 cases.
+Written by `just catalogue` from the rules and their tests: do not edit it by hand. 42 rules, tested by 125 cases.
 
 ## cloud-apps
 
 | Rule | Severity | Runs | ATT&CK | Tests |
 | ---- | -------- | ---- | ------ | ----- |
 | [Administrative action from an anonymising proxy](../rules/cloud-apps/admin-activity-from-anonymous-proxy.yaml) | high | hourly | [T1078.004](https://attack.mitre.org/techniques/T1078/004/), [T1090.003](https://attack.mitre.org/techniques/T1090/003/) | [2](../tests/cloud-apps/admin-activity-from-anonymous-proxy.yaml) |
+| [Exchange Online auditing turned off](../rules/cloud-apps/audit-logging-turned-off.yaml) | high | continuous | [T1562.008](https://attack.mitre.org/techniques/T1562/008/) | [3](../tests/cloud-apps/audit-logging-turned-off.yaml) |
 | [Consent granted to an app for mail, files or the directory](../rules/cloud-apps/oauth-consent-to-risky-permissions.yaml) | high | hourly | [T1528](https://attack.mitre.org/techniques/T1528/), [T1566.002](https://attack.mitre.org/techniques/T1566/002/) | [2](../tests/cloud-apps/oauth-consent-to-risky-permissions.yaml) |
 | [Account given a privileged Entra ID role](../rules/cloud-apps/privileged-role-assigned.yaml) | high | hourly | [T1098.003](https://attack.mitre.org/techniques/T1098/003/) | [2](../tests/cloud-apps/privileged-role-assigned.yaml) |
 | [Burst of anonymous sharing links from one account](../rules/cloud-apps/anonymous-links-burst.yaml) | medium | hourly | [T1567](https://attack.mitre.org/techniques/T1567/) | [3](../tests/cloud-apps/anonymous-links-burst.yaml) |
@@ -21,7 +22,7 @@ Written by `just catalogue` from the rules and their tests: do not edit it by ha
 | [Mail forwarded to an address outside the organisation](../rules/email/mail-forwarded-outside.yaml) | high | hourly | [T1114.003](https://attack.mitre.org/techniques/T1114/003/) | [4](../tests/email/mail-forwarded-outside.yaml) |
 | [Full Access to a mailbox granted to another account](../rules/email/mailbox-full-access-granted.yaml) | medium | hourly | [T1098.002](https://attack.mitre.org/techniques/T1098/002/) | [2](../tests/email/mailbox-full-access-granted.yaml) |
 | [Phishing message delivered and still in inboxes](../rules/email/phishing-delivered-to-inbox.yaml) | medium | hourly | [T1566.002](https://attack.mitre.org/techniques/T1566/002/) | [3](../tests/email/phishing-delivered-to-inbox.yaml) |
-| [Phishing or malware link clicked through](../rules/email/phishing-link-clicked-through.yaml) | medium | hourly | [T1204.001](https://attack.mitre.org/techniques/T1204/001/), [T1566.002](https://attack.mitre.org/techniques/T1566/002/) | [3](../tests/email/phishing-link-clicked-through.yaml) |
+| [Phishing or malware link clicked through](../rules/email/phishing-link-clicked-through.yaml) | medium | continuous | [T1204.001](https://attack.mitre.org/techniques/T1204/001/), [T1566.002](https://attack.mitre.org/techniques/T1566/002/) | [3](../tests/email/phishing-link-clicked-through.yaml) |
 | [Program, script or disk image delivered as an email attachment](../rules/email/risky-attachment-delivered.yaml) | medium | hourly | [T1204.002](https://attack.mitre.org/techniques/T1204/002/), [T1566.001](https://attack.mitre.org/techniques/T1566/001/) | [2](../tests/email/risky-attachment-delivered.yaml) |
 
 ## endpoint
@@ -58,7 +59,7 @@ Written by `just catalogue` from the rules and their tests: do not edit it by ha
 | Rule | Severity | Runs | ATT&CK | Tests |
 | ---- | -------- | ---- | ------ | ----- |
 | [Account added to a privileged Active Directory group](../rules/identity/privileged-group-member-added.yaml) | high | hourly | [T1078.002](https://attack.mitre.org/techniques/T1078/002/), [T1098.007](https://attack.mitre.org/techniques/T1098/007/) | [3](../tests/identity/privileged-group-member-added.yaml) |
-| [An account's SID history was changed](../rules/identity/sid-history-changed.yaml) | high | hourly | [T1134.005](https://attack.mitre.org/techniques/T1134/005/) | [2](../tests/identity/sid-history-changed.yaml) |
+| [An account's SID history was changed](../rules/identity/sid-history-changed.yaml) | high | continuous | [T1134.005](https://attack.mitre.org/techniques/T1134/005/) | [2](../tests/identity/sid-history-changed.yaml) |
 | [Successful sign-in from an address that sprayed passwords](../rules/identity/sign-in-after-password-spray.yaml) | high | hourly | [T1078](https://attack.mitre.org/techniques/T1078/), [T1110.003](https://attack.mitre.org/techniques/T1110/003/) | [3](../tests/identity/sign-in-after-password-spray.yaml) |
 | [An account's Kerberos delegation was changed](../rules/identity/kerberos-delegation-changed.yaml) | medium | hourly | [T1098](https://attack.mitre.org/techniques/T1098/), [T1134.001](https://attack.mitre.org/techniques/T1134/001/) | [2](../tests/identity/kerberos-delegation-changed.yaml) |
 | [Password spray from one address](../rules/identity/password-spray-from-one-address.yaml) | medium | hourly | [T1110.003](https://attack.mitre.org/techniques/T1110/003/) | [4](../tests/identity/password-spray-from-one-address.yaml) |
@@ -75,7 +76,7 @@ Defender takes only a rule's first tactic today; this counts every tactic it map
 | Execution | 8: office-writes-executable, phishing-link-clicked-through, powershell-download-cradle, psexec-service-on-target, remote-command-output-to-admin-share, risky-attachment-delivered, scheduled-task-runs-script-host, wmi-event-subscription-created |
 | Persistence | 9: kerberos-delegation-changed, local-administrators-member-added, mailbox-full-access-granted, privileged-group-member-added, privileged-role-assigned, run-key-launches-script-host, scheduled-task-runs-script-host, service-runs-from-user-path, wmi-event-subscription-created |
 | Privilege Escalation | 6: kerberos-delegation-changed, local-administrators-member-added, privileged-group-member-added, privileged-role-assigned, service-runs-from-user-path, sid-history-changed |
-| Defense Evasion | 6: amsi-bypass-attempt, defender-protection-turned-off, event-log-cleared, inbox-rule-hides-mail, lolbin-remote-download, sid-history-changed |
+| Defense Evasion | 7: amsi-bypass-attempt, audit-logging-turned-off, defender-protection-turned-off, event-log-cleared, inbox-rule-hides-mail, lolbin-remote-download, sid-history-changed |
 | Credential Access | 7: kerberos-ticket-tooling, mimikatz-command-line, ntds-database-copied, oauth-consent-to-risky-permissions, password-spray-from-one-address, registry-hives-saved, sign-in-after-password-spray |
 | Discovery | 2: ad-reconnaissance-tooling, discovery-command-burst |
 | Lateral Movement | 3: internal-sender-sends-threats, psexec-service-on-target, remote-command-output-to-admin-share |

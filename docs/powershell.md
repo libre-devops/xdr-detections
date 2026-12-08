@@ -43,8 +43,27 @@ THROWN: Detection gate: 1 of 24 rule file(s) failed validation.
 The position counts characters from the start of the query, from 0: here, the `w` of `| wher (` on
 the query's second line.
 
-Kusto.Language is .NET code loaded into PowerShell, so the script pins its version and the SHA-256
-of its DLL, and refuses to load anything else.
+Kusto.Language is .NET code loaded into PowerShell, so
+[scripts/Import-KustoLanguage.ps1](../scripts/Import-KustoLanguage.ps1) pins its version and the
+SHA-256 of its DLL, and anything else is refused.
+
+### Continuous rules within Defender's limits
+
+`just gate` then runs [scripts/Test-ContinuousRule.ps1](../scripts/Test-ContinuousRule.ps1), which
+reads each continuous (`PT0S`) rule's query with the same Kusto.Language and names whatever Defender
+would not run continuously, at its line and column in the rule:
+
+```powershell
+./scripts/Test-ContinuousRule.ps1 -Path ./rules/endpoint -PassThru | Format-Table -AutoSize
+```
+
+```text
+Rule                                  Line Column Problem
+----                                  ---- ------ -------
+rules/endpoint/event-log-cleared.yaml   15     20 in~ is not one of the operators a continuous rule may use: write =~ ... or =~ ..., or tolower(...) in (...) instead
+```
+
+[Continuous rules](how-it-works.md#continuous-nrt-rules) lists the limits it checks.
 
 ### YAML and the schema, with line and column
 
@@ -204,6 +223,7 @@ as for any rule. In ldo: `ldo xdr detections list` and `ldo xdr detections expor
 | -- | --- | ------------------ |
 | Check YAML and the schema, with line and column | `ldo yaml check rules --strict --schema FILE` | `Test-LdoYaml -Path ./rules -SchemaPath FILE -Strict` |
 | Parse queries as KQL, offline | | `Invoke-LdoDetectionGate`, `Test-LdoKqlSyntax` |
+| Keep continuous rules within Defender's limits | | `scripts/Test-ContinuousRule.ps1`, on Kusto.Language |
 | Read a value from a rule | `ldo yaml get FILE alert.severity` | `Get-LdoYamlValue -Path FILE -Field alert.severity` |
 | Test rules against their cases in the emulator | `ldo xdr detections test` | |
 | See the request Terraform will send | | `ConvertTo-LdoDetectionRuleBody` |
