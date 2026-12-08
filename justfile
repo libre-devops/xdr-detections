@@ -29,9 +29,18 @@ lint: init
     {{ ldo }} yaml check rules templates/rule.yaml --strict --schema {{ schema }}
     uv run --script scripts/catalogue.py --ldo "{{ ldo }}" --check
 
-# Test each rule against its cases in the emulator. Options pass to ldo: just test --case NAME, just test -o json.
+# Test each rule against its cases in the emulator. Options pass to ldo: just test --case "NAME", just test -o json.
+[positional-arguments]
+[unix]
 test *args: emulator
-    {{ ldo }} xdr detections test rules --tests tests --engine http://localhost:{{ emulator_port }} {{ args }}
+    {{ ldo }} xdr detections test rules --tests tests --engine http://localhost:{{ emulator_port }} "$@"
+
+# The same on Windows, where PowerShell passes the options on (a case's name has spaces).
+[positional-arguments]
+[script("pwsh", "-NoLogo", "-NoProfile")]
+[windows]
+test *args: emulator
+    {{ ldo }} xdr detections test rules --tests tests --engine http://localhost:{{ emulator_port }} @args
 
 # Start a rule and its tests from the templates: just new endpoint my-rule-name
 new category name:
