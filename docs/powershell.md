@@ -49,9 +49,10 @@ SHA-256 of its DLL, and anything else is refused.
 
 ### Continuous rules within Defender's limits
 
-`just gate` then runs [scripts/Test-ContinuousRule.ps1](../scripts/Test-ContinuousRule.ps1), which
-reads each continuous (`PT0S`) rule's query with the same Kusto.Language and names whatever Defender
-would not run continuously, at its line and column in the rule:
+`just gate` then runs `ldo xdr detections check`, which names whatever Defender would not run
+continuously in each continuous (`PT0S`) rule, at its line and column. In PowerShell,
+[scripts/Test-ContinuousRule.ps1](../scripts/Test-ContinuousRule.ps1) checks the same, reading each
+query with the same Kusto.Language:
 
 ```powershell
 ./scripts/Test-ContinuousRule.ps1 -Path ./rules/endpoint -PassThru | Format-Table -AutoSize
@@ -63,7 +64,9 @@ Rule                                  Line Column Problem
 rules/endpoint/event-log-cleared.yaml   15     20 in~ is not one of the operators a continuous rule may use: write =~ ... or =~ ..., or tolower(...) in (...) instead
 ```
 
-[Continuous rules](how-it-works.md#continuous-nrt-rules) lists the limits it checks.
+LibreDevOpsHelpers' next release brings this check into the module as `Test-LdoDetectionRule`,
+and `Invoke-LdoDetectionGate` then fails a continuous rule outside the limits itself; the script
+goes then. [Continuous rules](how-it-works.md#continuous-nrt-rules) lists the limits.
 
 ### YAML and the schema, with line and column
 
@@ -223,7 +226,7 @@ as for any rule. In ldo: `ldo xdr detections list` and `ldo xdr detections expor
 | -- | --- | ------------------ |
 | Check YAML and the schema, with line and column | `ldo yaml check rules --strict --schema FILE` | `Test-LdoYaml -Path ./rules -SchemaPath FILE -Strict` |
 | Parse queries as KQL, offline | | `Invoke-LdoDetectionGate`, `Test-LdoKqlSyntax` |
-| Keep continuous rules within Defender's limits | | `scripts/Test-ContinuousRule.ps1`, on Kusto.Language |
+| Keep continuous rules within Defender's limits | `ldo xdr detections check` | `scripts/Test-ContinuousRule.ps1`, on Kusto.Language (`Test-LdoDetectionRule` from the next release) |
 | Read a value from a rule | `ldo yaml get FILE alert.severity` | `Get-LdoYamlValue -Path FILE -Field alert.severity` |
 | Test rules against their cases in the emulator | `ldo xdr detections test` | |
 | See the request Terraform will send | | `ConvertTo-LdoDetectionRuleBody` |

@@ -8,7 +8,7 @@
 set windows-shell := ["pwsh", "-NoLogo", "-NoProfile", "-Command"]
 
 # The ldo that checks and tests the rules, run by uv without installing it.
-ldo := "uvx --from git+https://github.com/libre-devops/ldo-cli@4ceebfe508c316762ea4f118f400b5d2208f66b9 ldo"
+ldo := "uvx --from git+https://github.com/libre-devops/ldo-cli@36840a1d0008c75832240cbf4784202f0fe77706 ldo"
 
 # Microsoft's Kusto emulator, pinned by digest (Renovate moves it), on this machine's port.
 emulator_image := "mcr.microsoft.com/azuredataexplorer/kustainer-linux:latest@sha256:d3ac2120f5c1bec7144dc585d4f586f28e4f1c46211303ac5d4f356868c714f0"
@@ -30,10 +30,10 @@ lint: init
     {{ ldo }} yaml check rules templates/rule.yaml --strict --schema {{ schema }}
     uv run --script scripts/catalogue.py --ldo "{{ ldo }}" --check
 
-# Early validation, offline: LibreDevOpsHelpers' detection gate (the YAML, the schema, each query parsed as KQL), then each continuous rule against the limits for running continuously.
+# Early validation, offline: LibreDevOpsHelpers' detection gate (the YAML, the schema, each query parsed as KQL), then ldo's check of each continuous rule against the limits for running continuously.
 gate: init
     pwsh -NoLogo -NoProfile -File scripts/Test-DetectionRule.ps1 -SchemaPath {{ schema }}
-    pwsh -NoLogo -NoProfile -File scripts/Test-ContinuousRule.ps1
+    {{ ldo }} xdr detections check rules
 
 # Test each rule against its cases in the emulator. Options pass to ldo: just test --case "NAME", just test -o json.
 [positional-arguments]

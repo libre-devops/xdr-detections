@@ -71,7 +71,7 @@ scripts/                        the emulator, the catalogue, and the PowerShell 
 | YAML | broken YAML, and values Terraform reads differently from what was meant (`on`, `yes`, dates), with line and column | `just lint` (ldo) |
 | Schema | a misspelt key in a rule, a value the module does not allow, a missing field, with line, column and the key meant | `just lint` (ldo) and `just gate` (LibreDevOpsHelpers) |
 | KQL | a query that does not parse, named before it reaches the emulator or the tenant | `just gate` (LibreDevOpsHelpers) |
-| Continuous rules | a continuous (NRT) rule Defender would refuse to run continuously: a second table, an operator or function outside Microsoft's list, a comment, with line and column | `just gate` (Kusto.Language) |
+| Continuous rules | a continuous (NRT) rule Defender would refuse to run continuously: a second table, an operator or function outside Microsoft's list, a comment, with line and column | `just gate` (ldo) |
 | Tests | a rule that misses its attack, fires on a lookalike, or drops a column Defender needs or the rule maps | `just test` (ldo) |
 | House rules | a rule outside a known category, without ATT&CK, or informational | `just terraform` |
 | Catalogue | [docs/rules.md](docs/rules.md), or the summary below, out of step with the rules | `just lint` |

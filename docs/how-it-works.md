@@ -55,9 +55,10 @@ flowchart LR
 DevOps PowerShell module. Its detection gate (`just gate`) reads each rule and checks it against
 the module's schema. It also parses each query with Kusto.Language, the library behind Defender's
 own query editor, which names a mistake the emulator would only call an invalid request. Then
-[scripts/Test-ContinuousRule.ps1](../scripts/Test-ContinuousRule.ps1) reads each continuous rule's
-query with the same library and names, at its line and column, anything Defender would not run
-continuously (see [continuous rules](#continuous-nrt-rules)). Beside them, `just lint` runs ldo's
+[ldo](https://github.com/libre-devops/ldo-cli), the Libre DevOps command line, reads each
+continuous rule's query (`ldo xdr detections check`) and names, at its line and column, anything
+Defender would not run continuously (see [continuous rules](#continuous-nrt-rules)). Beside them,
+`just lint` runs ldo's
 YAML checks: values Terraform reads differently from what was meant (`on`, `yes`, dates), and a
 misspelt key, with the key meant. None of this needs a tenant, so it runs on every save if you
 like, and first in CI.
@@ -114,7 +115,7 @@ sequenceDiagram
 | Start a rule and its tests from the templates | `just new <category> <name>` | | | |
 | Check the YAML and the schema | `just lint` | `ldo yaml check rules --strict --schema FILE` | `Test-LdoYaml -Path ./rules -SchemaPath FILE -Strict` | The module checks the schema when it plans |
 | Parse each query as KQL | `just gate` | | `Invoke-LdoDetectionGate` | |
-| Keep continuous rules within Defender's limits | `just gate` | | `scripts/Test-ContinuousRule.ps1` | The module checks the table, joins, unions, `externaldata` and comments when it plans |
+| Keep continuous rules within Defender's limits | `just gate` | `ldo xdr detections check` | `scripts/Test-ContinuousRule.ps1`, and `Test-LdoDetectionRule` from the next release | The module checks the table, joins, unions, `externaldata` and comments when it plans |
 | Prove each rule against its cases | `just test` | `ldo xdr detections test` | | |
 | Check the house rules | `just terraform` | | | `terraform test`, with Graph mocked |
 | See what Graph will be sent | | | `ConvertTo-LdoDetectionRuleBody` | `terraform plan` |
@@ -130,7 +131,8 @@ sequenceDiagram
 - **`just`, which runs both, as CI does.** This is the way to work here: one command per step, the
   same on Linux, macOS and Windows.
 - **ldo alone**, for a team that works in Python or the shell. It checks the YAML and the schema,
-  runs the rules against their cases in the emulator, and reads the tenant (`ldo xdr hunt`,
+  keeps continuous rules within Defender's limits, runs the rules against their cases in the
+  emulator, and reads the tenant (`ldo xdr hunt`,
   `ldo xdr detections list` and `export`). It never changes the tenant.
 - **LibreDevOpsHelpers alone**, for a team that works in PowerShell. It runs the detection gate
   and the continuous rules check, shows what Terraform will send, counts alerts, and can try a rule
@@ -214,20 +216,31 @@ Defender runs a query continuously only within the limits Microsoft documents in
   `where`, `extend`, `project`, `parse` and the like, which act on one event at a time. No
   `summarize`, `join`, `union` or `mv-expand`. Nor `has_any`, `has_all` or `in~`: for
   `FileName in~ ("a", "b")` write `FileName =~ "a" or FileName =~ "b"`, which means the same, and
-  the same for the others.
+  the same for the others. Functions such as `tostring`, `iff`, `extract` and `isnotempty` are on
+  the list; `not()`, `trim()` and `coalesce()` are not, so write `X !has "a"` rather than
+  `not(X has "a")`.
 - **No comments**: say it in the rule's description.
 - **A regular expression written as a quoted string**, each backslash doubled (`"\\d"` for `\d`),
   not verbatim (`@"\d"`).
 - **Not `LatestDeliveryLocation` or `LatestDeliveryAction`** from `EmailEvents`.
 
-`just gate` checks every one, offline, and names what breaks a limit at its line and column:
+`just gate` checks every one, offline, with `ldo xdr detections check`, and names what breaks a
+limit at its line and column. This is event-log-cleared as it was first written:
 
 ```text
-Continuous rule: rules/endpoint/event-log-cleared.yaml:15:20: in~ is not one of the operators a continuous rule may use: write =~ ... or =~ ..., or tolower(...) in (...) instead
+FILE                                   LINE  COLUMN  SEVERITY  RULE                 MESSAGE
+-------------------------------------  ----  ------  --------  -------------------  -------------------------------------------------------------------------------------------------------------------
+rules/endpoint/event-log-cleared.yaml  14    62      error     continuous-operator  has_any is not one of the operators a continuous rule may use: write has ... or has ... instead
+rules/endpoint/event-log-cleared.yaml  15    20      error     continuous-operator  in~ is not one of the operators a continuous rule may use: write =~ ... or =~ ..., or tolower(...) in (...) instead
+rules/endpoint/event-log-cleared.yaml  16    34      error     continuous-operator  has_any is not one of the operators a continuous rule may use: write has ... or has ... instead
+1 rule file(s), 1 continuous: 3 error(s), 0 warning(s)
 ```
 
 The module checks part of the same when it plans (the table, joins, unions, `externaldata` and
 comments), and the emulator checks none of it, so `just gate` is where these are caught.
+LibreDevOpsHelpers' `Test-LdoDetectionRule` checks the same with Kusto.Language, and a shared set
+of cases keeps the two agreeing finding for finding. Where Microsoft's pages disagree (the custom
+detections page calls a `summarize` fit to run continuously), both follow the list it links to.
 
 ```mermaid
 flowchart TD
