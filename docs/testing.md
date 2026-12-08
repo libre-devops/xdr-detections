@@ -82,7 +82,9 @@ shows.
 - **The look-back.** The emulator queries every row a case gives it, where Defender reads only the
   rule's look-back. Give rows recent timestamps; a case cannot show that an old event is ignored.
 - **The tenant's data.** Whether the tenant has a table's data at all, and how often the rule would
-  fire. Run the query in advanced hunting over the last 30 days before the pull request.
+  fire. Run the query in advanced hunting over the last 30 days before the pull request:
+  `just measure` does it for every rule you name
+  ([Working in PowerShell](powershell.md#how-often-a-rule-would-fire)).
 - **Defender's own functions, and continuous rules' limits** (see
   [Writing a rule](writing-a-rule.md)).
 - **A column Defender has since renamed.** The tables come with ldo. The deploy workflow runs each

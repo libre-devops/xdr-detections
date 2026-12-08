@@ -1,6 +1,6 @@
 # Every check an analyst runs with `just`, on every pull request and on main. Nothing here signs
-# in anywhere: the rules are tested in Microsoft's Kusto emulator on the runner, and the Terraform
-# is planned with Graph mocked.
+# in anywhere: the queries are parsed offline, the rules are tested in Microsoft's Kusto emulator
+# on the runner, and the Terraform is planned with Graph mocked.
 name: CI
 
 on:
@@ -17,8 +17,13 @@ concurrency:
 
 jobs:
   lint:
-    name: YAML and Terraform
-    runs-on: ubuntu-latest
+    # On Windows too, where many analysts work: the same justfile runs there in PowerShell.
+    name: YAML, KQL, Terraform and PowerShell (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
     permissions:
       contents: read
     timeout-minutes: 15
@@ -35,8 +40,12 @@ jobs:
         run: uv tool install rust-just==1.59.0
       - name: Check the rules and tests are YAML Terraform reads as meant, and the rules fit the schema
         run: just lint
+      - name: Parse every query as KQL, through LibreDevOpsHelpers' detection gate
+        run: just gate
       - name: Check the Terraform and the house rules
         run: just terraform
+      - name: Check the PowerShell scripts, and run their Pester tests
+        run: just pwsh-check
 
   test:
     name: Rules against their tests

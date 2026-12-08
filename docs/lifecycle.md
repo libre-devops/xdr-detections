@@ -12,10 +12,11 @@ On a branch: `just new`, the cases first, then the query, until `just check` pas
 
 ## Reviewed
 
-The pull request runs CI: the YAML and schema checks, the house rules and every rule's tests. When
+The pull request runs CI: the YAML, schema and KQL checks, the house rules and every rule's
+tests. When
 deployment is on, it also plans against the tenant, which shows exactly which rules would be
 created, changed or deleted. The people in `.github/CODEOWNERS` review it, with the template's
-30-day count of alerts in front of them.
+30-day count of alerts (`just measure`) in front of them.
 
 ## Deployed
 
@@ -26,6 +27,8 @@ the tenant, which proves its tables and columns against the tenant's own schema
 
 ## Tuned
 
+- **How noisy it is now.** `just measure` counts what each rule would have raised over the last
+  30 days, against today's data.
 - **A false positive.** Add the event as a case that expects no alert, watch it fail, then change
   the query until it passes. The case is what keeps the noise from coming back.
 - **A missed detection.** Add the missed event as a case that expects an alert, watch it fail,

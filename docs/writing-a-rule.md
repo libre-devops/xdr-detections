@@ -100,14 +100,19 @@ person to tune it reads that first.
 
 ```sh
 just check
-just catalogue   # then commit docs/rules.md with the rule
+just catalogue   # then commit docs/rules.md and README.md with the rule
 ```
+
+`just check` runs `just gate` too, which parses every query with Kusto.Language: a query that
+does not parse is named there, with the mistake, rather than failing every case in the emulator.
 
 ## 6. Open a pull request
 
 The template asks what the rule is for, and how many alerts the query would have raised over the
 last 30 days in advanced hunting: the tests prove the rule is right, but only the tenant's own data
-shows how noisy it is. [A rule's life](lifecycle.md) covers what happens next.
+shows how noisy it is. If you can sign in to the tenant, `just measure rules/endpoint/my-rule.yaml`
+counts them ([Working in PowerShell](powershell.md#how-often-a-rule-would-fire)).
+[A rule's life](lifecycle.md) covers what happens next.
 
 ## What the checks say
 
@@ -126,6 +131,12 @@ A query too broad for its lookalikes:
 ```text
 RULE                     CASE                                     EXPECT    ROWS  RESULT  DETAIL
 event-log-cleared-broad  An administrator reads and exports logs  no alert  1     fail    it alerted: the query returned 1 row
+```
+
+A misspelt operator in a query, from `just gate` (paths shortened):
+
+```text
+[ERROR] [Test-LdoKqlSyntax] KQL syntax: rules/endpoint/event-log-cleared.yaml: Query operator expected. (KS176 at position 22)
 ```
 
 A misspelt key in a rule, from `just lint`:

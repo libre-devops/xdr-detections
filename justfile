@@ -1,6 +1,7 @@
 # Detection engineering for Microsoft Defender XDR, as code. Run `just` to list the recipes.
 #
-# Needs uv (which runs ldo and the scripts), Terraform, and Podman or Docker for the Kusto
+# Needs uv (which runs ldo and the Python scripts), PowerShell 7.4 or later (which runs
+# LibreDevOpsHelpers and the PowerShell scripts), Terraform, and Podman or Docker for the Kusto
 # emulator. Each recipe is plain commands, so the same justfile runs in sh on Linux and macOS and
 # in PowerShell on Windows.
 
@@ -20,14 +21,18 @@ schema := "terraform/.terraform/modules/detection_rules/schema/custom-detection.
 default:
     @just --list --unsorted
 
-# Everything CI checks: the YAML, the rules' tests in the emulator, and the Terraform.
-check: lint test terraform
+# Everything CI checks: the YAML, the KQL, the rules' tests in the emulator, the Terraform, and the PowerShell.
+check: lint gate test terraform pwsh-check
 
 # Check rules and tests for YAML that Terraform reads differently, and each rule against the module's schema.
 lint: init
     {{ ldo }} yaml check rules tests templates --strict
     {{ ldo }} yaml check rules templates/rule.yaml --strict --schema {{ schema }}
     uv run --script scripts/catalogue.py --ldo "{{ ldo }}" --check
+
+# Parse every rule's query as KQL, offline, and check each rule against the schema: LibreDevOpsHelpers' detection gate.
+gate: init
+    pwsh -NoLogo -NoProfile -File scripts/Test-DetectionRule.ps1 -SchemaPath {{ schema }}
 
 # Test each rule against its cases in the emulator. Options pass to ldo: just test --case "NAME", just test -o json.
 [positional-arguments]
@@ -41,6 +46,10 @@ test *args: emulator
 [windows]
 test *args: emulator
     {{ ldo }} xdr detections test rules --tests tests --engine http://localhost:{{ emulator_port }} @args
+
+# Count the alerts each rule would have raised in the tenant over 30 days, after Connect-AzAccount: just measure rules/email
+measure *paths:
+    pwsh -NoLogo -NoProfile -Command "& ./scripts/Measure-DetectionRule.ps1 {{ paths }} | Format-Table -AutoSize"
 
 # Start a rule and its tests from the templates: just new endpoint my-rule-name
 new category name:
@@ -67,6 +76,10 @@ terraform: init
     terraform -chdir=terraform fmt -check -recursive
     terraform -chdir=terraform validate
     terraform -chdir=terraform test
+
+# Check the repository's own PowerShell: PSScriptAnalyzer with PSScriptAnalyzerSettings.psd1, then the Pester tests.
+pwsh-check: init
+    pwsh -NoLogo -NoProfile -File scripts/Test-PowerShell.ps1
 
 # Format the Terraform.
 fmt:
