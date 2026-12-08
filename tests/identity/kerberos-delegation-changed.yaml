@@ -1,14 +1,16 @@
+# The Account columns are whoever made the change, and the target columns the account changed:
+# TargetDeviceName when it is a computer's.
 cases:
   - name: Unconstrained delegation set, and a new service to delegate to
     expect: alert
     count: 2
     rows:
       IdentityDirectoryEvents:
-        - {Timestamp: -50m, ReportId: dg-1, ActionType: Account Delegation changed, AccountName: SRV-APP-09$, AccountDomain: contoso.local, AccountSid: S-1-5-21-1-2-3-4101, DestinationDeviceName: dc-01, AdditionalFields: {ACTOR.ACCOUNT: CONTOSO\hd-ops3}}
-        - {Timestamp: -50m, ReportId: dg-2, ActionType: Account Constrained Delegation SPNs changed, AccountName: svc-web, AccountSid: S-1-5-21-1-2-3-4102, AdditionalFields: {ACTOR.ACCOUNT: CONTOSO\hd-ops3}}
+        - {Timestamp: -50m, ReportId: dg-1, ActionType: Account Delegation changed, AccountName: hd-ops3, AccountDomain: contoso.local, AccountSid: S-1-5-21-1-2-3-1107, TargetDeviceName: srv-app-09, DestinationDeviceName: dc-01}
+        - {Timestamp: -50m, ReportId: dg-2, ActionType: Account Constrained Delegation SPNs changed, AccountName: hd-ops3, TargetAccountUpn: svc-web@contoso.com}
   - name: Routine changes to accounts
     expect: no_alert
     rows:
       IdentityDirectoryEvents:
-        - {Timestamp: -50m, ReportId: dg-3, ActionType: Account Password changed, AccountSid: S-1-5-21-1-2-3-4102}
-        - {Timestamp: -50m, ReportId: dg-4, ActionType: Group Membership changed, AccountSid: S-1-5-21-1-2-3-4102, AdditionalFields: {TO.GROUP: Web Servers}}
+        - {Timestamp: -50m, ReportId: dg-3, ActionType: Account Password changed, TargetAccountUpn: svc-web@contoso.com}
+        - {Timestamp: -50m, ReportId: dg-4, ActionType: Group Membership changed, TargetAccountUpn: svc-web@contoso.com, AdditionalFields: {TO.GROUP: Web Servers}}

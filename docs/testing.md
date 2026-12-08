@@ -91,3 +91,13 @@ shows.
   limits**, which `just lint` and `just gate` check instead ([continuous rules](how-it-works.md#continuous-nrt-rules)).
 - **A column Defender has since renamed.** The tables come with ldo. The deploy workflow runs each
   query in the tenant before the rule is created or changed, which catches it there.
+- **What a value or a column means.** A case's rows are its author's idea of what Defender writes,
+  and the emulator checks the query against those rows, not against Defender: if both are wrong,
+  both agree. `sid-history-changed` once looked for `SID History changed`, its rows said the same,
+  and it passed; Defender writes `SID-History changed`, so in a tenant it never fired. And in
+  `IdentityDirectoryEvents` the `Account` columns are whoever made a change, and the `Target`
+  columns the account changed. Copy `ActionType` values from the schema reference in advanced
+  hunting, and check what each column holds there or in [Microsoft's
+  documentation](https://learn.microsoft.com/defender-xdr/advanced-hunting-schema-tables), before
+  writing the rows. Filter on values the schema confirms; a field it does not document is safer
+  shown in the result than filtered on.

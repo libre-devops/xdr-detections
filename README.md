@@ -141,14 +141,14 @@ ConvertTo-LdoDetectionRuleBody -Path ./rules/endpoint/event-log-cleared.yaml | C
 ## The rules
 
 <!-- BEGIN_RULES -->
-42 rules, tested by 125 cases, covering 12 of the 14 ATT&CK tactics:
+42 rules, tested by 126 cases, covering 12 of the 14 ATT&CK tactics:
 
 | Category | Rules | Continuous (NRT) | High | Medium | Low | Tests |
 | -------- | ----- | ---------------- | ---- | ------ | --- | ----- |
 | [cloud-apps](docs/rules.md#cloud-apps) | 6 | 1 | 4 | 2 | 0 | 15 |
 | [email](docs/rules.md#email) | 7 | 1 | 3 | 4 | 0 | 19 |
 | [endpoint](docs/rules.md#endpoint) | 24 | 7 | 13 | 11 | 0 | 77 |
-| [identity](docs/rules.md#identity) | 5 | 1 | 3 | 2 | 0 | 14 |
+| [identity](docs/rules.md#identity) | 5 | 1 | 3 | 2 | 0 | 15 |
 <!-- END_RULES -->
 
 Each reads only tables that every Defender XDR tenant has. [The catalogue](docs/rules.md) lists

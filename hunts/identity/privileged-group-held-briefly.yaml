@@ -29,7 +29,7 @@ query: |
       Change = iff(isnotempty(Added), "Added", "Removed"),
       Member = tolower(coalesce(TargetAccountUpn, TargetAccountDisplayName,
           tostring(Fields["TARGET_OBJECT.USER"]), tostring(Fields["TARGET_OBJECT.GROUP"]))),
-      ChangedBy = iff(isnotempty(AccountName), strcat(AccountDomain, @"\", AccountName), "")
+      ChangedBy = coalesce(tostring(Fields["ACTOR.ACCOUNT"]), AccountName)
   | where Group in~ (privileged) and isnotempty(Member)
   | project Timestamp, Member, Group, Change, ChangedBy
   | sort by Member asc, Group asc, Timestamp asc

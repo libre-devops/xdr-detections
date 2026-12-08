@@ -1,6 +1,6 @@
 # The rules
 
-Written by `just catalogue` from the rules and their tests: do not edit it by hand. 42 rules, tested by 125 cases.
+Written by `just catalogue` from the rules and their tests: do not edit it by hand. 42 rules, tested by 126 cases.
 
 ## cloud-apps
 
@@ -59,7 +59,7 @@ Written by `just catalogue` from the rules and their tests: do not edit it by ha
 | Rule | Severity | Runs | ATT&CK | Tests |
 | ---- | -------- | ---- | ------ | ----- |
 | [Account added to a privileged Active Directory group](../rules/identity/privileged-group-member-added.yaml) | high | hourly | [T1078.002](https://attack.mitre.org/techniques/T1078/002/), [T1098.007](https://attack.mitre.org/techniques/T1098/007/) | [3](../tests/identity/privileged-group-member-added.yaml) |
-| [An account's SID history was changed](../rules/identity/sid-history-changed.yaml) | high | continuous | [T1134.005](https://attack.mitre.org/techniques/T1134/005/) | [2](../tests/identity/sid-history-changed.yaml) |
+| [An account's SID history was changed](../rules/identity/sid-history-changed.yaml) | high | continuous | [T1134.005](https://attack.mitre.org/techniques/T1134/005/) | [3](../tests/identity/sid-history-changed.yaml) |
 | [Successful sign-in from an address that sprayed passwords](../rules/identity/sign-in-after-password-spray.yaml) | high | hourly | [T1078](https://attack.mitre.org/techniques/T1078/), [T1110.003](https://attack.mitre.org/techniques/T1110/003/) | [3](../tests/identity/sign-in-after-password-spray.yaml) |
 | [An account's Kerberos delegation was changed](../rules/identity/kerberos-delegation-changed.yaml) | medium | hourly | [T1098](https://attack.mitre.org/techniques/T1098/), [T1134.001](https://attack.mitre.org/techniques/T1134/001/) | [2](../tests/identity/kerberos-delegation-changed.yaml) |
 | [Password spray from one address](../rules/identity/password-spray-from-one-address.yaml) | medium | hourly | [T1110.003](https://attack.mitre.org/techniques/T1110/003/) | [4](../tests/identity/password-spray-from-one-address.yaml) |

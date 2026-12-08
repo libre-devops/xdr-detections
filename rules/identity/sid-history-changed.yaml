@@ -3,7 +3,9 @@
 # An account's SID history lets it act with the rights of the SIDs listed there, which is how a
 # migrated account keeps access to its old domain's resources. An attacker who adds a privileged
 # SID (Domain Admins' own) gets those rights while looking like an ordinary account. Outside a
-# planned domain migration, no change to SID history is routine: disable this during one.
+# planned domain migration, no change to SID history is routine: disable this during one. The
+# Account columns are whoever made the change; the account changed is the target, a user or a
+# computer. A continuous rule cannot use coalesce(), so iff() picks the first name that is there.
 display_name: An account's SID history was changed
 description: >-
   An account's SID history changed: outside a domain migration, a way to give an ordinary-looking
@@ -12,9 +14,16 @@ status: enabled
 frequency: PT0S
 query: |
   IdentityDirectoryEvents
-  | where ActionType == "SID History changed"
-  | extend ChangedBy = tostring(parse_json(AdditionalFields)["ACTOR.ACCOUNT"])
-  | project Timestamp, ReportId, AccountName, AccountDomain, AccountSid, AccountUpn, ChangedBy,
+  | where ActionType == "SID-History changed"
+  | extend Fields = parse_json(AdditionalFields)
+  | extend Actor = tostring(Fields["ACTOR.ACCOUNT"]),
+      SidHistoryBefore = tostring(Fields["FROM SID-History"]),
+      SidHistoryAfter = tostring(Fields["TO SID-History"])
+  | extend Changed = iff(isnotempty(TargetAccountUpn), TargetAccountUpn,
+          iff(isnotempty(TargetAccountDisplayName), TargetAccountDisplayName, TargetDeviceName)),
+      ChangedBy = iff(isnotempty(Actor), Actor, AccountName)
+  | project Timestamp, ReportId, Changed, TargetAccountUpn, TargetDeviceName, ChangedBy,
+      AccountName, AccountDomain, AccountSid, AccountUpn, SidHistoryBefore, SidHistoryAfter,
       DestinationDeviceName
 alert:
   severity: high
@@ -31,11 +40,17 @@ alert:
         - technique: T1134
           sub_techniques: [T1134.005]
   custom_details:
+    Changed: Changed
     ChangedBy: ChangedBy
+    SidHistoryAfter: SidHistoryAfter
     DomainController: DestinationDeviceName
   entity_mappings:
     accounts:
+      # The account changed, then whoever changed it.
+      - upn_column: TargetAccountUpn
       - name_column: AccountName
         nt_domain_column: AccountDomain
         sid_column: AccountSid
         upn_column: AccountUpn
+    hosts:
+      - name_column: TargetDeviceName

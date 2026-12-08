@@ -185,7 +185,8 @@ hunt for what comes next.
   for the member would pass, and find the wrong person. Check each column in the schema
   reference in advanced hunting, or in [Microsoft's
   documentation](https://learn.microsoft.com/defender-xdr/advanced-hunting-schema-tables), before
-  writing the rows.
+  writing the rows ([Testing rules](testing.md#what-the-tests-cannot-tell-you) has a rule that
+  never fired for want of a hyphen).
 - **What Defender records.** Defender does not record every event: it limits repeated network
   connections, for one, which matters to a hunt that counts them. A hunt with no rows has found
   nothing in what was recorded.

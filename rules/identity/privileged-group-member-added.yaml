@@ -3,7 +3,8 @@
 # Defender for Identity records each change to an Active Directory group's members. A new member
 # of Domain Admins or one of the other built-in privileged groups can take over the domain, and
 # these groups change rarely enough that every addition can be checked. Removals carry FROM.GROUP
-# instead of TO.GROUP, so they do not match.
+# instead of TO.GROUP, so they do not match. In this event the Account columns are whoever made
+# the change; the new member is the target, a user or a group nested in this one.
 display_name: Account added to a privileged Active Directory group
 description: >-
   An account was added to Domain Admins, Enterprise Admins, Schema Admins or another built-in
@@ -17,15 +18,18 @@ query: |
   IdentityDirectoryEvents
   | where ActionType == "Group Membership changed"
   | extend Fields = parse_json(AdditionalFields)
-  | extend Group = tostring(Fields["TO.GROUP"]), AddedBy = tostring(Fields["ACTOR.ACCOUNT"])
+  | extend Group = tostring(Fields["TO.GROUP"])
   | where Group in~ (privileged)
-  | project Timestamp, ReportId, AccountName, AccountDomain, AccountSid, AccountUpn,
-      Group, AddedBy, DestinationDeviceName
+  | extend Member = coalesce(TargetAccountUpn, TargetAccountDisplayName,
+          tostring(Fields["TARGET_OBJECT.USER"]), tostring(Fields["TARGET_OBJECT.GROUP"])),
+      AddedBy = coalesce(tostring(Fields["ACTOR.ACCOUNT"]), AccountName)
+  | project Timestamp, ReportId, Member, TargetAccountUpn, Group, AddedBy, AccountName,
+      AccountDomain, AccountSid, AccountUpn, DestinationDeviceName
 alert:
   severity: high
   recommended_actions: >-
     Confirm the change against an approved request. If there is none, remove the member, reset
-    the account's password, and review what the account and whoever added it did since.
+    its password, and review what the member and whoever added it (AddedBy) did since.
   mitre:
     - tactic: Persistence
       techniques:
@@ -36,11 +40,14 @@ alert:
         - technique: T1078
           sub_techniques: [T1078.002]
   custom_details:
+    Member: Member
     Group: Group
     AddedBy: AddedBy
     DomainController: DestinationDeviceName
   entity_mappings:
     accounts:
+      # The new member, then whoever added it.
+      - upn_column: TargetAccountUpn
       - name_column: AccountName
         nt_domain_column: AccountDomain
         sid_column: AccountSid

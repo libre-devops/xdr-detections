@@ -1,13 +1,21 @@
+# Defender names the event SID-History changed, with a hyphen. The Account columns are whoever
+# made the change, and the target columns the account changed.
 cases:
   - name: A SID added to an ordinary account's history
     expect: alert
     count: 1
     rows:
       IdentityDirectoryEvents:
-        - {Timestamp: -40m, ReportId: sh-1, ActionType: SID History changed, AccountName: svc-legacy, AccountDomain: contoso.local, AccountSid: S-1-5-21-1-2-3-3101, AccountUpn: svc-legacy@contoso.com, DestinationDeviceName: dc-02, AdditionalFields: {ACTOR.ACCOUNT: CONTOSO\adm-ops}}
+        - {Timestamp: -40m, ReportId: sh-1, ActionType: SID-History changed, AccountName: adm-ops, AccountDomain: contoso.local, AccountSid: S-1-5-21-1-2-3-1105, AccountUpn: adm-ops@contoso.com, TargetAccountUpn: svc-legacy@contoso.com, TargetAccountDisplayName: svc-legacy, DestinationDeviceName: dc-02, AdditionalFields: {TO SID-History: S-1-5-21-1-2-3-512}}
+  - name: A SID added to a computer's history
+    expect: alert
+    count: 1
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -40m, ReportId: sh-2, ActionType: SID-History changed, AccountName: adm-ops, TargetDeviceName: srv-app-09, AdditionalFields: {TO SID-History: S-1-5-21-1-2-3-512}}
   - name: Other changes to the same account
     expect: no_alert
     rows:
       IdentityDirectoryEvents:
-        - {Timestamp: -40m, ReportId: sh-2, ActionType: Account Password changed, AccountSid: S-1-5-21-1-2-3-3101}
-        - {Timestamp: -40m, ReportId: sh-3, ActionType: Account Disabled changed, AccountSid: S-1-5-21-1-2-3-3101}
+        - {Timestamp: -40m, ReportId: sh-3, ActionType: Account Password changed, TargetAccountUpn: svc-legacy@contoso.com}
+        - {Timestamp: -40m, ReportId: sh-4, ActionType: Account Disabled changed, TargetAccountUpn: svc-legacy@contoso.com}
