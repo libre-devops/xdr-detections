@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Renovate opens a pull request for each new version of the module, the provider, the actions, Terraform, just and the Kusto emulator. Each one is reviewed and has to pass every rule's tests before it merges.",
+  "description": "Renovate opens a pull request for each new version of the module, the provider, the actions, Terraform, just, ldo, LibreDevOpsHelpers and the Kusto emulator. Each one is reviewed and has to pass every rule's tests before it merges.",
   "extends": ["config:best-practices"],
   "timezone": "Europe/London",
   "schedule": ["* 0-6 * * 6"],
@@ -13,6 +13,25 @@
       "managerFilePatterns": ["/^justfile$/"],
       "matchStrings": ["emulator_image := \"(?<depName>[^:\"]+):(?<currentValue>[^@\"]+)@(?<currentDigest>sha256:[a-f0-9]{64})\""],
       "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "ldo, run from PyPI in the justfile",
+      "managerFilePatterns": ["/^justfile$/"],
+      "matchStrings": ["uvx --from (?<depName>libre-devops-helpers)==(?<currentValue>[0-9][^ \"]*) ldo"],
+      "datasourceTemplate": "pypi"
+    },
+    {
+      "customType": "regex",
+      "description": "LibreDevOpsHelpers from the PowerShell Gallery: the version the scripts import, and the one the docs install",
+      "managerFilePatterns": ["/^scripts/Import-LibreDevOpsHelpers\\.ps1$/", "/^docs/powershell\\.md$/"],
+      "matchStrings": [
+        "\\[string\\]\\$Version = '(?<currentValue>[0-9][^']*)'",
+        "Install-PSResource -Name LibreDevOpsHelpers -Version (?<currentValue>[0-9][^ ]*)"
+      ],
+      "depNameTemplate": "LibreDevOpsHelpers",
+      "datasourceTemplate": "nuget",
+      "registryUrlTemplate": "https://www.powershellgallery.com/api/v2/"
     },
     {
       "customType": "regex",
