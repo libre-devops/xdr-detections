@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/exclusions.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/exclusions.schema.json
 #
 # An example to copy, and to delete in your own copy of this repository: the build agents fetch the
 # internal CA's revocation lists with certutil on every build. An exclusion leaves a host out of the

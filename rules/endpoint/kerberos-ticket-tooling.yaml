@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
 #
 # Kerberoasting and AS-REP roasting ask the domain for tickets encrypted with an account's
 # password, to crack offline; forged and passed tickets let an attacker act as anyone. Rubeus and

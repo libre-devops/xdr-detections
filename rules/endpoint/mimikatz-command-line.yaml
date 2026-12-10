@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
 #
 # Mimikatz's commands are module::command (sekurlsa::logonpasswords, lsadump::dcsync), a syntax
 # nothing else puts on a command line. Renaming the binary does not change it, so this matches the

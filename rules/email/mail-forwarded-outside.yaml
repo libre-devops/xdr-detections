@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
 #
 # Business email compromise often starts with a rule that quietly copies a mailbox's mail to the
 # attacker. Exchange audits the cmdlets that make one: inbox rules (New-InboxRule, Set-InboxRule)
