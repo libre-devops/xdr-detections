@@ -1,0 +1,67 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+#
+# Image File Execution Options lets a developer say that a program should start under a debugger.
+# Windows does not check that the debugger is one: name cmd.exe as the debugger for sethc.exe and
+# five presses of Shift at the sign-in screen open a SYSTEM shell; name anything for a program
+# that starts often and it runs each time. SilentProcessExit's MonitorProcess does the same when a
+# program exits. The value is set once and works until it is removed, so the write is the moment
+# to catch.
+display_name: Debugger set for a program in Image File Execution Options
+description: >-
+  A Debugger was set for a program in Image File Execution Options, or a MonitorProcess for its
+  exit: the named command now runs whenever that program starts or exits, as whoever starts it.
+status: enabled
+frequency: PT0S
+query: |
+  DeviceRegistryEvents
+  | where ActionType == "RegistryValueSet" and isnotempty(RegistryValueData)
+  | where (RegistryKey contains "\\Image File Execution Options\\" and RegistryValueName =~ "Debugger")
+      or (RegistryKey contains "\\SilentProcessExit\\" and RegistryValueName =~ "MonitorProcess")
+  | extend Program = extract("(?i)\\\\(?:Image File Execution Options|SilentProcessExit)\\\\([^\\\\]+)$", 1, RegistryKey)
+  | project Timestamp, ReportId, DeviceId, DeviceName, Program, RegistryKey, RegistryValueName,
+      RegistryValueData, InitiatingProcessAccountName, InitiatingProcessAccountDomain,
+      InitiatingProcessAccountSid, InitiatingProcessFileName, InitiatingProcessCommandLine
+alert:
+  severity: high
+  recommended_actions: >-
+    Read what the value runs, and for which program. Unless a developer set a real debugger on
+    their own device, delete the value, find the process that wrote it, and treat the device as
+    one an intruder has administrator rights on.
+  mitre:
+    - tactic: Persistence
+      techniques:
+        - technique: T1546
+          sub_techniques: [T1546.012]
+    - tactic: PrivilegeEscalation
+      techniques:
+        - technique: T1546
+          sub_techniques: [T1546.012]
+  custom_details:
+    Program: Program
+    Runs: RegistryValueData
+    WrittenBy: InitiatingProcessFileName
+    WriterCommandLine: InitiatingProcessCommandLine
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: InitiatingProcessAccountName
+        nt_domain_column: InitiatingProcessAccountDomain
+        sid_column: InitiatingProcessAccountSid
+    registry_values:
+      - key_column: RegistryKey
+        value_name_column: RegistryValueName
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Endpoint"
+  false_positives:
+    - "A developer attaching a debugger (vsjitdebugger, windbg) to their own program, on a developer's device."
+    - "Process Explorer set to replace Task Manager, which names itself as taskmgr.exe's debugger."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-deviceregistryevents-table
+    - https://attack.mitre.org/techniques/T1546/012/

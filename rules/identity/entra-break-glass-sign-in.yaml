@@ -1,0 +1,63 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+#
+# Emergency access (break glass) accounts are Global Administrators kept outside Conditional
+# Access for the day everything else fails. They are used a few times a year, by people who say so
+# first, so any sign-in, and any attempt at one, is worth an alert: it is either the emergency or
+# someone trying the most powerful accounts in the tenant. Put your own accounts' names in the
+# list, in lower case: the two here are placeholders, and the rule fires on nothing until you do.
+display_name: Emergency access account sign-in
+description: >-
+  An emergency access (break glass) account signed in, or someone tried to sign in as it. Unless
+  an emergency was declared, treat it as an attack on the tenant's most powerful accounts.
+status: enabled
+frequency: PT1H
+query: |
+  let emergency = dynamic(["breakglass1@contoso.com", "breakglass2@contoso.com"]);
+  EntraIdSignInEvents
+  | where tolower(AccountUpn) in (emergency)
+  | extend Outcome = iff(ErrorCode == 0, "Signed in", "Did not sign in")
+  | summarize Attempts = count(), arg_min(Timestamp, ReportId, Application, ErrorCode)
+      by AccountUpn, AccountObjectId, IPAddress, Country, Outcome
+  | project Timestamp, ReportId, AccountUpn, AccountObjectId, IPAddress, Country, Outcome,
+      ErrorCode, Attempts, Application
+alert:
+  severity: high
+  recommended_actions: >-
+    Find who declared an emergency. If nobody did and the account signed in, it is compromised:
+    use the other emergency account to reset this one's credentials and revoke its sessions, then
+    read the audit log for what it changed. If it did not sign in, someone knows the account's
+    name: check the address's other sign-ins.
+  mitre:
+    - tactic: InitialAccess
+      techniques:
+        - technique: T1078
+          sub_techniques: [T1078.004]
+    - tactic: PrivilegeEscalation
+      techniques:
+        - technique: T1078
+          sub_techniques: [T1078.004]
+  custom_details:
+    Outcome: Outcome
+    ErrorCode: ErrorCode
+    Attempts: Attempts
+    Application: Application
+    Country: Country
+  entity_mappings:
+    accounts:
+      - upn_column: AccountUpn
+        aad_user_id_column: AccountObjectId
+    ips:
+      - address_column: IPAddress
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Entra ID P2"
+  false_positives:
+    - "The regular test of the accounts: it is in the calendar, and whoever runs it says so first."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-entraidsigninevents-table
+    - https://learn.microsoft.com/entra/identity/role-based-access-control/security-emergency-access
+    - https://attack.mitre.org/techniques/T1078/004/

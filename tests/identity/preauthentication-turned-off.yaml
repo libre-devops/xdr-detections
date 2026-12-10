@@ -1,0 +1,22 @@
+# The Account columns are whoever made the change, and the target columns the account changed.
+# Microsoft does not document the names inside AdditionalFields: the ones here stand in for them,
+# and the rule filters on none.
+cases:
+  - name: The flag changed on a service account
+    expect: alert
+    count: 1
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -4m, ReportId: pa-1, ActionType: Kerberos preauthentication flag changed, AccountName: adm-ops, AccountDomain: contoso.local, AccountSid: S-1-5-21-1-2-3-1105, AccountUpn: adm-ops@contoso.com, TargetAccountUpn: svc-legacy@contoso.com, TargetAccountDisplayName: svc-legacy, DestinationDeviceName: dc-02, AdditionalFields: {FROM flag: 'False', TO flag: 'True'}}
+  - name: The flag changed on a computer account
+    expect: alert
+    count: 1
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -4m, ReportId: pa-2, ActionType: Kerberos preauthentication flag changed, AccountName: adm-ops, TargetDeviceName: srv-app-09}
+  - name: Other changes to the same account
+    expect: no_alert
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -4m, ReportId: pa-3, ActionType: Account Password changed, TargetAccountUpn: svc-legacy@contoso.com}
+        - {Timestamp: -4m, ReportId: pa-4, ActionType: Account Password Not Required changed, TargetAccountUpn: svc-legacy@contoso.com}

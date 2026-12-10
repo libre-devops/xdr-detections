@@ -1,0 +1,23 @@
+# FolderPath is the whole path of the file, its name included.
+cases:
+  - name: cmd.exe copied over Sticky Keys, and Utility Manager renamed into place
+    expect: alert
+    count: 2
+    rows:
+      DeviceFileEvents:
+        - {Timestamp: -4m, ReportId: 8401, DeviceId: a1b2c3d4e5, DeviceName: srv-app-09, ActionType: FileCreated, FileName: sethc.exe, FolderPath: 'C:\Windows\System32\sethc.exe', SHA256: 0f0e0d0c0b0a09080706050403020100f0e0d0c0b0a090807060504030201000, InitiatingProcessAccountName: adm-ops, InitiatingProcessAccountDomain: contoso, InitiatingProcessAccountSid: S-1-5-21-1-2-3-1105, InitiatingProcessFileName: cmd.exe, InitiatingProcessCommandLine: 'cmd.exe /c copy /y C:\Windows\System32\cmd.exe C:\Windows\System32\sethc.exe'}
+        - {Timestamp: -4m, ReportId: 8402, DeviceId: a1b2c3d4e5, DeviceName: srv-app-09, ActionType: FileRenamed, FileName: Utilman.exe, FolderPath: 'C:\WINDOWS\system32\Utilman.exe', InitiatingProcessFileName: powershell.exe}
+  - name: Windows servicing replaces the files during an update
+    expect: no_alert
+    rows:
+      DeviceFileEvents:
+        - {Timestamp: -4m, ReportId: 8403, DeviceId: a1b2c3d4e5, ActionType: FileCreated, FileName: sethc.exe, FolderPath: 'C:\Windows\System32\sethc.exe', InitiatingProcessFileName: TiWorker.exe}
+        - {Timestamp: -4m, ReportId: 8404, DeviceId: a1b2c3d4e5, ActionType: FileRenamed, FileName: osk.exe, FolderPath: 'C:\Windows\System32\osk.exe', InitiatingProcessFileName: poqexec.exe}
+  - name: The same names elsewhere, another file in System32, and a deletion
+    expect: no_alert
+    rows:
+      DeviceFileEvents:
+        - {Timestamp: -4m, ReportId: 8405, DeviceId: a1b2c3d4e5, ActionType: FileCreated, FileName: sethc.exe, FolderPath: 'C:\Users\jdoe\Downloads\sethc.exe', InitiatingProcessFileName: msedge.exe}
+        - {Timestamp: -4m, ReportId: 8406, DeviceId: a1b2c3d4e5, ActionType: FileCreated, FileName: magnify.exe, FolderPath: 'D:\Mount\Windows\System32\en-GB\magnify.exe', InitiatingProcessFileName: dism.exe}
+        - {Timestamp: -4m, ReportId: 8407, DeviceId: a1b2c3d4e5, ActionType: FileCreated, FileName: notes.txt, FolderPath: 'C:\Windows\System32\notes.txt', InitiatingProcessFileName: cmd.exe}
+        - {Timestamp: -4m, ReportId: 8408, DeviceId: a1b2c3d4e5, ActionType: FileDeleted, FileName: narrator.exe, FolderPath: 'C:\Windows\System32\narrator.exe', InitiatingProcessFileName: cmd.exe}

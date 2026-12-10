@@ -1,0 +1,41 @@
+# 53003 is a block by Conditional Access; 50126 is a wrong password.
+cases:
+  - name: One account refused from three addresses in two countries
+    expect: rows
+    count: 1
+    columns: [AccountUpn, AccountObjectId, Refused, Addresses, Countries, CountryList, Applications, LastRefused]
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -3d, ErrorCode: 53003, AccountUpn: user01@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, Country: NL, IPAddress: 203.0.113.141, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+        - {Timestamp: -2d, ErrorCode: 53003, AccountUpn: user01@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, Country: NL, IPAddress: 203.0.113.142, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+        - {Timestamp: -1d, ErrorCode: 53003, AccountUpn: user01@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, Country: US, IPAddress: 203.0.113.143, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+  - name: Two addresses, in two countries
+    expect: rows
+    count: 1
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -3d, ErrorCode: 53000, AccountUpn: user05@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000005, Country: NL, IPAddress: 203.0.113.141, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+        - {Timestamp: -2d, ErrorCode: 530032, AccountUpn: user05@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000005, Country: US, IPAddress: 203.0.113.143, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+  - name: A person refused on their own phone and laptop
+    description: Two addresses in one country.
+    expect: no_rows
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -3d, ErrorCode: 53000, AccountUpn: user02@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000002, Country: GB, IPAddress: 198.51.100.7, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+        - {Timestamp: -3d, ErrorCode: 53000, AccountUpn: user02@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000002, Country: GB, IPAddress: 192.0.2.44, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+        - {Timestamp: -2d, ErrorCode: 53000, AccountUpn: user02@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000002, Country: GB, IPAddress: 192.0.2.44, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+  - name: Wrong passwords from many places
+    description: "The password was not accepted, so Conditional Access never ran: the spray rules count these."
+    expect: no_rows
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -3d, ErrorCode: 50126, AccountUpn: user03@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000003, Country: NL, IPAddress: 203.0.113.141, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+        - {Timestamp: -2d, ErrorCode: 50126, AccountUpn: user03@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000003, Country: US, IPAddress: 203.0.113.143, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+        - {Timestamp: -1d, ErrorCode: 50126, AccountUpn: user03@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000003, Country: DE, IPAddress: 203.0.113.144, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+  - name: Refusals from many places, more than a week ago
+    expect: no_rows
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -10d, ErrorCode: 53003, AccountUpn: user04@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000004, Country: NL, IPAddress: 203.0.113.141, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+        - {Timestamp: -9d, ErrorCode: 53003, AccountUpn: user04@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000004, Country: US, IPAddress: 203.0.113.143, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+        - {Timestamp: -8d, ErrorCode: 53003, AccountUpn: user04@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000004, Country: DE, IPAddress: 203.0.113.144, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}

@@ -1,0 +1,22 @@
+cases:
+  - name: cmd.exe named as the debugger for Sticky Keys
+    expect: alert
+    count: 1
+    rows:
+      DeviceRegistryEvents:
+        - {Timestamp: -4m, ReportId: 8301, DeviceId: a1b2c3d4e5, DeviceName: srv-app-09, ActionType: RegistryValueSet, RegistryKey: 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\sethc.exe', RegistryValueName: Debugger, RegistryValueData: 'C:\Windows\System32\cmd.exe', InitiatingProcessAccountName: adm-ops, InitiatingProcessAccountDomain: contoso, InitiatingProcessAccountSid: S-1-5-21-1-2-3-1105, InitiatingProcessFileName: reg.exe}
+  - name: A program set to run whenever notepad exits
+    expect: alert
+    count: 1
+    rows:
+      DeviceRegistryEvents:
+        - {Timestamp: -4m, ReportId: 8302, DeviceId: a1b2c3d4e5, DeviceName: srv-app-09, ActionType: RegistryValueSet, RegistryKey: 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SilentProcessExit\notepad.exe', RegistryValueName: MonitorProcess, RegistryValueData: 'C:\Users\Public\m.exe', InitiatingProcessFileName: powershell.exe}
+  - name: Other values there, and a debugger being taken away
+    description: Windows sets MitigationOptions itself, for exploit protection.
+    expect: no_alert
+    rows:
+      DeviceRegistryEvents:
+        - {Timestamp: -4m, ReportId: 8303, DeviceId: a1b2c3d4e5, ActionType: RegistryValueSet, RegistryKey: 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\chrome.exe', RegistryValueName: MitigationOptions, RegistryValueData: '256', InitiatingProcessFileName: svchost.exe}
+        - {Timestamp: -4m, ReportId: 8304, DeviceId: a1b2c3d4e5, ActionType: RegistryValueSet, RegistryKey: 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SilentProcessExit\notepad.exe', RegistryValueName: ReportingMode, RegistryValueData: '2', InitiatingProcessFileName: gflags.exe}
+        - {Timestamp: -4m, ReportId: 8305, DeviceId: a1b2c3d4e5, ActionType: RegistryValueDeleted, RegistryKey: 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\sethc.exe', RegistryValueName: Debugger, InitiatingProcessFileName: reg.exe}
+        - {Timestamp: -4m, ReportId: 8306, DeviceId: a1b2c3d4e5, ActionType: RegistryValueSet, RegistryKey: 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\AeDebug', RegistryValueName: Debugger, RegistryValueData: '"C:\Windows\system32\vsjitdebugger.exe" -p %ld -e %ld', InitiatingProcessFileName: msiexec.exe}

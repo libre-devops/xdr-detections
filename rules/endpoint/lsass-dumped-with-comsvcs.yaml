@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+#
+# LSASS holds the credentials of everyone signed in to a device. Two tools already trusted on
+# Windows will write its memory to a file: comsvcs.dll, through rundll32 and its MiniDump export
+# (also called by its number, 24), and Sysinternals ProcDump. Neither has another reason to be
+# pointed at LSASS, so each is credentials being taken, and the rule runs continuously. ProcDump
+# is matched by its name and by the name inside the file, which survives a rename; a dump taken
+# by process ID alone (procdump -ma 624) names nothing to match on.
+display_name: LSASS memory dumped with comsvcs.dll or ProcDump
+description: >-
+  rundll32 called comsvcs.dll's MiniDump, or ProcDump was pointed at LSASS: the credentials of
+  everyone signed in to the device are being written to a file to take away.
+status: enabled
+frequency: PT0S
+query: |
+  DeviceProcessEvents
+  | where (FileName =~ "rundll32.exe" and ProcessCommandLine has "comsvcs"
+          and (ProcessCommandLine contains "MiniDump" or ProcessCommandLine contains "#24"
+              or ProcessCommandLine contains "#+24" or ProcessCommandLine contains "#-4294967272"))
+      or ((FileName startswith "procdump" or ProcessVersionInfoOriginalFileName =~ "procdump")
+          and ProcessCommandLine has "lsass")
+  | project Timestamp, ReportId, DeviceId, DeviceName, AccountName, AccountDomain, AccountSid,
+      FileName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessCommandLine
+alert:
+  severity: high
+  recommended_actions: >-
+    Isolate the device and find the dump file and where it went. Reset the passwords of every
+    account signed in to the device, privileged ones first, and look for those accounts being
+    used elsewhere since.
+  mitre:
+    - tactic: CredentialAccess
+      techniques:
+        - technique: T1003
+          sub_techniques: [T1003.001]
+  custom_details:
+    CommandLine: ProcessCommandLine
+    Parent: InitiatingProcessFileName
+    ParentCommandLine: InitiatingProcessCommandLine
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Endpoint"
+  false_positives:
+    - "A support engineer taking a dump of LSASS for Microsoft support, with a case number to show for it."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-deviceprocessevents-table
+    - https://attack.mitre.org/techniques/T1003/001/

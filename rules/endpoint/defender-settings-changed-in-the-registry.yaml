@@ -1,0 +1,73 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+#
+# Microsoft Defender Antivirus reads its policy from the registry: a Disable value set to 1 turns
+# a protection off, and a value under Exclusions names a folder, file type or process it will not
+# look at. Group Policy, Intune and Configuration Manager write these through their own agents,
+# and Defender writes its own settings itself; anything else writing them (reg.exe, PowerShell, a
+# program calling the registry directly) is someone making room for what Defender would catch.
+# defender-protection-turned-off reads the command line for this; this reads the registry, so it
+# also sees a program that makes the change with no command line to read. Group Policy's agent
+# runs inside svchost.exe, so svchost.exe is left out with the rest: the price is a change made
+# from inside another service there.
+display_name: Microsoft Defender turned off or given an exclusion in the registry
+description: >-
+  Something other than Defender or a management agent set a Microsoft Defender Antivirus policy
+  in the registry that turns a protection off, or added an exclusion.
+status: enabled
+frequency: PT0S
+query: |
+  DeviceRegistryEvents
+  | where ActionType == "RegistryValueSet" and RegistryKey contains "\\Microsoft\\Windows Defender"
+  | where (tolower(RegistryValueName) in ("disableantispyware", "disableantivirus",
+              "disablerealtimemonitoring", "disablebehaviormonitoring", "disableonaccessprotection",
+              "disablescanonrealtimeenable", "disableioavprotection", "disablescriptscanning",
+              "disableblockatfirstseen", "disableintrusionpreventionsystem")
+          and RegistryValueData == "1")
+      or RegistryKey contains "\\Windows Defender\\Exclusions\\"
+  | where InitiatingProcessFileName !~ "MsMpEng.exe" and InitiatingProcessFileName !~ "svchost.exe"
+      and InitiatingProcessFileName !~ "omadmclient.exe"
+      and InitiatingProcessFileName !~ "CcmExec.exe"
+  | project Timestamp, ReportId, DeviceId, DeviceName, RegistryKey, RegistryValueName,
+      RegistryValueData, InitiatingProcessAccountName, InitiatingProcessAccountDomain,
+      InitiatingProcessAccountSid, InitiatingProcessFileName, InitiatingProcessCommandLine
+alert:
+  severity: high
+  recommended_actions: >-
+    Read the value: which protection it turns off, or what it excludes (an exclusion's value name
+    is the path, extension or process). Delete it, find the process that wrote it, and scan
+    whatever was excluded. Turn tamper protection on if the device is missing it.
+  mitre:
+    - tactic: DefenseEvasion
+      techniques:
+        - technique: T1562
+          sub_techniques: [T1562.001]
+  custom_details:
+    Setting: RegistryValueName
+    Value: RegistryValueData
+    WrittenBy: InitiatingProcessFileName
+    WriterCommandLine: InitiatingProcessCommandLine
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: InitiatingProcessAccountName
+        nt_domain_column: InitiatingProcessAccountDomain
+        sid_column: InitiatingProcessAccountSid
+    registry_values:
+      - key_column: RegistryKey
+        value_name_column: RegistryValueName
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Endpoint"
+  false_positives:
+    - "A management agent this rule does not name (another vendor's, or a deployment script of your own) writing Defender's policy: the same process on every device. Leave its process name out in the query."
+    - "A server role or an application installer adding the exclusions its vendor asks for."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-deviceregistryevents-table
+    - https://learn.microsoft.com/defender-endpoint/prevent-changes-to-security-settings-with-tamper-protection
+    - https://attack.mitre.org/techniques/T1562/001/

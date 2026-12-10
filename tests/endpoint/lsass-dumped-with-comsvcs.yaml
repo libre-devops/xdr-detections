@@ -1,0 +1,24 @@
+# 624 stands for the process ID of lsass.exe, which is all the comsvcs command line says of it.
+cases:
+  - name: rundll32 calls MiniDump in comsvcs.dll, by name and by number
+    expect: alert
+    count: 2
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -4m, ReportId: 8101, DeviceId: a1b2c3d4e5, DeviceName: srv-app-09, AccountName: system, AccountDomain: nt authority, AccountSid: S-1-5-18, FileName: rundll32.exe, ProcessCommandLine: 'rundll32.exe C:\Windows\System32\comsvcs.dll, MiniDump 624 C:\Users\Public\l.dmp full', InitiatingProcessFileName: cmd.exe}
+        - {Timestamp: -4m, ReportId: 8102, DeviceId: a1b2c3d4e5, DeviceName: srv-app-09, FileName: RUNDLL32.EXE, ProcessCommandLine: '"C:\Windows\System32\rundll32.exe" comsvcs.dll,#24 624 C:\Windows\Temp\x.bin full', InitiatingProcessFileName: powershell.exe}
+  - name: ProcDump pointed at LSASS, under its own name and renamed
+    description: The name inside the file survives the rename.
+    expect: alert
+    count: 2
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -4m, ReportId: 8103, DeviceId: a1b2c3d4e5, DeviceName: srv-app-09, FileName: procdump64.exe, ProcessVersionInfoOriginalFileName: procdump, ProcessCommandLine: 'procdump64.exe -accepteula -ma lsass.exe C:\Windows\Temp\ls.dmp'}
+        - {Timestamp: -4m, ReportId: 8104, DeviceId: a1b2c3d4e5, DeviceName: srv-app-09, FileName: pd.exe, ProcessVersionInfoOriginalFileName: procdump, ProcessCommandLine: 'pd.exe -ma lsass out.dmp'}
+  - name: rundll32 and ProcDump at their ordinary work
+    expect: no_alert
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -4m, ReportId: 8105, DeviceId: a1b2c3d4e5, FileName: rundll32.exe, ProcessCommandLine: 'rundll32.exe shell32.dll,Control_RunDLL desk.cpl'}
+        - {Timestamp: -4m, ReportId: 8106, DeviceId: a1b2c3d4e5, FileName: procdump64.exe, ProcessVersionInfoOriginalFileName: procdump, ProcessCommandLine: 'procdump64.exe -ma w3wp.exe C:\dumps\w3wp.dmp'}
+        - {Timestamp: -4m, ReportId: 8107, DeviceId: a1b2c3d4e5, FileName: regsvr32.exe, ProcessCommandLine: 'regsvr32.exe /s comsvcs.dll'}

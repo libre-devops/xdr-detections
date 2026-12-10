@@ -1,0 +1,27 @@
+# S-1-5-18 is SYSTEM, which tscon asks for no password.
+cases:
+  - name: SYSTEM connects another user's session to its own
+    expect: alert
+    count: 2
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -4m, ReportId: 8501, DeviceId: a1b2c3d4e5, DeviceName: srv-jump-01, AccountName: system, AccountDomain: nt authority, AccountSid: S-1-5-18, FileName: tscon.exe, ProcessCommandLine: 'tscon 2 /dest:rdp-tcp#3', InitiatingProcessFileName: cmd.exe, InitiatingProcessCommandLine: 'cmd.exe /k tscon 2 /dest:rdp-tcp#3'}
+        - {Timestamp: -4m, ReportId: 8502, DeviceId: a1b2c3d4e5, DeviceName: srv-jump-01, AccountName: system, AccountDomain: nt authority, AccountSid: S-1-5-18, FileName: tscon.exe, ProcessCommandLine: 'tscon.exe 3', InitiatingProcessFileName: cmd.exe}
+  - name: An administrator connects a named session, with its password
+    expect: alert
+    count: 1
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -4m, ReportId: 8503, DeviceId: a1b2c3d4e5, DeviceName: srv-jump-01, AccountName: adm-ops, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-1105, FileName: tscon.exe, ProcessCommandLine: 'tscon 4 /DEST:RDP-Tcp#1 /password:*'}
+  - name: A robot's session sent to the console, by its user and by SYSTEM
+    expect: no_alert
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -4m, ReportId: 8504, DeviceId: a1b2c3d4e5, AccountName: svc-robot, AccountDomain: contoso, AccountSid: S-1-5-21-1-2-3-1190, FileName: tscon.exe, ProcessCommandLine: 'tscon.exe 2 /dest:console'}
+        - {Timestamp: -4m, ReportId: 8505, DeviceId: a1b2c3d4e5, AccountName: system, AccountSid: S-1-5-18, FileName: tscon.exe, ProcessCommandLine: 'tscon RDP-Tcp#5 /Dest:Console'}
+  - name: A user reconnects by ID, and a session is disconnected
+    expect: no_alert
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -4m, ReportId: 8506, DeviceId: a1b2c3d4e5, AccountName: adm-ops, AccountSid: S-1-5-21-1-2-3-1105, FileName: tscon.exe, ProcessCommandLine: 'tscon 2'}
+        - {Timestamp: -4m, ReportId: 8507, DeviceId: a1b2c3d4e5, AccountName: system, AccountSid: S-1-5-18, FileName: tsdiscon.exe, ProcessCommandLine: 'tsdiscon 2'}

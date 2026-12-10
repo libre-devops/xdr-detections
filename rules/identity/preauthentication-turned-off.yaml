@@ -1,0 +1,68 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+#
+# Kerberos preauthentication makes a client prove it knows an account's password before the
+# domain controller answers. With "Do not require Kerberos preauthentication" set on an account,
+# anyone on the network can ask for a reply encrypted with that account's password and guess at it
+# offline (AS-REP roasting). An attacker who can write to an account sets the flag, takes the
+# reply and may set it back, so the change itself is the alert, and it runs continuously. Defender
+# for Identity records the flag changing, in either direction; which way is in AdditionalFields,
+# whose field names Microsoft does not document, so the rule shows them and filters on none. The
+# Account columns are whoever made the change; the account changed is the target.
+display_name: An account's Kerberos preauthentication flag was changed
+description: >-
+  The flag that makes an account prove its password before Kerberos answers was changed: with it
+  off, anyone on the network can take the account's password away to guess at (AS-REP roasting).
+status: enabled
+frequency: PT0S
+query: |
+  IdentityDirectoryEvents
+  | where ActionType == "Kerberos preauthentication flag changed"
+  | extend Fields = parse_json(AdditionalFields)
+  | extend Actor = tostring(Fields["ACTOR.ACCOUNT"]), Details = tostring(AdditionalFields)
+  | extend Changed = iff(isnotempty(TargetAccountUpn), TargetAccountUpn,
+          iff(isnotempty(TargetAccountDisplayName), TargetAccountDisplayName, TargetDeviceName)),
+      ChangedBy = iff(isnotempty(Actor), Actor, AccountName)
+  | project Timestamp, ReportId, Changed, TargetAccountUpn, TargetDeviceName, ChangedBy,
+      AccountName, AccountDomain, AccountSid, AccountUpn, Details, DestinationDeviceName
+alert:
+  severity: high
+  recommended_actions: >-
+    Read the account's userAccountControl: if "Do not require Kerberos preauthentication" is set
+    and nothing old needs it, clear it. Either way, reset the account's password to a long random
+    one, since a reply to guess at may already have been taken, and find who made the change.
+  mitre:
+    - tactic: CredentialAccess
+      techniques:
+        - technique: T1558
+          sub_techniques: [T1558.004]
+    - tactic: Persistence
+      techniques: [T1098]
+  custom_details:
+    Changed: Changed
+    ChangedBy: ChangedBy
+    Details: Details
+    DomainController: DestinationDeviceName
+  entity_mappings:
+    accounts:
+      # The account changed, then whoever changed it.
+      - upn_column: TargetAccountUpn
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid
+        upn_column: AccountUpn
+    hosts:
+      - name_column: TargetDeviceName
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Identity"
+  false_positives:
+    - "An administrator clearing the flag on accounts found by an audit, which is the fix: the details say the flag went from set to cleared."
+    - "An account set up for an old application or appliance that cannot preauthenticate, with a change record."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-identitydirectoryevents-table
+    - https://attack.mitre.org/techniques/T1558/004/
+    - https://attack.mitre.org/techniques/T1098/

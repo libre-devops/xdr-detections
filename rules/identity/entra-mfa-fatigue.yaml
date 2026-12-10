@@ -1,0 +1,64 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+#
+# MFA fatigue: an attacker who has the password signs in again and again, and the user, sent a
+# prompt each time, at last approves one to make them stop. One or two challenges not passed is a
+# person without their phone; five in an hour and then one passed is the pattern. 50074 is the code
+# Microsoft documents for a challenge the user did not pass. 500121 is what Entra ID writes when a
+# prompt is denied or runs out, though Microsoft's list of error codes leaves it out. Five is a
+# starting point: move it with what the tenant shows.
+display_name: Many MFA challenges not passed, then one passed
+description: >-
+  An account did not pass five or more MFA challenges within an hour, and then passed one: someone
+  who has its password sending prompts until the user approved one (MFA fatigue).
+status: enabled
+frequency: PT1H
+query: |
+  let notPassed = EntraIdSignInEvents
+      | where ErrorCode in (50074, 500121) and isnotempty(AccountObjectId)
+      | project AccountObjectId, ChallengedAt = Timestamp;
+  EntraIdSignInEvents
+  | where ErrorCode == 0 and AuthenticationRequirement == "multiFactorAuthentication"
+      and isnotempty(AccountObjectId)
+  | join kind=inner notPassed on AccountObjectId
+  | where ChallengedAt < Timestamp and ChallengedAt > Timestamp - 1h
+  | summarize NotPassed = count(), FirstChallenge = min(ChallengedAt)
+      by Timestamp, ReportId, AccountUpn, AccountObjectId, IPAddress, Country, Application, LogonType
+  | where NotPassed >= 5
+  | summarize arg_min(Timestamp, *) by AccountObjectId
+  | project Timestamp, ReportId, AccountUpn, AccountObjectId, IPAddress, Country, Application,
+      LogonType, NotPassed, FirstChallenge
+alert:
+  severity: high
+  recommended_actions: >-
+    Ask the user, by phone, whether they approved a prompt they did not start. If they did, or
+    cannot say, revoke the account's sessions and reset its password: whoever sent the prompts
+    already has it. Then look at what the session that got in has done.
+  mitre:
+    - tactic: CredentialAccess
+      techniques: [T1621]
+  custom_details:
+    ChallengesNotPassed: NotPassed
+    FirstChallenge: FirstChallenge
+    Application: Application
+    Country: Country
+    LogonType: LogonType
+  entity_mappings:
+    accounts:
+      - upn_column: AccountUpn
+        aad_user_id_column: AccountObjectId
+    ips:
+      - address_column: IPAddress
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Entra ID P2"
+  false_positives:
+    - "A user with a new phone, or without signal, who fails several times and then succeeds: the failures and the success come from the same address and device."
+    - "The user's own device renewing a token while someone else sends prompts. The password is still known to someone else, so treat it the same."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-entraidsigninevents-table
+    - https://learn.microsoft.com/entra/identity-platform/reference-error-codes
+    - https://attack.mitre.org/techniques/T1621/

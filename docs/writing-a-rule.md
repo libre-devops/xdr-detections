@@ -114,7 +114,8 @@ Then the `metadata` block at the foot of the template, which Terraform keeps out
 - `licences`: the products whose data its tables come from, as Microsoft Learn names each table's
   source: `Microsoft Defender for Endpoint` for the `Device` tables, `Microsoft Defender for
   Identity` for the `Identity` ones, `Microsoft Defender for Office 365` for `Email` and
-  `UrlClickEvents`, `Microsoft Defender for Cloud Apps` for `CloudAppEvents`.
+  `UrlClickEvents`, `Microsoft Defender for Cloud Apps` for `CloudAppEvents`, `Microsoft Entra ID
+  P2` for the `EntraId` sign-in tables.
 - `false_positives`: the benign activity it can fire on, and how to tell it apart.
 - `references`: each table's page on Learn, each ATT&CK technique, and any write-up it follows.
 

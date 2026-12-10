@@ -1,0 +1,39 @@
+# The rule runs daily and reads 30 days: an address is new when the service principal first used
+# it within the last day.
+cases:
+  - name: A service principal that always signs in from one address signs in from another
+    expect: alert
+    count: 1
+    rows:
+      EntraIdSpnSignInEvents:
+        - {Timestamp: -20d, ReportId: s-1, ErrorCode: 0, IsManagedIdentity: false, ServicePrincipalName: payroll-sync, ServicePrincipalId: d1000000-0000-4000-8000-000000000001, ApplicationId: e1000000-0000-4000-8000-000000000001, IPAddress: 198.51.100.30, Country: GB, ResourceDisplayName: Microsoft Graph}
+        - {Timestamp: -2d, ReportId: s-2, ErrorCode: 0, IsManagedIdentity: false, ServicePrincipalName: payroll-sync, ServicePrincipalId: d1000000-0000-4000-8000-000000000001, ApplicationId: e1000000-0000-4000-8000-000000000001, IPAddress: 198.51.100.30, Country: GB, ResourceDisplayName: Microsoft Graph}
+        - {Timestamp: -3h, ReportId: s-3, ErrorCode: 0, IsManagedIdentity: false, ServicePrincipalName: payroll-sync, ServicePrincipalId: d1000000-0000-4000-8000-000000000001, ApplicationId: e1000000-0000-4000-8000-000000000001, IPAddress: 203.0.113.120, Country: NL, ResourceDisplayName: Microsoft Graph}
+        - {Timestamp: -2h, ReportId: s-4, ErrorCode: 0, IsManagedIdentity: false, ServicePrincipalName: payroll-sync, ServicePrincipalId: d1000000-0000-4000-8000-000000000001, ApplicationId: e1000000-0000-4000-8000-000000000001, IPAddress: 203.0.113.120, Country: NL, ResourceDisplayName: Microsoft Graph}
+  - name: A service principal created this week
+    description: Every address is new to something new. A week of history comes first.
+    expect: no_alert
+    rows:
+      EntraIdSpnSignInEvents:
+        - {Timestamp: -3d, ReportId: n-1, ErrorCode: 0, IsManagedIdentity: false, ServicePrincipalName: new-app, ServicePrincipalId: d1000000-0000-4000-8000-000000000002, ApplicationId: e1000000-0000-4000-8000-000000000002, IPAddress: 198.51.100.31, Country: GB}
+        - {Timestamp: -3h, ReportId: n-2, ErrorCode: 0, IsManagedIdentity: false, ServicePrincipalName: new-app, ServicePrincipalId: d1000000-0000-4000-8000-000000000002, ApplicationId: e1000000-0000-4000-8000-000000000002, IPAddress: 198.51.100.32, Country: GB}
+  - name: A pipeline that signs in from a different address every run
+    description: Six addresses in the 30 days. One more says nothing.
+    expect: no_alert
+    rows:
+      EntraIdSpnSignInEvents:
+        - {Timestamp: -20d, ReportId: p-1, ErrorCode: 0, IsManagedIdentity: false, ServicePrincipalName: deploy-pipeline, ServicePrincipalId: d1000000-0000-4000-8000-000000000003, ApplicationId: e1000000-0000-4000-8000-000000000003, IPAddress: 192.0.2.101, Country: US}
+        - {Timestamp: -16d, ReportId: p-2, ErrorCode: 0, IsManagedIdentity: false, ServicePrincipalName: deploy-pipeline, ServicePrincipalId: d1000000-0000-4000-8000-000000000003, ApplicationId: e1000000-0000-4000-8000-000000000003, IPAddress: 192.0.2.102, Country: US}
+        - {Timestamp: -12d, ReportId: p-3, ErrorCode: 0, IsManagedIdentity: false, ServicePrincipalName: deploy-pipeline, ServicePrincipalId: d1000000-0000-4000-8000-000000000003, ApplicationId: e1000000-0000-4000-8000-000000000003, IPAddress: 192.0.2.103, Country: US}
+        - {Timestamp: -8d, ReportId: p-4, ErrorCode: 0, IsManagedIdentity: false, ServicePrincipalName: deploy-pipeline, ServicePrincipalId: d1000000-0000-4000-8000-000000000003, ApplicationId: e1000000-0000-4000-8000-000000000003, IPAddress: 192.0.2.104, Country: US}
+        - {Timestamp: -4d, ReportId: p-5, ErrorCode: 0, IsManagedIdentity: false, ServicePrincipalName: deploy-pipeline, ServicePrincipalId: d1000000-0000-4000-8000-000000000003, ApplicationId: e1000000-0000-4000-8000-000000000003, IPAddress: 192.0.2.105, Country: US}
+        - {Timestamp: -3h, ReportId: p-6, ErrorCode: 0, IsManagedIdentity: false, ServicePrincipalName: deploy-pipeline, ServicePrincipalId: d1000000-0000-4000-8000-000000000003, ApplicationId: e1000000-0000-4000-8000-000000000003, IPAddress: 192.0.2.106, Country: US}
+  - name: A managed identity from a new address, and a new address that is refused
+    description: A managed identity's address is Azure's to choose, and a failure is the other rule's.
+    expect: no_alert
+    rows:
+      EntraIdSpnSignInEvents:
+        - {Timestamp: -20d, ReportId: m-1, ErrorCode: 0, IsManagedIdentity: true, ServicePrincipalName: vm-backup, ServicePrincipalId: d1000000-0000-4000-8000-000000000004, ApplicationId: e1000000-0000-4000-8000-000000000004, IPAddress: 192.0.2.150, Country: GB}
+        - {Timestamp: -3h, ReportId: m-2, ErrorCode: 0, IsManagedIdentity: true, ServicePrincipalName: vm-backup, ServicePrincipalId: d1000000-0000-4000-8000-000000000004, ApplicationId: e1000000-0000-4000-8000-000000000004, IPAddress: 192.0.2.151, Country: GB}
+        - {Timestamp: -20d, ReportId: m-3, ErrorCode: 0, IsManagedIdentity: false, ServicePrincipalName: payroll-sync, ServicePrincipalId: d1000000-0000-4000-8000-000000000001, ApplicationId: e1000000-0000-4000-8000-000000000001, IPAddress: 198.51.100.30, Country: GB}
+        - {Timestamp: -3h, ReportId: m-4, ErrorCode: 7000215, IsManagedIdentity: false, ServicePrincipalName: payroll-sync, ServicePrincipalId: d1000000-0000-4000-8000-000000000001, ApplicationId: e1000000-0000-4000-8000-000000000001, IPAddress: 203.0.113.120, Country: NL}

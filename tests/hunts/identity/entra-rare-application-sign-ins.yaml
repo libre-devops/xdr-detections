@@ -1,0 +1,27 @@
+# 1b730954-1685-4b74-9bfd-dac224a7b894 is the Azure Active Directory PowerShell client.
+cases:
+  - name: One account signs in to a client nobody else uses, beside an application everyone uses
+    expect: rows
+    count: 1
+    columns: [Application, ApplicationId, Accounts, SignIns, Who, Addresses, FirstSeen, LastSeen]
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -2d, ErrorCode: 0, AccountUpn: user09@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000009, Country: NL, IPAddress: 203.0.113.150, Application: Azure Active Directory PowerShell, ApplicationId: 1b730954-1685-4b74-9bfd-dac224a7b894}
+        - {Timestamp: -1d, ErrorCode: 0, AccountUpn: user09@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000009, Country: NL, IPAddress: 203.0.113.150, Application: Azure Active Directory PowerShell, ApplicationId: 1b730954-1685-4b74-9bfd-dac224a7b894}
+        - {Timestamp: -2d, ErrorCode: 0, AccountUpn: user01@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, Country: GB, IPAddress: 198.51.100.7, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+        - {Timestamp: -3d, ErrorCode: 0, AccountUpn: user02@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000002, Country: GB, IPAddress: 198.51.100.7, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+        - {Timestamp: -4d, ErrorCode: 0, AccountUpn: user03@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000003, Country: GB, IPAddress: 198.51.100.7, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+        - {Timestamp: -5d, ErrorCode: 0, AccountUpn: user04@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000004, Country: GB, IPAddress: 198.51.100.7, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+  - name: An application four accounts sign in to
+    expect: no_rows
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -2d, ErrorCode: 0, AccountUpn: user01@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, Country: GB, IPAddress: 198.51.100.7, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+        - {Timestamp: -3d, ErrorCode: 0, AccountUpn: user02@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000002, Country: GB, IPAddress: 198.51.100.7, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+        - {Timestamp: -4d, ErrorCode: 0, AccountUpn: user03@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000003, Country: GB, IPAddress: 198.51.100.7, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+        - {Timestamp: -5d, ErrorCode: 0, AccountUpn: user04@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000004, Country: GB, IPAddress: 198.51.100.7, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+  - name: A rare application nobody managed to sign in to
+    expect: no_rows
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -2d, ErrorCode: 50126, AccountUpn: user09@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000009, Country: NL, IPAddress: 203.0.113.150, Application: Azure Active Directory PowerShell, ApplicationId: 1b730954-1685-4b74-9bfd-dac224a7b894}

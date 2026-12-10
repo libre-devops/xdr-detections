@@ -19,7 +19,7 @@
     {
       "techniqueID": "T1003.001",
       "color": "#66bb6a",
-      "comment": "Rules: mimikatz-command-line. Hunts: lsass-opened-by-rare-process. Planned: lsass-dumped-with-comsvcs (slice 4).",
+      "comment": "Rules: lsass-dumped-with-comsvcs, mimikatz-command-line. Hunts: lsass-opened-by-rare-process.",
       "enabled": true
     },
     {
@@ -217,7 +217,7 @@
     {
       "techniqueID": "T1078.004",
       "color": "#66bb6a",
-      "comment": "Rules: admin-activity-from-anonymous-proxy. Hunts: two-countries-within-an-hour. Planned: entra-break-glass-sign-in (slice 2), entra-conditional-access-failures (slice 2), entra-first-sign-in-from-a-country (slice 2), entra-guest-signs-in-to-admin-portal (slice 2), entra-hacking-tool-user-agent (slice 2), entra-legacy-authentication-success (slice 2), entra-rare-application-sign-ins (slice 2), entra-risky-sign-in-succeeded (slice 2), entra-service-principal-new-address (slice 2), entra-sign-in-after-password-spray (slice 2), entra-unmanaged-device-to-azure-management (slice 2), inbox-rule-after-risky-sign-in (slice 7), one-account-mails-many-outsiders (slice 7), pim-activations-outside-working-hours (slice 8).",
+      "comment": "Rules: admin-activity-from-anonymous-proxy, entra-break-glass-sign-in, entra-guest-signs-in-to-admin-portal, entra-hacking-tool-user-agent, entra-legacy-authentication-success, entra-risky-sign-in-succeeded, entra-service-principal-new-address, entra-sign-in-after-password-spray, entra-unmanaged-device-to-azure-management. Hunts: entra-conditional-access-failures, entra-first-sign-in-from-a-country, entra-rare-application-sign-ins, two-countries-within-an-hour. Planned: inbox-rule-after-risky-sign-in (slice 7), one-account-mails-many-outsiders (slice 7), pim-activations-outside-working-hours (slice 8).",
       "enabled": true
     },
     {
@@ -240,8 +240,8 @@
     },
     {
       "techniqueID": "T1087.004",
-      "color": "#ffb74d",
-      "comment": "Planned: entra-hacking-tool-user-agent (slice 2).",
+      "color": "#66bb6a",
+      "comment": "Rules: entra-guest-signs-in-to-admin-portal, entra-hacking-tool-user-agent.",
       "enabled": true
     },
     {
@@ -259,7 +259,7 @@
     {
       "techniqueID": "T1098",
       "color": "#66bb6a",
-      "comment": "Rules: kerberos-delegation-changed. Planned: many-passwords-reset-by-one-administrator (slice 8), password-not-required-set (slice 3), sensitive-dacl-changed (slice 3), site-collection-administrator-added (slice 8).",
+      "comment": "Rules: kerberos-delegation-changed, password-not-required-set, preauthentication-turned-off. Planned: many-passwords-reset-by-one-administrator (slice 8), sensitive-dacl-changed (slice 3), site-collection-administrator-added (slice 8).",
       "enabled": true
     },
     {
@@ -306,8 +306,8 @@
     },
     {
       "techniqueID": "T1110",
-      "color": "#ffb74d",
-      "comment": "Planned: entra-service-principal-credential-failures (slice 2).",
+      "color": "#66bb6a",
+      "comment": "Rules: entra-service-principal-credential-failures. Hunts: entra-conditional-access-failures.",
       "enabled": true
     },
     {
@@ -319,7 +319,7 @@
     {
       "techniqueID": "T1110.003",
       "color": "#66bb6a",
-      "comment": "Rules: password-spray-from-one-address, sign-in-after-password-spray. Hunts: distributed-password-spray. Planned: entra-password-spray (slice 2), entra-sign-in-after-password-spray (slice 2).",
+      "comment": "Rules: entra-password-spray, entra-sign-in-after-password-spray, password-spray-from-one-address, sign-in-after-password-spray. Hunts: distributed-password-spray.",
       "enabled": true
     },
     {
@@ -469,7 +469,7 @@
     {
       "techniqueID": "T1528",
       "color": "#66bb6a",
-      "comment": "Rules: oauth-consent-to-risky-permissions. Hunts: rare-oauth-app-consents. Planned: entra-device-code-sign-in (slice 2), entra-rare-application-sign-ins (slice 2).",
+      "comment": "Rules: oauth-consent-to-risky-permissions. Hunts: entra-rare-application-sign-ins, rare-oauth-app-consents. Planned: entra-device-code-sign-in (slice 2).",
       "enabled": true
     },
     {
@@ -492,8 +492,8 @@
     },
     {
       "techniqueID": "T1539",
-      "color": "#64b5f6",
-      "comment": "Hunts: two-countries-within-an-hour. Planned: entra-session-token-from-two-places (slice 2).",
+      "color": "#66bb6a",
+      "comment": "Rules: entra-session-token-from-two-places. Hunts: two-countries-within-an-hour.",
       "enabled": true
     },
     {
@@ -528,14 +528,14 @@
     },
     {
       "techniqueID": "T1546.008",
-      "color": "#ffb74d",
-      "comment": "Planned: accessibility-program-replaced (slice 4).",
+      "color": "#66bb6a",
+      "comment": "Rules: accessibility-program-replaced.",
       "enabled": true
     },
     {
       "techniqueID": "T1546.012",
-      "color": "#ffb74d",
-      "comment": "Planned: image-file-execution-options-debugger (slice 4).",
+      "color": "#66bb6a",
+      "comment": "Rules: image-file-execution-options-debugger.",
       "enabled": true
     },
     {
@@ -570,8 +570,8 @@
     },
     {
       "techniqueID": "T1548.002",
-      "color": "#ffb74d",
-      "comment": "Planned: uac-bypass-through-registry (slice 4).",
+      "color": "#66bb6a",
+      "comment": "Rules: uac-bypass-through-registry.",
       "enabled": true
     },
     {
@@ -600,8 +600,8 @@
     },
     {
       "techniqueID": "T1550.004",
-      "color": "#ffb74d",
-      "comment": "Planned: entra-session-token-from-two-places (slice 2).",
+      "color": "#66bb6a",
+      "comment": "Rules: entra-session-token-from-two-places.",
       "enabled": true
     },
     {
@@ -673,7 +673,7 @@
     {
       "techniqueID": "T1558.004",
       "color": "#66bb6a",
-      "comment": "Rules: kerberos-ticket-tooling. Planned: ldap-query-for-accounts-without-preauthentication (slice 3), preauthentication-turned-off (slice 3).",
+      "comment": "Rules: kerberos-ticket-tooling, preauthentication-turned-off. Planned: ldap-query-for-accounts-without-preauthentication (slice 3).",
       "enabled": true
     },
     {
@@ -690,8 +690,8 @@
     },
     {
       "techniqueID": "T1563.002",
-      "color": "#ffb74d",
-      "comment": "Planned: rdp-session-hijacked (slice 4).",
+      "color": "#66bb6a",
+      "comment": "Rules: rdp-session-hijacked.",
       "enabled": true
     },
     {
@@ -780,8 +780,8 @@
     },
     {
       "techniqueID": "T1621",
-      "color": "#ffb74d",
-      "comment": "Planned: entra-mfa-fatigue (slice 2).",
+      "color": "#66bb6a",
+      "comment": "Rules: entra-mfa-fatigue.",
       "enabled": true
     },
     {
@@ -799,7 +799,7 @@
     {
       "techniqueID": "T1685",
       "color": "#66bb6a",
-      "comment": "Rules: amsi-bypass-attempt, defender-protection-turned-off. Planned: data-loss-prevention-policy-turned-off (slice 8), defender-settings-changed-in-the-registry (slice 4), linux-defender-turned-off (slice 5), vulnerable-driver-loaded (slice 4).",
+      "comment": "Rules: amsi-bypass-attempt, defender-protection-turned-off, defender-settings-changed-in-the-registry. Planned: data-loss-prevention-policy-turned-off (slice 8), linux-defender-turned-off (slice 5), vulnerable-driver-loaded (slice 4).",
       "enabled": true
     },
     {

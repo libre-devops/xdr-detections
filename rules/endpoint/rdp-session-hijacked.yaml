@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+#
+# tscon connects a session on a device to another session or to the console. Run as SYSTEM it asks
+# for no password, so an intruder with SYSTEM on a server takes over the disconnected session of
+# whoever was last there, a domain administrator's for choice, without knowing their password and
+# without a sign-in being recorded. Two things match: tscon naming a session to connect to
+# (/dest:rdp-tcp#3), and tscon run as SYSTEM at all. Sending a session to the console
+# (/dest:console) is left out: it is how robots and test machines keep a desktop alive after
+# their RDP window closes.
+display_name: RDP session taken over with tscon
+description: >-
+  tscon connected one session to another, or ran as SYSTEM: a way to take over a signed-in
+  user's remote desktop session with no password and no sign-in.
+status: enabled
+frequency: PT0S
+query: |
+  DeviceProcessEvents
+  | where FileName =~ "tscon.exe" and ProcessCommandLine !contains "/dest:console"
+  | where ProcessCommandLine contains "/dest:" or AccountSid == "S-1-5-18"
+  | project Timestamp, ReportId, DeviceId, DeviceName, AccountName, AccountDomain, AccountSid,
+      ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessCommandLine
+alert:
+  severity: high
+  recommended_actions: >-
+    Find whose session was connected to (the number in the command is its ID) and treat that
+    account as used by someone else from this moment. Whoever ran tscon as SYSTEM already holds
+    the device: isolate it, and find how they got SYSTEM (a service created just before is usual).
+  mitre:
+    - tactic: LateralMovement
+      techniques:
+        - technique: T1563
+          sub_techniques: [T1563.002]
+  custom_details:
+    CommandLine: ProcessCommandLine
+    Parent: InitiatingProcessFileName
+    ParentCommandLine: InitiatingProcessCommandLine
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Endpoint"
+  false_positives:
+    - "An administrator moving their own session between two connections on a server, which names their own session and runs as them."
+    - "A script that runs tscon as SYSTEM to hand a robot's session to something other than the console."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-deviceprocessevents-table
+    - https://learn.microsoft.com/windows-server/administration/windows-commands/tscon
+    - https://attack.mitre.org/techniques/T1563/002/

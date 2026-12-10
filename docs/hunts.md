@@ -1,6 +1,6 @@
 # The hunts
 
-Written by `just catalogue` from the hunts and their tests: do not edit it by hand. 12 hunts, tested by 60 cases. Run one in the tenant with `just hunt hunts/<category>/<name>.yaml`; [Hunting](hunting.md) says how to read its rows.
+Written by `just catalogue` from the hunts and their tests: do not edit it by hand. 15 hunts, tested by 72 cases. Run one in the tenant with `just hunt hunts/<category>/<name>.yaml`; [Hunting](hunting.md) says how to read its rows.
 
 ## cloud-apps
 
@@ -32,6 +32,9 @@ Written by `just catalogue` from the hunts and their tests: do not edit it by ha
 | ---- | ----------------------- | ----- | ------ | ----- |
 | [Accounts on many devices new to them](../hunts/identity/account-on-many-new-devices.yaml) | Which accounts signed in over the network or by remote desktop to five or more devices in the last day that they had not signed in to in the two weeks before? | DeviceLogonEvents | [T1021.001](https://attack.mitre.org/techniques/T1021/001/), [T1021.002](https://attack.mitre.org/techniques/T1021/002/) | [5](../tests/hunts/identity/account-on-many-new-devices.yaml) |
 | [Password spray spread over several addresses](../hunts/identity/distributed-password-spray.yaml) | In which hours did three or more addresses each fail to sign in to several accounts, a few times each, ten or more accounts in all? | IdentityLogonEvents | [T1110.003](https://attack.mitre.org/techniques/T1110/003/) | [4](../tests/hunts/identity/distributed-password-spray.yaml) |
+| [Accounts refused by Conditional Access from several places](../hunts/identity/entra-conditional-access-failures.yaml) | Which accounts did Conditional Access refuse in the last week from three or more addresses, or from two or more countries? | EntraIdSignInEvents | [T1078.004](https://attack.mitre.org/techniques/T1078/004/), [T1110](https://attack.mitre.org/techniques/T1110/) | [5](../tests/hunts/identity/entra-conditional-access-failures.yaml) |
+| [Accounts signing in from a country new to them](../hunts/identity/entra-first-sign-in-from-a-country.yaml) | Which accounts signed in successfully in the last day from a country they had not signed in from in the 29 days before? | EntraIdSignInEvents | [T1078.004](https://attack.mitre.org/techniques/T1078/004/) | [4](../tests/hunts/identity/entra-first-sign-in-from-a-country.yaml) |
+| [Applications that few accounts sign in to](../hunts/identity/entra-rare-application-sign-ins.yaml) | Which applications did three or fewer accounts sign in to in the last 30 days, and who were they? | EntraIdSignInEvents | [T1078.004](https://attack.mitre.org/techniques/T1078/004/), [T1528](https://attack.mitre.org/techniques/T1528/) | [3](../tests/hunts/identity/entra-rare-application-sign-ins.yaml) |
 | [Privileged group membership held briefly](../hunts/identity/privileged-group-held-briefly.yaml) | Which accounts were added to a privileged Active Directory group and removed from it again within a day? | IdentityDirectoryEvents | [T1098.007](https://attack.mitre.org/techniques/T1098/007/) | [10](../tests/hunts/identity/privileged-group-held-briefly.yaml) |
 
 ## ATT&CK coverage
@@ -40,12 +43,12 @@ Written by `just catalogue` from the hunts and their tests: do not edit it by ha
 | ------ | ----- |
 | Reconnaissance | 0: none yet |
 | Resource Development | 0: none yet |
-| Initial Access | 4: new-sender-domain-link-clicked, rare-attachment-types, rare-oauth-app-consents, two-countries-within-an-hour |
+| Initial Access | 7: entra-conditional-access-failures, entra-first-sign-in-from-a-country, entra-rare-application-sign-ins, new-sender-domain-link-clicked, rare-attachment-types, rare-oauth-app-consents, two-countries-within-an-hour |
 | Execution | 2: first-seen-untrusted-binary, rare-parent-of-shell |
 | Persistence | 1: privileged-group-held-briefly |
 | Privilege Escalation | 1: privileged-group-held-briefly |
 | Defense Evasion | 1: first-seen-untrusted-binary |
-| Credential Access | 4: distributed-password-spray, lsass-opened-by-rare-process, rare-oauth-app-consents, two-countries-within-an-hour |
+| Credential Access | 6: distributed-password-spray, entra-conditional-access-failures, entra-rare-application-sign-ins, lsass-opened-by-rare-process, rare-oauth-app-consents, two-countries-within-an-hour |
 | Discovery | 0: none yet |
 | Lateral Movement | 1: account-on-many-new-devices |
 | Collection | 1: downloads-above-own-baseline |

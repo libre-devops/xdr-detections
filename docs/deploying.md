@@ -50,6 +50,20 @@ In the repository's settings, create the environment `production` with:
 
 Protect `main` so that a pull request needs the CI checks and a code owner's review to merge.
 
+## Rules to set for your tenant
+
+Most rules run as they are. These hold something only you know, and say so in their opening
+comment. Set each before `DEPLOY_ENABLED` is `true`:
+
+| Rule | What to set |
+| ---- | ----------- |
+| [entra-break-glass-sign-in](../rules/identity/entra-break-glass-sign-in.yaml) | The `emergency` list in its query: your emergency access accounts, in lower case. It holds two placeholders, so the rule alerts on nothing until you change them |
+| [entra-hacking-tool-user-agent](../rules/identity/entra-hacking-tool-user-agent.yaml) | The `expected` list in its query: the IDs of the applications whose scripted sign-ins you accept. It holds the Azure CLI's |
+| [entra-unmanaged-device-to-azure-management](../rules/identity/entra-unmanaged-device-to-azure-management.yaml) | Its `status`: `disabled` until Azure administration requires a managed device, since before then it alerts for every administrator |
+
+`just measure` counts what each rule would have raised in your tenant over the last 30 days: run
+it before the first apply, and tune or disable what is loud.
+
 ## Planning from your own machine
 
 To try the rules in a test tenant without the shared state:

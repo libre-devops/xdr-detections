@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=../../schema/hunt.schema.json
+#
+# Most people sign in to the same few applications. One that only one, two or three accounts
+# signed in to in a month is a tool someone brought with them: an administrator's utility, a
+# developer's test application, or an application an attacker consented to or is using with a
+# stolen token (a Microsoft first party client that nobody else uses is a favourite, since it
+# needs no consent). The list is short enough to read, and only a baseline of the whole tenant
+# can say what is rare, so it is a hunt.
+title: Applications that few accounts sign in to
+question: >-
+  Which applications did three or fewer accounts sign in to in the last 30 days, and who were they?
+mitre:
+  - tactic: InitialAccess
+    techniques: [T1078.004]
+  - tactic: CredentialAccess
+    techniques: [T1528]
+tables: [EntraIdSignInEvents]
+query: |
+  EntraIdSignInEvents
+  | where Timestamp > ago(30d)
+  | where ErrorCode == 0 and isnotempty(ApplicationId) and isnotempty(AccountObjectId)
+  | summarize Accounts = dcount(AccountObjectId), SignIns = count(), Who = make_set(AccountUpn, 5),
+      Addresses = make_set(IPAddress, 5), FirstSeen = min(Timestamp), LastSeen = max(Timestamp)
+      by Application, ApplicationId
+  | where Accounts <= 3
+  | order by FirstSeen desc
+triage: >-
+  Look each application up by its ID. An administrator's tool used by administrators, from
+  their usual addresses, is expected. Look harder at one first seen in the last few days, one
+  used by an account that has no reason to (finance signing in to a PowerShell client), and any
+  whose addresses are not yours: read what the application was granted, and what the account did
+  through it.
+promote: >-
+  Not as it is: rare is a judgement about the whole tenant. A rule for one application you never
+  expect (the Azure AD PowerShell client, say) is one line, once this has shown it is quiet.

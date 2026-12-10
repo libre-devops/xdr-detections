@@ -1,0 +1,64 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+#
+# Some Windows programs run elevated without asking (fodhelper, computerdefaults, eventvwr) and
+# then open a file type by looking its handler up in the current user's own registry first. A user
+# who writes that handler, ms-settings or mscfile under their Classes key, has whatever they put
+# there run elevated, with no prompt: a UAC bypass. Nothing legitimate registers these two per
+# user, so the write is the attack, a moment before the elevated program is started. The machine's
+# own key under HKEY_LOCAL_MACHINE is where the real handlers live, and is left alone.
+display_name: UAC bypass handler written to a user's registry
+description: >-
+  A command was registered as the handler for ms-settings or mscfile in a user's own registry
+  hive: the next auto-elevating program that looks it up will run it elevated, with no UAC prompt.
+status: enabled
+frequency: PT0S
+query: |
+  DeviceRegistryEvents
+  | where ActionType == "RegistryValueSet" and isnotempty(RegistryValueData)
+  | where RegistryKey !startswith "HKEY_LOCAL_MACHINE"
+  | where RegistryKey matches regex "(?i)\\\\(ms-settings|mscfile)\\\\shell\\\\open\\\\command$"
+  | project Timestamp, ReportId, DeviceId, DeviceName, RegistryKey, RegistryValueName,
+      RegistryValueData, InitiatingProcessAccountName, InitiatingProcessAccountDomain,
+      InitiatingProcessAccountSid, InitiatingProcessFileName, InitiatingProcessCommandLine
+alert:
+  severity: high
+  recommended_actions: >-
+    Read what the value runs and find the process that wrote it. Whatever ran elevated afterwards
+    (look for fodhelper, computerdefaults or eventvwr starting within the minute) is the intruder
+    with administrator rights: isolate the device and work forward from there.
+  mitre:
+    - tactic: PrivilegeEscalation
+      techniques:
+        - technique: T1548
+          sub_techniques: [T1548.002]
+    - tactic: DefenseEvasion
+      techniques:
+        - technique: T1548
+          sub_techniques: [T1548.002]
+  custom_details:
+    Runs: RegistryValueData
+    WrittenBy: InitiatingProcessFileName
+    WriterCommandLine: InitiatingProcessCommandLine
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: InitiatingProcessAccountName
+        nt_domain_column: InitiatingProcessAccountDomain
+        sid_column: InitiatingProcessAccountSid
+    registry_values:
+      - key_column: RegistryKey
+        value_name_column: RegistryValueName
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Endpoint"
+  false_positives:
+    - "A penetration test or an attack simulation, which whoever commissioned it can confirm."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-deviceregistryevents-table
+    - https://attack.mitre.org/techniques/T1548/002/

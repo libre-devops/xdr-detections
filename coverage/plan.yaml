@@ -17,38 +17,6 @@ slices:
 
 planned:
   # Slice 2: Entra ID sign-ins -------------------------------------------------------------------
-  - name: entra-mfa-fatigue
-    kind: rule
-    category: identity
-    title: Many MFA prompts denied, then one approved
-    tables: [EntraIdSignInEvents]
-    techniques: [T1621]
-    priority: high
-    slice: 2
-  - name: entra-password-spray
-    kind: rule
-    category: identity
-    title: Password spray against Entra ID from one address
-    tables: [EntraIdSignInEvents]
-    techniques: [T1110.003]
-    priority: high
-    slice: 2
-  - name: entra-sign-in-after-password-spray
-    kind: rule
-    category: identity
-    title: Successful Entra ID sign-in from an address that sprayed passwords
-    tables: [EntraIdSignInEvents]
-    techniques: [T1110.003, T1078.004]
-    priority: high
-    slice: 2
-  - name: entra-legacy-authentication-success
-    kind: rule
-    category: identity
-    title: Successful sign-in over legacy authentication, which skips MFA
-    tables: [EntraIdSignInEvents]
-    techniques: [T1078.004]
-    priority: medium
-    slice: 2
   - name: entra-device-code-sign-in
     kind: rule
     category: identity
@@ -56,94 +24,6 @@ planned:
     tables: [EntraIdSignInEvents]
     techniques: [T1528, T1566.002]
     priority: high
-    slice: 2
-  - name: entra-session-token-from-two-places
-    kind: rule
-    category: identity
-    title: One session's token used from two addresses (token replay)
-    tables: [EntraIdSignInEvents]
-    techniques: [T1550.004, T1539]
-    priority: high
-    slice: 2
-  - name: entra-break-glass-sign-in
-    kind: rule
-    category: identity
-    title: Emergency access account signed in
-    tables: [EntraIdSignInEvents]
-    techniques: [T1078.004]
-    priority: high
-    slice: 2
-  - name: entra-risky-sign-in-succeeded
-    kind: rule
-    category: identity
-    title: High risk sign-in that succeeded
-    tables: [EntraIdSignInEvents]
-    techniques: [T1078.004]
-    priority: medium
-    slice: 2
-  - name: entra-hacking-tool-user-agent
-    kind: rule
-    category: identity
-    title: Sign-in by a hacking tool's user agent (ROADtools, AADInternals, TokenTactics)
-    tables: [EntraIdSignInEvents]
-    techniques: [T1078.004, T1087.004]
-    priority: medium
-    slice: 2
-  - name: entra-guest-signs-in-to-admin-portal
-    kind: rule
-    category: identity
-    title: Guest account signed in to an administration portal
-    tables: [EntraIdSignInEvents]
-    techniques: [T1078.004]
-    priority: medium
-    slice: 2
-  - name: entra-unmanaged-device-to-azure-management
-    kind: rule
-    category: identity
-    title: Unmanaged device signed in to Azure management
-    tables: [EntraIdSignInEvents]
-    techniques: [T1078.004]
-    priority: low
-    slice: 2
-  - name: entra-service-principal-new-address
-    kind: rule
-    category: identity
-    title: Service principal signed in from an address it has not used
-    tables: [EntraIdSpnSignInEvents]
-    techniques: [T1078.004]
-    priority: medium
-    slice: 2
-  - name: entra-service-principal-credential-failures
-    kind: rule
-    category: identity
-    title: Burst of failed sign-ins by one service principal
-    tables: [EntraIdSpnSignInEvents]
-    techniques: [T1110]
-    priority: low
-    slice: 2
-  - name: entra-first-sign-in-from-a-country
-    kind: hunt
-    category: identity
-    title: Accounts signing in from a country they have never signed in from
-    tables: [EntraIdSignInEvents]
-    techniques: [T1078.004]
-    priority: medium
-    slice: 2
-  - name: entra-conditional-access-failures
-    kind: hunt
-    category: identity
-    title: Accounts failing Conditional Access from many places
-    tables: [EntraIdSignInEvents]
-    techniques: [T1078.004]
-    priority: low
-    slice: 2
-  - name: entra-rare-application-sign-ins
-    kind: hunt
-    category: identity
-    title: Applications few accounts sign in to, and who does
-    tables: [EntraIdSignInEvents]
-    techniques: [T1078.004, T1528]
-    priority: low
     slice: 2
 
   # Slice 3: Active Directory queries and Kerberos ------------------------------------------------
@@ -194,22 +74,6 @@ planned:
     tables: [IdentityDirectoryEvents]
     techniques: [T1003.006]
     priority: high
-    slice: 3
-  - name: preauthentication-turned-off
-    kind: rule
-    category: identity
-    title: Kerberos pre-authentication turned off for an account
-    tables: [IdentityDirectoryEvents]
-    techniques: [T1558.004]
-    priority: high
-    slice: 3
-  - name: password-not-required-set
-    kind: rule
-    category: identity
-    title: An account allowed to have no password
-    tables: [IdentityDirectoryEvents]
-    techniques: [T1098]
-    priority: medium
     slice: 3
   - name: sensitive-dacl-changed
     kind: rule
@@ -285,15 +149,6 @@ planned:
     slice: 3
 
   # Slice 4: Windows endpoint, deepened -----------------------------------------------------------
-  - name: lsass-dumped-with-comsvcs
-    kind: rule
-    category: endpoint
-    platform: windows
-    title: LSASS memory dumped with comsvcs.dll or ProcDump
-    tables: [DeviceProcessEvents]
-    techniques: [T1003.001]
-    priority: high
-    slice: 4
   - name: dpapi-master-keys-accessed
     kind: rule
     category: endpoint
@@ -302,33 +157,6 @@ planned:
     tables: [DeviceEvents]
     techniques: [T1555.003, T1555.004]
     priority: medium
-    slice: 4
-  - name: uac-bypass-through-registry
-    kind: rule
-    category: endpoint
-    platform: windows
-    title: Registry change used to bypass UAC (fodhelper, computerdefaults)
-    tables: [DeviceRegistryEvents]
-    techniques: [T1548.002]
-    priority: high
-    slice: 4
-  - name: image-file-execution-options-debugger
-    kind: rule
-    category: endpoint
-    platform: windows
-    title: A debugger set for a program in Image File Execution Options
-    tables: [DeviceRegistryEvents]
-    techniques: [T1546.012]
-    priority: high
-    slice: 4
-  - name: accessibility-program-replaced
-    kind: rule
-    category: endpoint
-    platform: windows
-    title: Accessibility program replaced (sethc, utilman), a backdoor at the sign-in screen
-    tables: [DeviceFileEvents]
-    techniques: [T1546.008]
-    priority: high
     slice: 4
   - name: startup-folder-script-written
     kind: rule
@@ -393,15 +221,6 @@ planned:
     techniques: [T1021.006]
     priority: medium
     slice: 4
-  - name: rdp-session-hijacked
-    kind: rule
-    category: endpoint
-    platform: windows
-    title: tscon used to take over another user's session
-    tables: [DeviceProcessEvents]
-    techniques: [T1563.002]
-    priority: high
-    slice: 4
   - name: local-account-created
     kind: rule
     category: endpoint
@@ -419,15 +238,6 @@ planned:
     tables: [DeviceProcessEvents]
     techniques: [T1686.003]
     priority: medium
-    slice: 4
-  - name: defender-settings-changed-in-the-registry
-    kind: rule
-    category: endpoint
-    platform: windows
-    title: Microsoft Defender Antivirus settings changed in the registry
-    tables: [DeviceRegistryEvents]
-    techniques: [T1685]
-    priority: high
     slice: 4
   - name: ransom-note-written-to-many-folders
     kind: rule

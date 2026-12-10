@@ -55,7 +55,7 @@ Describe 'Measure-DetectionRule' {
 
     It 'reports a query that fails, and still counts the others' {
         Mock Invoke-LdoDefenderHuntingQuery { throw 'Query exceeded the allowed resources' } -ParameterFilter {
-            $Query.StartsWith('let sprayers')
+            $Query.StartsWith('let sprayers = IdentityLogonEvents')
         }
 
         $counted = & $script (Join-Path $rules 'identity') -WarningVariable warned -WarningAction SilentlyContinue

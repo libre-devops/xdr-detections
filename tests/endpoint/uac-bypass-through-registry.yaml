@@ -1,0 +1,23 @@
+# A user's Classes key is shown under HKEY_CURRENT_USER or HKEY_USERS, with the user's SID.
+cases:
+  - name: A command registered for ms-settings, the fodhelper bypass
+    description: The bypass also sets an empty DelegateExecute value, which is not a second alert.
+    expect: alert
+    count: 1
+    rows:
+      DeviceRegistryEvents:
+        - {Timestamp: -4m, ReportId: 8201, DeviceId: a1b2c3d4e5, DeviceName: ws-17, ActionType: RegistryValueSet, RegistryKey: 'HKEY_CURRENT_USER\S-1-5-21-1-2-3-1107\Software\Classes\ms-settings\shell\open\command', RegistryValueName: (default), RegistryValueData: 'C:\Users\jdoe\AppData\Local\Temp\u.exe', InitiatingProcessAccountName: jdoe, InitiatingProcessAccountDomain: contoso, InitiatingProcessAccountSid: S-1-5-21-1-2-3-1107, InitiatingProcessFileName: powershell.exe}
+        - {Timestamp: -4m, ReportId: 8202, DeviceId: a1b2c3d4e5, DeviceName: ws-17, ActionType: RegistryValueSet, RegistryKey: 'HKEY_CURRENT_USER\S-1-5-21-1-2-3-1107\Software\Classes\ms-settings\shell\open\command', RegistryValueName: DelegateExecute, InitiatingProcessFileName: powershell.exe}
+  - name: A command registered for mscfile, the eventvwr bypass
+    expect: alert
+    count: 1
+    rows:
+      DeviceRegistryEvents:
+        - {Timestamp: -4m, ReportId: 8203, DeviceId: a1b2c3d4e5, DeviceName: ws-17, ActionType: RegistryValueSet, RegistryKey: 'HKEY_USERS\S-1-5-21-1-2-3-1107_Classes\mscfile\Shell\Open\command', RegistryValueName: (default), RegistryValueData: 'cmd.exe /c C:\Users\Public\a.bat', InitiatingProcessFileName: reg.exe}
+  - name: The machine's own handler, another file type for the user, and the key being made
+    expect: no_alert
+    rows:
+      DeviceRegistryEvents:
+        - {Timestamp: -4m, ReportId: 8204, DeviceId: a1b2c3d4e5, ActionType: RegistryValueSet, RegistryKey: 'HKEY_LOCAL_MACHINE\SOFTWARE\Classes\mscfile\shell\open\command', RegistryValueName: (default), RegistryValueData: '%SystemRoot%\system32\mmc.exe "%1" %*', InitiatingProcessFileName: TiWorker.exe}
+        - {Timestamp: -4m, ReportId: 8205, DeviceId: a1b2c3d4e5, ActionType: RegistryValueSet, RegistryKey: 'HKEY_USERS\S-1-5-21-1-2-3-1107_Classes\zoommtg\shell\open\command', RegistryValueName: (default), RegistryValueData: '"C:\Users\jdoe\AppData\Roaming\Zoom\bin\Zoom.exe" "--url=%1"', InitiatingProcessFileName: Zoom.exe}
+        - {Timestamp: -4m, ReportId: 8206, DeviceId: a1b2c3d4e5, ActionType: RegistryKeyCreated, RegistryKey: 'HKEY_USERS\S-1-5-21-1-2-3-1107_Classes\ms-settings\shell\open\command', InitiatingProcessFileName: powershell.exe}

@@ -1,0 +1,63 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+#
+# A service principal signs in with a secret or a certificate, with no MFA and nobody to notice,
+# so a stolen credential works from anywhere. Most run in one place and sign in from the same few
+# addresses for years. This runs daily, reads its 30 days, and alerts when a service principal
+# that has signed in for a week or more, and from five addresses or fewer in all, signs in from an
+# address it had not used before the last day. Managed identities are left out, and so is any
+# service principal with more than five addresses: both move around Azure's own addresses all day.
+display_name: Service principal signed in from an address new to it
+description: >-
+  A service principal that signs in from a handful of addresses signed in from one it had not used
+  in the last 30 days: its secret or certificate may be in use somewhere else.
+status: enabled
+frequency: PT24H
+query: |
+  let signIns = EntraIdSpnSignInEvents
+      | where ErrorCode == 0 and IsManagedIdentity != true and isnotempty(IPAddress)
+          and isnotempty(ServicePrincipalId);
+  signIns
+  | summarize arg_min(Timestamp, ReportId, Country, ResourceDisplayName)
+      by ServicePrincipalId, ServicePrincipalName, ApplicationId, IPAddress
+  | join kind=inner (
+      signIns
+      | summarize FirstSeen = min(Timestamp), Addresses = dcount(IPAddress) by ServicePrincipalId
+    ) on ServicePrincipalId
+  | where Timestamp > ago(1d) and FirstSeen < ago(7d) and Addresses <= 5
+  | project Timestamp, ReportId, ServicePrincipalName, ServicePrincipalId, ApplicationId,
+      IPAddress, Country, ResourceDisplayName, Addresses, FirstSeen
+alert:
+  severity: medium
+  recommended_actions: >-
+    Ask the application's owner whether it moved or gained a new site. If not, its credential is
+    in someone else's hands: add a new one, remove the old, and read what the service principal
+    did from the new address in the audit and activity logs.
+  mitre:
+    - tactic: InitialAccess
+      techniques:
+        - technique: T1078
+          sub_techniques: [T1078.004]
+  custom_details:
+    ServicePrincipal: ServicePrincipalName
+    ServicePrincipalId: ServicePrincipalId
+    Resource: ResourceDisplayName
+    Country: Country
+    AddressesUsed: Addresses
+  entity_mappings:
+    ips:
+      - address_column: IPAddress
+    oauth_applications:
+      - oauth_app_id_column: ApplicationId
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Entra ID P2"
+  false_positives:
+    - "An application moved to new hosting, a new office or a new outbound address, or a developer running it from their own machine for the first time: its owner knows."
+    - "A pipeline on hosted build agents that ran for the first time in weeks: its earlier addresses have aged out of the 30 days."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-entraidspnsigninevents-table
+    - https://attack.mitre.org/techniques/T1078/004/

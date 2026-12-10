@@ -197,19 +197,27 @@ flowchart TB
 A rule whose `frequency` is `PT0S` runs continuously: Defender checks each event as it arrives, in
 near real time, rather than querying on a schedule. Use it where an alert is worth minutes, not
 hours: something an attacker does just before the damage, or credentials being stolen as it
-happens. This repository has ten:
+happens. This repository has eighteen:
 
 | Category | Rule | Why it cannot wait |
 | -------- | ---- | ------------------ |
 | cloud-apps | [audit-logging-turned-off](../rules/cloud-apps/audit-logging-turned-off.yaml) | What is done next may leave no record |
 | email | [phishing-link-clicked-through](../rules/email/phishing-link-clicked-through.yaml) | The password may be typed into the page within minutes |
+| endpoint | [accessibility-program-replaced](../rules/endpoint/accessibility-program-replaced.yaml) | A SYSTEM shell is a key press away at the sign-in screen |
 | endpoint | [amsi-bypass-attempt](../rules/endpoint/amsi-bypass-attempt.yaml) | Malicious script runs unscanned straight after |
+| endpoint | [defender-settings-changed-in-the-registry](../rules/endpoint/defender-settings-changed-in-the-registry.yaml) | What Defender would have caught runs next |
 | endpoint | [event-log-cleared](../rules/endpoint/event-log-cleared.yaml) | The evidence is being destroyed |
+| endpoint | [image-file-execution-options-debugger](../rules/endpoint/image-file-execution-options-debugger.yaml) | The command runs the next time the program starts |
+| endpoint | [lsass-dumped-with-comsvcs](../rules/endpoint/lsass-dumped-with-comsvcs.yaml) | Credentials are being taken |
 | endpoint | [mimikatz-command-line](../rules/endpoint/mimikatz-command-line.yaml) | Credentials are being taken |
 | endpoint | [ntds-database-copied](../rules/endpoint/ntds-database-copied.yaml) | Every domain password hash is being taken |
+| endpoint | [rdp-session-hijacked](../rules/endpoint/rdp-session-hijacked.yaml) | Someone is inside another user's session now |
 | endpoint | [registry-hives-saved](../rules/endpoint/registry-hives-saved.yaml) | Local password hashes are being taken |
 | endpoint | [remote-command-output-to-admin-share](../rules/endpoint/remote-command-output-to-admin-share.yaml) | An attacker is running commands remotely |
 | endpoint | [shadow-copies-deleted](../rules/endpoint/shadow-copies-deleted.yaml) | Ransomware deletes the backups just before it encrypts |
+| endpoint | [uac-bypass-through-registry](../rules/endpoint/uac-bypass-through-registry.yaml) | The elevated program is started seconds later |
+| identity | [password-not-required-set](../rules/identity/password-not-required-set.yaml) | The account can be given an empty password |
+| identity | [preauthentication-turned-off](../rules/identity/preauthentication-turned-off.yaml) | The account's password can be taken away to guess at, and the flag set back |
 | identity | [sid-history-changed](../rules/identity/sid-history-changed.yaml) | An account has quietly gained another's rights |
 
 Defender runs a query continuously only within the limits Microsoft documents in
@@ -320,7 +328,7 @@ team will ask after:
 | **Destructive automation gated** | The module refuses automated response actions unless they are explicitly allowed |
 | **Alert volume known before deployment** | `just measure` counts the alerts a rule would have raised over 30 days; Defender raises at most 150 alerts a run for a rule, so a noisy rule also hides alerts |
 | **Validated against the real schema** | The module runs each new or changed query in the tenant before it creates or changes the rule |
-| **Fast where it matters** | Ten continuous rules, kept within Defender's limits by `just lint` and `just gate` |
+| **Fast where it matters** | Eighteen continuous rules, kept within Defender's limits by `just lint` and `just gate` |
 
 What an organisation adds, which this repository leaves to you:
 

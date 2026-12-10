@@ -1,0 +1,23 @@
+# The rule's list holds breakglass1@contoso.com and breakglass2@contoso.com, as placeholders.
+cases:
+  - name: An emergency account signs in
+    expect: alert
+    count: 1
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -30m, ReportId: g-1, ErrorCode: 0, AccountUpn: breakglass1@contoso.com, AccountObjectId: b1000000-0000-4000-8000-000000000001, IPAddress: 203.0.113.90, Country: NL, Application: Azure Portal}
+        - {Timestamp: -29m, ReportId: g-2, ErrorCode: 0, AccountUpn: breakglass1@contoso.com, AccountObjectId: b1000000-0000-4000-8000-000000000001, IPAddress: 203.0.113.90, Country: NL, Application: Azure Portal}
+  - name: Someone tries an emergency account's password, as its name is written in the directory
+    description: Nobody got in, but someone knows which account to try.
+    expect: alert
+    count: 1
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -30m, ReportId: f-1, ErrorCode: 50126, AccountUpn: BreakGlass2@contoso.com, AccountObjectId: b1000000-0000-4000-8000-000000000002, IPAddress: 203.0.113.91, Country: US}
+        - {Timestamp: -28m, ReportId: f-2, ErrorCode: 50126, AccountUpn: BreakGlass2@contoso.com, AccountObjectId: b1000000-0000-4000-8000-000000000002, IPAddress: 203.0.113.91, Country: US}
+  - name: An ordinary administrator signs in
+    expect: no_alert
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -30m, ReportId: n-1, ErrorCode: 0, AccountUpn: adm-ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, IPAddress: 198.51.100.7, Country: GB, Application: Azure Portal}
+        - {Timestamp: -30m, ReportId: n-2, ErrorCode: 0, AccountUpn: breakglass10@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000009, IPAddress: 198.51.100.7, Country: GB}

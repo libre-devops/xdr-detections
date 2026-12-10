@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../schema/hunt.schema.json
+#
+# A stolen password or token is used from wherever the thief is. Entra ID Protection scores
+# unfamiliar places itself, but only says so for sign-ins it rates as risky; this lists every
+# account that signed in successfully in the last day from a country it had not signed in from in
+# the 29 days before. It needs each account's own history, which a rule reading four hours cannot
+# have, and most rows are people travelling: an analyst reads the list, an alert for each would
+# be noise.
+title: Accounts signing in from a country new to them
+question: >-
+  Which accounts signed in successfully in the last day from a country they had not signed in
+  from in the 29 days before?
+mitre:
+  - tactic: InitialAccess
+    techniques: [T1078.004]
+tables: [EntraIdSignInEvents]
+query: |
+  let signIns = EntraIdSignInEvents
+      | where Timestamp > ago(30d)
+      | where ErrorCode == 0 and isnotempty(Country) and isnotempty(AccountObjectId);
+  let before = signIns
+      | where Timestamp <= ago(1d)
+      | distinct AccountObjectId, Country;
+  signIns
+  | where Timestamp > ago(1d)
+  | join kind=leftanti before on AccountObjectId, Country
+  // Only accounts with a history: a new starter's first country is not a change.
+  | join kind=inner (before | distinct AccountObjectId) on AccountObjectId
+  | summarize SignIns = count(), FirstSeen = min(Timestamp), Addresses = make_set(IPAddress, 5),
+      Applications = make_set(Application, 5) by AccountUpn, AccountObjectId, Country
+  | order by FirstSeen desc
+triage: >-
+  Most rows are travel: the account's owner or their calendar says so, and the device is their
+  usual one. Look harder at an account with a row for a country nobody would visit, signing in to
+  mail or to an administration portal, or with sign-ins from its usual country in the same hours:
+  check the session with entra-session-token-from-two-places and revoke it if the owner did not
+  travel.
+promote: >-
+  It could run daily as a rule, since a daily rule reads 30 days, but for accounts that matter
+  only: add a list of them, as entra-break-glass-sign-in has, or every holiday raises an alert.

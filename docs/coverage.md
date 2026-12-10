@@ -2,7 +2,7 @@
 
 Written by `just catalogue` from the rules, the hunts and `coverage/plan.yaml`: do not edit it by hand. Drawn against Enterprise ATT&CK 20.1 (`coverage/attack-enterprise.json`, written by `just attack VERSION`).
 
-42 rules and 12 hunts cover 68 techniques. 115 detections are planned in 7 slices, which would cover 135. To see it on the matrix, open [attack-navigator.json](attack-navigator.json) in the [ATT&CK Navigator](https://mitre-attack.github.io/attack-navigator/): Open Existing Layer, then Upload from local.
+62 rules and 15 hunts cover 76 techniques. 92 detections are planned in 7 slices, which would cover 135. To see it on the matrix, open [attack-navigator.json](attack-navigator.json) in the [ATT&CK Navigator](https://mitre-attack.github.io/attack-navigator/): Open Existing Layer, then Upload from local.
 
 ## By tactic
 
@@ -14,13 +14,13 @@ A technique under more than one tactic counts under each.
 | Resource Development | 0 | 0 | 0 |
 | Initial Access | 5 | 0 | 2 |
 | Execution | 6 | 1 | 7 |
-| Persistence | 11 | 0 | 18 |
-| Privilege Escalation | 13 | 0 | 20 |
+| Persistence | 13 | 0 | 16 |
+| Privilege Escalation | 16 | 0 | 17 |
 | Stealth | 8 | 1 | 9 |
 | Defense Impairment | 3 | 0 | 9 |
-| Credential Access | 11 | 1 | 14 |
-| Discovery | 8 | 0 | 2 |
-| Lateral Movement | 3 | 1 | 4 |
+| Credential Access | 14 | 0 | 12 |
+| Discovery | 9 | 0 | 1 |
+| Lateral Movement | 5 | 1 | 2 |
 | Collection | 2 | 1 | 3 |
 | Command and Control | 5 | 2 | 1 |
 | Exfiltration | 3 | 0 | 1 |
@@ -30,9 +30,9 @@ A technique under more than one tactic counts under each.
 
 | Slice | What it covers | Rules | Hunts | High priority |
 | ----- | -------------- | ----- | ----- | ------------- |
-| [2](#slice-2) | Entra ID sign-ins | 13 | 3 | 6 |
-| [3](#slice-3) | Active Directory queries and Kerberos | 14 | 3 | 5 |
-| [4](#slice-4) | Windows endpoint, deepened | 22 | 2 | 9 |
+| [2](#slice-2) | Entra ID sign-ins | 1 | 0 | 1 |
+| [3](#slice-3) | Active Directory queries and Kerberos | 12 | 3 | 4 |
+| [4](#slice-4) | Windows endpoint, deepened | 16 | 2 | 3 |
 | [5](#slice-5) | Linux | 16 | 2 | 7 |
 | [6](#slice-6) | macOS | 11 | 1 | 6 |
 | [7](#slice-7) | Email and business email compromise | 11 | 2 | 5 |
@@ -44,22 +44,7 @@ Entra ID sign-ins.
 
 | Planned | Kind | Category | Reads | ATT&CK | Priority |
 | ------- | ---- | -------- | ----- | ------ | -------- |
-| Emergency access account signed in (`entra-break-glass-sign-in`) | rule | identity | EntraIdSignInEvents | [T1078.004](https://attack.mitre.org/techniques/T1078/004/) | high |
 | Device code sign-in by an account that never uses one (`entra-device-code-sign-in`) | rule | identity | EntraIdSignInEvents | [T1528](https://attack.mitre.org/techniques/T1528/), [T1566.002](https://attack.mitre.org/techniques/T1566/002/) | high |
-| Many MFA prompts denied, then one approved (`entra-mfa-fatigue`) | rule | identity | EntraIdSignInEvents | [T1621](https://attack.mitre.org/techniques/T1621/) | high |
-| Password spray against Entra ID from one address (`entra-password-spray`) | rule | identity | EntraIdSignInEvents | [T1110.003](https://attack.mitre.org/techniques/T1110/003/) | high |
-| One session's token used from two addresses (token replay) (`entra-session-token-from-two-places`) | rule | identity | EntraIdSignInEvents | [T1550.004](https://attack.mitre.org/techniques/T1550/004/), [T1539](https://attack.mitre.org/techniques/T1539/) | high |
-| Successful Entra ID sign-in from an address that sprayed passwords (`entra-sign-in-after-password-spray`) | rule | identity | EntraIdSignInEvents | [T1110.003](https://attack.mitre.org/techniques/T1110/003/), [T1078.004](https://attack.mitre.org/techniques/T1078/004/) | high |
-| Accounts signing in from a country they have never signed in from (`entra-first-sign-in-from-a-country`) | hunt | identity | EntraIdSignInEvents | [T1078.004](https://attack.mitre.org/techniques/T1078/004/) | medium |
-| Guest account signed in to an administration portal (`entra-guest-signs-in-to-admin-portal`) | rule | identity | EntraIdSignInEvents | [T1078.004](https://attack.mitre.org/techniques/T1078/004/) | medium |
-| Sign-in by a hacking tool's user agent (ROADtools, AADInternals, TokenTactics) (`entra-hacking-tool-user-agent`) | rule | identity | EntraIdSignInEvents | [T1078.004](https://attack.mitre.org/techniques/T1078/004/), [T1087.004](https://attack.mitre.org/techniques/T1087/004/) | medium |
-| Successful sign-in over legacy authentication, which skips MFA (`entra-legacy-authentication-success`) | rule | identity | EntraIdSignInEvents | [T1078.004](https://attack.mitre.org/techniques/T1078/004/) | medium |
-| High risk sign-in that succeeded (`entra-risky-sign-in-succeeded`) | rule | identity | EntraIdSignInEvents | [T1078.004](https://attack.mitre.org/techniques/T1078/004/) | medium |
-| Service principal signed in from an address it has not used (`entra-service-principal-new-address`) | rule | identity | EntraIdSpnSignInEvents | [T1078.004](https://attack.mitre.org/techniques/T1078/004/) | medium |
-| Accounts failing Conditional Access from many places (`entra-conditional-access-failures`) | hunt | identity | EntraIdSignInEvents | [T1078.004](https://attack.mitre.org/techniques/T1078/004/) | low |
-| Applications few accounts sign in to, and who does (`entra-rare-application-sign-ins`) | hunt | identity | EntraIdSignInEvents | [T1078.004](https://attack.mitre.org/techniques/T1078/004/), [T1528](https://attack.mitre.org/techniques/T1528/) | low |
-| Burst of failed sign-ins by one service principal (`entra-service-principal-credential-failures`) | rule | identity | EntraIdSpnSignInEvents | [T1110](https://attack.mitre.org/techniques/T1110/) | low |
-| Unmanaged device signed in to Azure management (`entra-unmanaged-device-to-azure-management`) | rule | identity | EntraIdSignInEvents | [T1078.004](https://attack.mitre.org/techniques/T1078/004/) | low |
 
 ## Slice 3
 
@@ -70,7 +55,6 @@ Active Directory queries and Kerberos.
 | AD FS key master read, before forging SAML tokens (`adfs-dkm-key-read`) | rule | identity | IdentityDirectoryEvents | [T1606.002](https://attack.mitre.org/techniques/T1606/002/), [T1552.004](https://attack.mitre.org/techniques/T1552/004/) | high |
 | AD CS certificate issued naming an account other than the requester (`certificate-issued-for-another-account`) | rule | identity | IdentityDirectoryEvents | [T1649](https://attack.mitre.org/techniques/T1649/) | high |
 | Directory replication requested by a device that is not a domain controller (DCSync) (`directory-replication-by-a-non-domain-controller`) | rule | identity | IdentityDirectoryEvents | [T1003.006](https://attack.mitre.org/techniques/T1003/006/) | high |
-| Kerberos pre-authentication turned off for an account (`preauthentication-turned-off`) | rule | identity | IdentityDirectoryEvents | [T1558.004](https://attack.mitre.org/techniques/T1558/004/) | high |
 | Permissions changed on a sensitive object (AdminSDHolder, the domain root) (`sensitive-dacl-changed`) | rule | identity | IdentityDirectoryEvents | [T1222.001](https://attack.mitre.org/techniques/T1222/001/), [T1098](https://attack.mitre.org/techniques/T1098/) | high |
 | A computer account created by an ordinary user (machine account quota) (`computer-account-created-by-a-user`) | rule | identity | IdentityDirectoryEvents | [T1136.002](https://attack.mitre.org/techniques/T1136/002/) | medium |
 | Domain trusts enumerated (`domain-trusts-enumerated`) | rule | identity | IdentityDirectoryEvents | [T1482](https://attack.mitre.org/techniques/T1482/) | medium |
@@ -80,7 +64,6 @@ Active Directory queries and Kerberos.
 | LDAP queries enumerating the privileged groups (`ldap-query-for-privileged-groups`) | rule | identity | IdentityQueryEvents | [T1069.002](https://attack.mitre.org/techniques/T1069/002/), [T1087.002](https://attack.mitre.org/techniques/T1087/002/) | medium |
 | LDAP query for accounts with service principal names, before Kerberoasting (`ldap-query-for-service-accounts`) | rule | identity | IdentityQueryEvents | [T1558.003](https://attack.mitre.org/techniques/T1558/003/), [T1087.002](https://attack.mitre.org/techniques/T1087/002/) | medium |
 | Privileged accounts logging on with NTLM from devices they do not use (`ntlm-logon-from-an-unusual-device`) | hunt | identity | IdentityLogonEvents | [T1550.002](https://attack.mitre.org/techniques/T1550/002/) | medium |
-| An account allowed to have no password (`password-not-required-set`) | rule | identity | IdentityDirectoryEvents | [T1098](https://attack.mitre.org/techniques/T1098/) | medium |
 | Accounts asking for service tickets to many services at once (Kerberoasting) (`rare-kerberos-service-ticket-requests`) | hunt | identity | IdentityLogonEvents | [T1558.003](https://attack.mitre.org/techniques/T1558/003/) | medium |
 | SAM-R queries for many accounts from one device (`samr-enumeration-burst`) | rule | identity | IdentityQueryEvents | [T1087.002](https://attack.mitre.org/techniques/T1087/002/), [T1069.002](https://attack.mitre.org/techniques/T1069/002/) | medium |
 | Processes searching the directory over LDAP that rarely do (`ldap-search-by-an-unusual-process`) | hunt | endpoint | DeviceEvents | [T1087.002](https://attack.mitre.org/techniques/T1087/002/), [T1069.002](https://attack.mitre.org/techniques/T1069/002/) | low |
@@ -91,14 +74,8 @@ Windows endpoint, deepened.
 
 | Planned | Kind | Category | Reads | ATT&CK | Priority |
 | ------- | ---- | -------- | ----- | ------ | -------- |
-| Accessibility program replaced (sethc, utilman), a backdoor at the sign-in screen (`accessibility-program-replaced`) | rule | endpoint (windows) | DeviceFileEvents | [T1546.008](https://attack.mitre.org/techniques/T1546/008/) | high |
-| Microsoft Defender Antivirus settings changed in the registry (`defender-settings-changed-in-the-registry`) | rule | endpoint (windows) | DeviceRegistryEvents | [T1685](https://attack.mitre.org/techniques/T1685/) | high |
-| A debugger set for a program in Image File Execution Options (`image-file-execution-options-debugger`) | rule | endpoint (windows) | DeviceRegistryEvents | [T1546.012](https://attack.mitre.org/techniques/T1546/012/) | high |
-| LSASS memory dumped with comsvcs.dll or ProcDump (`lsass-dumped-with-comsvcs`) | rule | endpoint (windows) | DeviceProcessEvents | [T1003.001](https://attack.mitre.org/techniques/T1003/001/) | high |
 | Named pipe with the default name of an attack framework (`named-pipe-of-attack-frameworks`) | rule | endpoint (windows) | DeviceEvents | [T1559](https://attack.mitre.org/techniques/T1559/), [T1021.002](https://attack.mitre.org/techniques/T1021/002/) | high |
 | The same file written into many folders at once (a ransom note) (`ransom-note-written-to-many-folders`) | rule | endpoint (windows) | DeviceFileEvents | [T1486](https://attack.mitre.org/techniques/T1486/) | high |
-| tscon used to take over another user's session (`rdp-session-hijacked`) | rule | endpoint (windows) | DeviceProcessEvents | [T1563.002](https://attack.mitre.org/techniques/T1563/002/) | high |
-| Registry change used to bypass UAC (fodhelper, computerdefaults) (`uac-bypass-through-registry`) | rule | endpoint (windows) | DeviceRegistryEvents | [T1548.002](https://attack.mitre.org/techniques/T1548/002/) | high |
 | A signed driver known to be vulnerable loaded (bring your own driver) (`vulnerable-driver-loaded`) | rule | endpoint (windows) | DeviceEvents | [T1068](https://attack.mitre.org/techniques/T1068/), [T1685](https://attack.mitre.org/techniques/T1685/) | high |
 | BITS job set to run a program when it completes (`bits-job-runs-a-program`) | rule | endpoint (windows) | DeviceProcessEvents | [T1197](https://attack.mitre.org/techniques/T1197/) | medium |
 | COM object registered in the user's hive to run a file from a user folder (`com-object-hijacked-in-user-hive`) | rule | endpoint (windows) | DeviceRegistryEvents | [T1546.015](https://attack.mitre.org/techniques/T1546/015/) | medium |
@@ -211,4 +188,5 @@ These name a technique ATT&CK 20.1 has revoked; the map draws each as what repla
 | [rules/cloud-apps/audit-logging-turned-off.yaml](../rules/cloud-apps/audit-logging-turned-off.yaml) | T1562.008 (Disable or Modify Cloud Logs) | [T1685.002](https://attack.mitre.org/techniques/T1685/002/) |
 | [rules/endpoint/amsi-bypass-attempt.yaml](../rules/endpoint/amsi-bypass-attempt.yaml) | T1562.001 (Disable or Modify Tools) | [T1685](https://attack.mitre.org/techniques/T1685/) |
 | [rules/endpoint/defender-protection-turned-off.yaml](../rules/endpoint/defender-protection-turned-off.yaml) | T1562.001 (Disable or Modify Tools) | [T1685](https://attack.mitre.org/techniques/T1685/) |
+| [rules/endpoint/defender-settings-changed-in-the-registry.yaml](../rules/endpoint/defender-settings-changed-in-the-registry.yaml) | T1562.001 (Disable or Modify Tools) | [T1685](https://attack.mitre.org/techniques/T1685/) |
 | [rules/endpoint/event-log-cleared.yaml](../rules/endpoint/event-log-cleared.yaml) | T1070.001 (Clear Windows Event Logs) | [T1685.005](https://attack.mitre.org/techniques/T1685/005/) |

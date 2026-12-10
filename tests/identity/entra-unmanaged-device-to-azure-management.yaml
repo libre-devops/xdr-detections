@@ -1,0 +1,29 @@
+# IsManaged and IsCompliant are 1 for yes and 0 for no, and empty when the sign-in carries no device.
+cases:
+  - name: An administrator opens the Azure portal on a personal laptop, and runs the CLI with no device
+    expect: alert
+    count: 2
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -30m, ReportId: d-1, ErrorCode: 0, IsManaged: 0, IsCompliant: 0, IsGuestUser: false, AccountUpn: adm-ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, IPAddress: 192.0.2.60, Country: GB, Application: Azure Portal, ApplicationId: c44b4083-3bb0-49c1-b47d-974e53cbdf3c, OSPlatform: MacOs, Browser: Safari 18.1}
+        - {Timestamp: -28m, ReportId: d-2, ErrorCode: 0, IsManaged: 0, IsCompliant: 0, IsGuestUser: false, AccountUpn: adm-ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, IPAddress: 192.0.2.60, Country: GB, Application: Azure Portal, ApplicationId: c44b4083-3bb0-49c1-b47d-974e53cbdf3c, OSPlatform: MacOs, Browser: Safari 18.1}
+        - {Timestamp: -20m, ReportId: d-3, ErrorCode: 0, AccountUpn: adm-ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, IPAddress: 192.0.2.60, Country: GB, Application: Microsoft Azure CLI, ApplicationId: 04b07795-8ddb-461a-bbee-02f9e1bf7b46}
+  - name: A compliant device, and one that is joined but not yet compliant
+    description: Either says the organisation knows the device.
+    expect: no_alert
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -30m, ReportId: c-1, ErrorCode: 0, IsManaged: 1, IsCompliant: 1, IsGuestUser: false, AccountUpn: adm-blake@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000002, IPAddress: 198.51.100.7, Country: GB, Application: Azure Portal, ApplicationId: c44b4083-3bb0-49c1-b47d-974e53cbdf3c}
+        - {Timestamp: -30m, ReportId: c-2, ErrorCode: 0, IsManaged: 1, IsCompliant: 0, IsGuestUser: false, AccountUpn: adm-casey@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000003, IPAddress: 198.51.100.7, Country: GB, Application: Microsoft Azure PowerShell, ApplicationId: 1950a258-227b-4e31-a9cf-717495945fc2}
+  - name: A personal laptop opens Outlook on the web
+    description: Not Azure management. What a personal device may reach is Conditional Access's to say.
+    expect: no_alert
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -30m, ReportId: o-1, ErrorCode: 0, IsManaged: 0, IsCompliant: 0, IsGuestUser: false, AccountUpn: ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000004, IPAddress: 192.0.2.60, Country: GB, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+  - name: A guest opens the Azure portal
+    description: A guest's device is never yours. entra-guest-signs-in-to-admin-portal alerts on this.
+    expect: no_alert
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -30m, ReportId: g-1, ErrorCode: 0, IsManaged: 0, IsCompliant: 0, IsGuestUser: true, AccountUpn: sam_fabrikam.com#EXT#@contoso.onmicrosoft.com, AccountObjectId: c1000000-0000-4000-8000-000000000001, IPAddress: 203.0.113.110, Country: US, Application: Azure Portal, ApplicationId: c44b4083-3bb0-49c1-b47d-974e53cbdf3c}

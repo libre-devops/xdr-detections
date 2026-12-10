@@ -1,0 +1,37 @@
+# Every sign-in of one session carries the same SessionId.
+cases:
+  - name: A session seen in Britain, then in the Netherlands twenty minutes later
+    expect: alert
+    count: 1
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -50m, ReportId: t-1, ErrorCode: 0, SessionId: sess-aaa, AccountUpn: ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, IPAddress: 198.51.100.7, Country: GB, Application: Office 365 Exchange Online}
+        - {Timestamp: -30m, ReportId: t-2, ErrorCode: 0, SessionId: sess-aaa, AccountUpn: ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, IPAddress: 203.0.113.80, Country: NL, Application: Office 365 Exchange Online}
+        - {Timestamp: -25m, ReportId: t-3, ErrorCode: 0, SessionId: sess-aaa, AccountUpn: ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, IPAddress: 203.0.113.80, Country: NL, Application: Microsoft Graph}
+  - name: The same session three hours apart
+    description: "Time enough to travel, or to have changed network: the hour is what makes it two places at once."
+    expect: no_alert
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -200m, ReportId: h-1, ErrorCode: 0, SessionId: sess-bbb, AccountUpn: blake@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000002, IPAddress: 198.51.100.7, Country: GB}
+        - {Timestamp: -20m, ReportId: h-2, ErrorCode: 0, SessionId: sess-bbb, AccountUpn: blake@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000002, IPAddress: 203.0.113.80, Country: NL}
+  - name: A phone moving from Wi-Fi to its mobile network
+    description: Two addresses in one country.
+    expect: no_alert
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -50m, ReportId: p-1, ErrorCode: 0, SessionId: sess-ccc, AccountUpn: casey@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000003, IPAddress: 198.51.100.7, Country: GB}
+        - {Timestamp: -40m, ReportId: p-2, ErrorCode: 0, SessionId: sess-ccc, AccountUpn: casey@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000003, IPAddress: 192.0.2.44, Country: GB}
+  - name: Two sessions of one account, one in each country
+    description: A second sign-in, with its own password and MFA, is not a token that moved.
+    expect: no_alert
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -50m, ReportId: d-1, ErrorCode: 0, SessionId: sess-ddd, AccountUpn: drew@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000004, IPAddress: 198.51.100.7, Country: GB}
+        - {Timestamp: -40m, ReportId: d-2, ErrorCode: 0, SessionId: sess-eee, AccountUpn: drew@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000004, IPAddress: 203.0.113.80, Country: NL}
+  - name: The session is refused in the other country
+    expect: no_alert
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -50m, ReportId: r-1, ErrorCode: 0, SessionId: sess-fff, AccountUpn: ellis@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000005, IPAddress: 198.51.100.7, Country: GB}
+        - {Timestamp: -40m, ReportId: r-2, ErrorCode: 53003, SessionId: sess-fff, AccountUpn: ellis@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000005, IPAddress: 203.0.113.80, Country: NL}

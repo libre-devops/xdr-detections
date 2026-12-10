@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=../../schema/hunt.schema.json
+#
+# Conditional Access refuses a sign-in after the password has been accepted, so an account that
+# is refused from several places has a password somebody else knows: the policy is what is keeping
+# them out. One refusal is a user on the wrong device; the same account refused from three
+# addresses, or two countries, in a week is someone trying doors. 53003 is a block by policy,
+# 53000 a device that is not compliant, 53001 one that is not joined, and 530032 a security
+# policy's block.
+title: Accounts refused by Conditional Access from several places
+question: >-
+  Which accounts did Conditional Access refuse in the last week from three or more addresses, or
+  from two or more countries?
+mitre:
+  - tactic: InitialAccess
+    techniques: [T1078.004]
+  - tactic: CredentialAccess
+    techniques: [T1110]
+tables: [EntraIdSignInEvents]
+query: |
+  EntraIdSignInEvents
+  | where Timestamp > ago(7d)
+  | where ErrorCode in (53000, 53001, 53003, 530032) and isnotempty(AccountObjectId)
+  | summarize Refused = count(), Addresses = dcount(IPAddress), Countries = dcount(Country),
+      CountryList = make_set(Country, 10), Applications = make_set(Application, 10),
+      LastRefused = max(Timestamp) by AccountUpn, AccountObjectId
+  | where Addresses >= 3 or Countries >= 2
+  | order by Countries desc, Addresses desc
+triage: >-
+  An account refused from its owner's usual country, on a phone and a laptop that are not
+  enrolled, is a person: point them at the device policy. One refused from countries or hosting
+  providers its owner has nothing to do with has a password that is known: reset it, and check
+  that every application the account can reach is behind a policy, since the first one that is
+  not lets them in.
+promote: >-
+  A rule could alert on an account refused from two countries within its look-back, and should
+  for administrators. For everyone, the week's view is what separates a person with a new phone
+  from a password being tried.

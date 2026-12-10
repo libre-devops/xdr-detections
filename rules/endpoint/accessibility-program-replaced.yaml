@@ -1,0 +1,70 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+#
+# The accessibility programs (Sticky Keys' sethc, Utility Manager and the rest) can be started at
+# the sign-in screen, before anyone has signed in, and run as SYSTEM. Replace one with cmd.exe and
+# anyone who can reach the sign-in screen, at the keyboard or over RDP, has a SYSTEM shell with no
+# password. Only Windows' own servicing writes these files, so a write by anything else is the
+# backdoor being put in place.
+display_name: Accessibility program replaced in System32
+description: >-
+  A program other than Windows' own servicing wrote one of the accessibility programs in System32
+  (sethc, utilman, osk, magnify, narrator, displayswitch, atbroker): a backdoor at the sign-in
+  screen, which runs it as SYSTEM for anyone.
+status: enabled
+frequency: PT0S
+query: |
+  DeviceFileEvents
+  | where ActionType in ("FileCreated", "FileModified", "FileRenamed")
+  | where tolower(FileName) in ("sethc.exe", "utilman.exe", "osk.exe", "magnify.exe",
+      "narrator.exe", "displayswitch.exe", "atbroker.exe")
+  | where FolderPath matches regex "(?i)\\\\Windows\\\\System32(\\\\[^\\\\]*)?$"
+  | where InitiatingProcessFileName !~ "TiWorker.exe"
+      and InitiatingProcessFileName !~ "TrustedInstaller.exe"
+      and InitiatingProcessFileName !~ "poqexec.exe"
+      and InitiatingProcessFileName !~ "SetupHost.exe"
+  | project Timestamp, ReportId, DeviceId, DeviceName, FileName, FolderPath, SHA256, ActionType,
+      InitiatingProcessAccountName, InitiatingProcessAccountDomain, InitiatingProcessAccountSid,
+      InitiatingProcessFileName, InitiatingProcessCommandLine
+alert:
+  severity: high
+  recommended_actions: >-
+    Compare the file with Windows' own (its hash and signature): if it is cmd.exe or anything
+    else, restore the original with sfc, find who replaced it, and check the device's RDP and
+    console sign-in screens for use since. Whoever did it already had administrator rights.
+  mitre:
+    - tactic: Persistence
+      techniques:
+        - technique: T1546
+          sub_techniques: [T1546.008]
+    - tactic: PrivilegeEscalation
+      techniques:
+        - technique: T1546
+          sub_techniques: [T1546.008]
+  custom_details:
+    Path: FolderPath
+    Change: ActionType
+    WrittenBy: InitiatingProcessFileName
+    WriterCommandLine: InitiatingProcessCommandLine
+  entity_mappings:
+    hosts:
+      - device_id_column: DeviceId
+        name_column: DeviceName
+    accounts:
+      - name_column: InitiatingProcessAccountName
+        nt_domain_column: InitiatingProcessAccountDomain
+        sid_column: InitiatingProcessAccountSid
+    files:
+      - name_column: FileName
+        sha256_column: SHA256
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Endpoint"
+  false_positives:
+    - "An image being built or repaired offline with DISM, or a servicing process this rule does not name: the file written is Microsoft's own, signed, and the same as on other devices."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-devicefileevents-table
+    - https://attack.mitre.org/techniques/T1546/008/

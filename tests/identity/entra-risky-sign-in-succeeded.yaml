@@ -1,0 +1,23 @@
+# RiskLevelAggregated is 100 for high, 50 for medium, 10 for low and 1 for none.
+cases:
+  - name: A high risk sign-in gets in
+    expect: alert
+    count: 1
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -30m, ReportId: k-1, ErrorCode: 0, RiskLevelAggregated: 100, RiskState: 4, RiskEventTypes: '["unfamiliarFeatures","anonymizedIPAddress"]', AccountUpn: ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, IPAddress: 203.0.113.95, Country: NL, Application: Office 365 Exchange Online}
+        - {Timestamp: -29m, ReportId: k-2, ErrorCode: 0, RiskLevelAggregated: 100, RiskState: 4, AccountUpn: ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, IPAddress: 203.0.113.95, Country: NL, Application: Microsoft Graph}
+  - name: A high risk sign-in the risk policy blocks
+    expect: no_alert
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -30m, ReportId: b-1, ErrorCode: 53003, RiskLevelAggregated: 100, AccountUpn: ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, IPAddress: 203.0.113.95, Country: NL}
+  - name: Medium and low risk sign-ins, and one with no risk
+    description: Entra ID Protection's own policies and reports have these.
+    expect: no_alert
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -30m, ReportId: m-1, ErrorCode: 0, RiskLevelAggregated: 50, AccountUpn: blake@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000002, IPAddress: 198.51.100.7, Country: GB}
+        - {Timestamp: -30m, ReportId: m-2, ErrorCode: 0, RiskLevelAggregated: 10, AccountUpn: blake@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000002, IPAddress: 198.51.100.7, Country: GB}
+        - {Timestamp: -30m, ReportId: m-3, ErrorCode: 0, RiskLevelAggregated: 1, AccountUpn: blake@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000002, IPAddress: 198.51.100.7, Country: GB}
+        - {Timestamp: -30m, ReportId: m-4, ErrorCode: 0, AccountUpn: blake@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000002, IPAddress: 198.51.100.7, Country: GB}

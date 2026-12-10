@@ -1,0 +1,68 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+#
+# People sign in with browsers and with applications that say what they are. A sign-in that names
+# a scripting library (python-requests, Go's or Node's HTTP clients, curl) or a tool for attacking
+# Entra ID (AzureHound, AADInternals) as its client is someone driving the sign-in from code:
+# ROADtools and most phishing kits use such a library unless told to pretend. The user agent is the
+# client's own word, so a tool that copies a browser's is not found this way. The Azure CLI is
+# written in Python and names python-requests itself: it is left out by its application ID, the
+# one entry in expected, so that every az login does not alert. Take it out to catch a tool that
+# borrows the CLI's ID, at that price.
+display_name: Sign-in by a scripting library or an attack tool
+description: >-
+  An account signed in with a client that names a scripting library or an Entra ID attack tool as
+  its user agent: the sign-in was driven from code, not by a person in a browser or an application.
+status: enabled
+frequency: PT1H
+query: |
+  let expected = dynamic(["04b07795-8ddb-461a-bbee-02f9e1bf7b46"]);
+  EntraIdSignInEvents
+  | where ErrorCode == 0 and isnotempty(UserAgent) and isnotempty(AccountObjectId)
+  | where UserAgent has_any ("python-requests", "python-urllib", "aiohttp", "go-http-client",
+      "fasthttp", "axios", "node-fetch", "curl", "azurehound", "aadinternals")
+  | where tolower(ApplicationId) !in (expected)
+  | summarize SignIns = count(), arg_min(Timestamp, ReportId, Country)
+      by AccountObjectId, AccountUpn, IPAddress, UserAgent, Application, ApplicationId
+  | project Timestamp, ReportId, AccountUpn, AccountObjectId, IPAddress, Country, UserAgent,
+      Application, ApplicationId, SignIns
+alert:
+  severity: medium
+  recommended_actions: >-
+    Ask the account's owner whether they ran a script that signs in as them. If not, revoke the
+    account's sessions and reset its password, and look at what the application it signed in to
+    was used for: reading the directory, mail, or files.
+  mitre:
+    - tactic: InitialAccess
+      techniques:
+        - technique: T1078
+          sub_techniques: [T1078.004]
+    - tactic: Discovery
+      techniques:
+        - technique: T1087
+          sub_techniques: [T1087.004]
+  custom_details:
+    UserAgent: UserAgent
+    Application: Application
+    ApplicationId: ApplicationId
+    SignIns: SignIns
+    Country: Country
+  entity_mappings:
+    accounts:
+      - upn_column: AccountUpn
+        aad_user_id_column: AccountObjectId
+    ips:
+      - address_column: IPAddress
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Entra ID P2"
+  false_positives:
+    - "An administrator's or developer's own script signing in as themselves: the same account, address and application each time. Move it to a service principal, or add the application's ID to expected."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-entraidsigninevents-table
+    - https://learn.microsoft.com/entra/identity/authentication/concept-mandatory-multifactor-authentication
+    - https://attack.mitre.org/techniques/T1078/004/
+    - https://attack.mitre.org/techniques/T1087/004/

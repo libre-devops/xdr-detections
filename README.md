@@ -145,14 +145,14 @@ ConvertTo-LdoDetectionRuleBody -Path ./rules/endpoint/event-log-cleared.yaml | C
 ## The rules
 
 <!-- BEGIN_RULES -->
-42 rules, tested by 128 cases, covering 12 of the 14 ATT&CK tactics:
+62 rules, tested by 206 cases, covering 12 of the 14 ATT&CK tactics:
 
 | Category | Rules | Continuous (NRT) | High | Medium | Low | Tests |
 | -------- | ----- | ---------------- | ---- | ------ | --- | ----- |
 | [cloud-apps](docs/rules.md#cloud-apps) | 6 | 1 | 4 | 2 | 0 | 15 |
 | [email](docs/rules.md#email) | 7 | 1 | 3 | 4 | 0 | 19 |
-| [endpoint](docs/rules.md#endpoint) | 24 | 7 | 13 | 11 | 0 | 79 |
-| [identity](docs/rules.md#identity) | 5 | 1 | 3 | 2 | 0 | 15 |
+| [endpoint](docs/rules.md#endpoint) | 30 | 13 | 19 | 11 | 0 | 98 |
+| [identity](docs/rules.md#identity) | 19 | 3 | 8 | 9 | 2 | 74 |
 <!-- END_RULES -->
 
 Each reads only tables that every Defender XDR tenant has. [The catalogue](docs/rules.md) lists
@@ -180,14 +180,14 @@ never used. Each hunt is a YAML file in `hunts/`, never deployed, tested in the 
 rule (rows in, rows or none out), and run in the tenant with `just hunt`:
 
 <!-- BEGIN_HUNTS -->
-12 hunts, tested by 60 cases, covering 10 of the 14 ATT&CK tactics:
+15 hunts, tested by 72 cases, covering 10 of the 14 ATT&CK tactics:
 
 | Category | Hunts | Tests |
 | -------- | ----- | ----- |
 | [cloud-apps](docs/hunts.md#cloud-apps) | 3 | 13 |
 | [email](docs/hunts.md#email) | 2 | 11 |
 | [endpoint](docs/hunts.md#endpoint) | 4 | 17 |
-| [identity](docs/hunts.md#identity) | 3 | 19 |
+| [identity](docs/hunts.md#identity) | 6 | 31 |
 <!-- END_HUNTS -->
 
 [The hunts](docs/hunts.md) lists each with the question it answers, and [Hunting](docs/hunting.md)

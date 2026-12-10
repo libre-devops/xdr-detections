@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+#
+# Azure is administered from the portal, the CLI, PowerShell and the mobile app, and whoever holds
+# an administrator's session there holds the subscriptions. An administrator working from a device
+# the organisation neither manages nor has found compliant is one infostealer away from that. This
+# is a hygiene rule, low for that reason: in a tenant that does not yet require a managed device
+# for Azure management it fires for every administrator, and says so. Guests are left out, since
+# their devices are never yours: entra-guest-signs-in-to-admin-portal has those.
+display_name: Azure management from a device that is neither managed nor compliant
+description: >-
+  A member of the organisation signed in to the Azure portal, CLI, PowerShell or mobile app from a
+  device Entra ID knows as neither managed nor compliant.
+status: enabled
+frequency: PT1H
+query: |
+  let management = dynamic(["c44b4083-3bb0-49c1-b47d-974e53cbdf3c",
+      "04b07795-8ddb-461a-bbee-02f9e1bf7b46", "1950a258-227b-4e31-a9cf-717495945fc2",
+      "0c1307d4-29d6-4389-a11c-5cbe7f65d7fa"]);
+  EntraIdSignInEvents
+  | where ErrorCode == 0 and isnotempty(AccountObjectId)
+  | where tolower(ApplicationId) in (management)
+  | where IsManaged != 1 and IsCompliant != 1 and IsGuestUser != true
+  | summarize SignIns = count(), arg_min(Timestamp, ReportId, IPAddress, Country, OSPlatform,
+      Browser, DeviceName) by AccountObjectId, AccountUpn, Application
+  | project Timestamp, ReportId, AccountUpn, AccountObjectId, IPAddress, Country, Application,
+      OSPlatform, Browser, DeviceName, SignIns
+alert:
+  severity: low
+  recommended_actions: >-
+    Ask the administrator what they signed in from. Move Azure administration on to managed
+    devices, and require one with Conditional Access so that this rule falls quiet.
+  mitre:
+    - tactic: InitialAccess
+      techniques:
+        - technique: T1078
+          sub_techniques: [T1078.004]
+  custom_details:
+    Application: Application
+    OperatingSystem: OSPlatform
+    Browser: Browser
+    SignIns: SignIns
+    Country: Country
+  entity_mappings:
+    accounts:
+      - upn_column: AccountUpn
+        aad_user_id_column: AccountObjectId
+    ips:
+      - address_column: IPAddress
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Entra ID P2"
+  false_positives:
+    - "A tenant with no requirement for managed devices: every administrator, every day. Set status to disabled until the requirement is in place, and enable it to see what the policy misses."
+    - "Sign-ins that carry no device, such as a token renewed in the background or a pipeline signing in as a user: the device columns are empty."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-entraidsigninevents-table
+    - https://learn.microsoft.com/entra/identity/authentication/concept-mandatory-multifactor-authentication
+    - https://attack.mitre.org/techniques/T1078/004/

@@ -1,0 +1,29 @@
+# Microsoft's Conditional Access names two kinds of modern client: every other client is legacy.
+cases:
+  - name: IMAP and SMTP sign-ins that succeed
+    expect: alert
+    count: 2
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -30m, ReportId: l-1, ErrorCode: 0, ClientAppUsed: IMAP4, AccountUpn: ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, IPAddress: 203.0.113.70, Country: NL, Application: Office 365 Exchange Online, UserAgent: BAV2ROPC}
+        - {Timestamp: -29m, ReportId: l-2, ErrorCode: 0, ClientAppUsed: IMAP4, AccountUpn: ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, IPAddress: 203.0.113.70, Country: NL, Application: Office 365 Exchange Online, UserAgent: BAV2ROPC}
+        - {Timestamp: -20m, ReportId: l-3, ErrorCode: 0, ClientAppUsed: Authenticated SMTP, AccountUpn: scanner@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000002, IPAddress: 198.51.100.20, Country: GB, Application: Office 365 Exchange Online}
+  - name: A browser and a desktop client
+    expect: no_alert
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -30m, ReportId: m-1, ErrorCode: 0, ClientAppUsed: Browser, AccountUpn: ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, IPAddress: 198.51.100.7, Country: GB}
+        - {Timestamp: -30m, ReportId: m-2, ErrorCode: 0, ClientAppUsed: Mobile Apps and Desktop clients, AccountUpn: ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, IPAddress: 198.51.100.7, Country: GB}
+        - {Timestamp: -30m, ReportId: m-3, ErrorCode: 0, ClientAppUsed: mobile apps and desktop clients, AccountUpn: ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, IPAddress: 198.51.100.7, Country: GB}
+  - name: A legacy client that the policy blocked, or with the wrong password
+    description: Nothing got in. A run of these across accounts is the spray rule's.
+    expect: no_alert
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -30m, ReportId: b-1, ErrorCode: 53003, ClientAppUsed: IMAP4, AccountUpn: ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, IPAddress: 203.0.113.70, Country: NL}
+        - {Timestamp: -30m, ReportId: b-2, ErrorCode: 50126, ClientAppUsed: POP3, AccountUpn: ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, IPAddress: 203.0.113.70, Country: NL}
+  - name: A sign-in that names no client
+    expect: no_alert
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -30m, ReportId: n-1, ErrorCode: 0, AccountUpn: ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, IPAddress: 198.51.100.7, Country: GB}

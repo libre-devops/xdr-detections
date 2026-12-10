@@ -1,0 +1,68 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+#
+# A guest is someone from another organisation invited in to share files or a team. One who signs
+# in to an administration portal or tool is reading the directory at least, and by default a guest
+# can read more of it than most people expect. The list is by application ID, as Microsoft
+# publishes them, under Microsoft's own names: the Azure portal (the Microsoft Entra admin center
+# and the Microsoft Intune admin center sign in with its ID), the Microsoft Office 365 Portal,
+# the Exchange Admin Center, the Microsoft 365 Security and Compliance Center, the Azure CLI,
+# Azure PowerShell and the Microsoft Graph Command Line Tools.
+display_name: Guest signed in to an administration portal or tool
+description: >-
+  A guest account signed in to an administration portal or a command line tool for Azure or
+  Microsoft Graph: someone from outside the organisation looking at how the tenant is set up.
+status: enabled
+frequency: PT1H
+query: |
+  let portals = dynamic(["c44b4083-3bb0-49c1-b47d-974e53cbdf3c",
+      "00000006-0000-0ff1-ce00-000000000000", "497effe9-df71-4043-a8bb-14cf78c4b63b",
+      "80ccca67-54bd-44ab-8625-4b79c4dc7775", "04b07795-8ddb-461a-bbee-02f9e1bf7b46",
+      "1950a258-227b-4e31-a9cf-717495945fc2", "14d82eec-204b-4c2f-b7e8-296a70dab67e"]);
+  EntraIdSignInEvents
+  | where ErrorCode == 0 and IsGuestUser == true and isnotempty(AccountObjectId)
+  | where tolower(ApplicationId) in (portals)
+  | summarize SignIns = count(), arg_min(Timestamp, ReportId, IPAddress, Country)
+      by AccountObjectId, AccountUpn, Application, ApplicationId
+  | project Timestamp, ReportId, AccountUpn, AccountObjectId, IPAddress, Country, Application,
+      ApplicationId, SignIns
+alert:
+  severity: medium
+  recommended_actions: >-
+    Find who invited the guest and what for. If administration is not part of it, block the
+    guest's sign-in, and restrict what guests can read in the directory and who may reach the
+    admin portals (Conditional Access has a Microsoft Admin Portals target).
+  mitre:
+    - tactic: InitialAccess
+      techniques:
+        - technique: T1078
+          sub_techniques: [T1078.004]
+    - tactic: Discovery
+      techniques:
+        - technique: T1087
+          sub_techniques: [T1087.004]
+  custom_details:
+    Application: Application
+    ApplicationId: ApplicationId
+    SignIns: SignIns
+    Country: Country
+  entity_mappings:
+    accounts:
+      - upn_column: AccountUpn
+        aad_user_id_column: AccountObjectId
+    ips:
+      - address_column: IPAddress
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Entra ID P2"
+  false_positives:
+    - "A partner, supplier or consultant who administers part of the tenant as a guest: the same few accounts, known to whoever owns the contract. Leave each out with an exclusion that says who they are and until when."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-entraidsigninevents-table
+    - https://learn.microsoft.com/entra/identity/conditional-access/concept-conditional-access-cloud-apps
+    - https://learn.microsoft.com/entra/identity/authentication/concept-mandatory-multifactor-authentication
+    - https://attack.mitre.org/techniques/T1078/004/
+    - https://attack.mitre.org/techniques/T1087/004/

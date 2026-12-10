@@ -1,0 +1,24 @@
+# An exclusion's value name is what is excluded, and its data is 0.
+cases:
+  - name: reg.exe and PowerShell turn protections off, and a program adds an exclusion
+    expect: alert
+    count: 3
+    rows:
+      DeviceRegistryEvents:
+        - {Timestamp: -4m, ReportId: 8601, DeviceId: a1b2c3d4e5, DeviceName: ws-17, ActionType: RegistryValueSet, RegistryKey: 'HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows Defender', RegistryValueName: DisableAntiSpyware, RegistryValueData: '1', InitiatingProcessAccountName: jdoe, InitiatingProcessAccountDomain: contoso, InitiatingProcessAccountSid: S-1-5-21-1-2-3-1107, InitiatingProcessFileName: reg.exe}
+        - {Timestamp: -4m, ReportId: 8602, DeviceId: a1b2c3d4e5, DeviceName: ws-17, ActionType: RegistryValueSet, RegistryKey: 'HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection', RegistryValueName: DisableRealtimeMonitoring, RegistryValueData: '1', InitiatingProcessFileName: powershell.exe}
+        - {Timestamp: -4m, ReportId: 8603, DeviceId: a1b2c3d4e5, DeviceName: ws-17, ActionType: RegistryValueSet, RegistryKey: 'HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows Defender\Exclusions\Paths', RegistryValueName: 'C:\Users\Public', RegistryValueData: '0', InitiatingProcessFileName: updater.exe}
+  - name: Group Policy, Intune and Defender itself write the same settings
+    expect: no_alert
+    rows:
+      DeviceRegistryEvents:
+        - {Timestamp: -4m, ReportId: 8604, DeviceId: a1b2c3d4e5, ActionType: RegistryValueSet, RegistryKey: 'HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows Defender\Exclusions\Paths', RegistryValueName: 'D:\SQLData', RegistryValueData: '0', InitiatingProcessFileName: svchost.exe}
+        - {Timestamp: -4m, ReportId: 8605, DeviceId: a1b2c3d4e5, ActionType: RegistryValueSet, RegistryKey: 'HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection', RegistryValueName: DisableRealtimeMonitoring, RegistryValueData: '1', InitiatingProcessFileName: omadmclient.exe}
+        - {Timestamp: -4m, ReportId: 8606, DeviceId: a1b2c3d4e5, ActionType: RegistryValueSet, RegistryKey: 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows Defender\Exclusions\Extensions', RegistryValueName: .mdf, RegistryValueData: '0', InitiatingProcessFileName: MsMpEng.exe}
+  - name: A protection turned back on, another Defender setting, and an exclusion removed
+    expect: no_alert
+    rows:
+      DeviceRegistryEvents:
+        - {Timestamp: -4m, ReportId: 8607, DeviceId: a1b2c3d4e5, ActionType: RegistryValueSet, RegistryKey: 'HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows Defender', RegistryValueName: DisableAntiSpyware, RegistryValueData: '0', InitiatingProcessFileName: reg.exe}
+        - {Timestamp: -4m, ReportId: 8608, DeviceId: a1b2c3d4e5, ActionType: RegistryValueSet, RegistryKey: 'HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows Defender\Scan', RegistryValueName: ScheduleDay, RegistryValueData: '1', InitiatingProcessFileName: reg.exe}
+        - {Timestamp: -4m, ReportId: 8609, DeviceId: a1b2c3d4e5, ActionType: RegistryValueDeleted, RegistryKey: 'HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows Defender\Exclusions\Paths', RegistryValueName: 'C:\Users\Public', InitiatingProcessFileName: reg.exe}

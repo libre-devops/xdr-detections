@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+#
+# Microsoft Entra ID Protection scores each sign-in's risk from what it knows: an address used by
+# attackers, an impossible journey, a token that looks replayed. A tenant with a risk policy blocks
+# a high risk sign-in or asks it for MFA; one that got in anyway either passed the challenge or
+# met no policy. RiskLevelAggregated is 100 for high, as Microsoft documents it.
+display_name: High risk sign-in that succeeded
+description: >-
+  A sign-in Microsoft Entra ID Protection scored as high risk succeeded: it passed whatever the
+  risk policy asked of it, or no policy applied.
+status: enabled
+frequency: PT1H
+query: |
+  EntraIdSignInEvents
+  | where ErrorCode == 0 and RiskLevelAggregated == 100 and isnotempty(AccountObjectId)
+  | summarize SignIns = count(), arg_min(Timestamp, ReportId, Country, Application, RiskState,
+      RiskEventTypes, UserAgent) by AccountObjectId, AccountUpn, IPAddress
+  | project Timestamp, ReportId, AccountUpn, AccountObjectId, IPAddress, Country, Application,
+      RiskEventTypes, RiskState, UserAgent, SignIns
+alert:
+  severity: medium
+  recommended_actions: >-
+    Read the risk detections on the sign-in in Entra ID Protection, and ask the user whether it
+    was them. If not, revoke the account's sessions and reset its password. If no risk policy
+    applied, that is the gap to close.
+  mitre:
+    - tactic: InitialAccess
+      techniques:
+        - technique: T1078
+          sub_techniques: [T1078.004]
+  custom_details:
+    RiskDetections: RiskEventTypes
+    RiskState: RiskState
+    Application: Application
+    Country: Country
+    UserAgent: UserAgent
+  entity_mappings:
+    accounts:
+      - upn_column: AccountUpn
+        aad_user_id_column: AccountObjectId
+    ips:
+      - address_column: IPAddress
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Entra ID P2"
+  false_positives:
+    - "A user travelling, or on a new VPN or anonymising service, who then passed MFA: they will confirm it, and the device and browser are their usual ones."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-entraidsigninevents-table
+    - https://learn.microsoft.com/entra/id-protection/concept-identity-protection-risks
+    - https://attack.mitre.org/techniques/T1078/004/

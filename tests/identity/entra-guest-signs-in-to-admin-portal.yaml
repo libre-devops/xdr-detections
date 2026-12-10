@@ -1,0 +1,28 @@
+# c44b4083-3bb0-49c1-b47d-974e53cbdf3c is the Azure portal, and 14d82eec-204b-4c2f-b7e8-296a70dab67e
+# the Microsoft Graph command line tools.
+cases:
+  - name: A guest opens the Azure portal, and signs in with Microsoft Graph PowerShell
+    expect: alert
+    count: 2
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -30m, ReportId: g-1, ErrorCode: 0, IsGuestUser: true, AccountUpn: sam_fabrikam.com#EXT#@contoso.onmicrosoft.com, AccountObjectId: c1000000-0000-4000-8000-000000000001, IPAddress: 203.0.113.110, Country: US, Application: Azure Portal, ApplicationId: c44b4083-3bb0-49c1-b47d-974e53cbdf3c}
+        - {Timestamp: -28m, ReportId: g-2, ErrorCode: 0, IsGuestUser: true, AccountUpn: sam_fabrikam.com#EXT#@contoso.onmicrosoft.com, AccountObjectId: c1000000-0000-4000-8000-000000000001, IPAddress: 203.0.113.110, Country: US, Application: Azure Portal, ApplicationId: c44b4083-3bb0-49c1-b47d-974e53cbdf3c}
+        - {Timestamp: -20m, ReportId: g-3, ErrorCode: 0, IsGuestUser: true, AccountUpn: sam_fabrikam.com#EXT#@contoso.onmicrosoft.com, AccountObjectId: c1000000-0000-4000-8000-000000000001, IPAddress: 203.0.113.110, Country: US, Application: Microsoft Graph Command Line Tools, ApplicationId: 14D82EEC-204B-4C2F-B7E8-296A70DAB67E}
+  - name: A member of the organisation opens the Azure portal
+    expect: no_alert
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -30m, ReportId: m-1, ErrorCode: 0, IsGuestUser: false, AccountUpn: adm-ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, IPAddress: 198.51.100.7, Country: GB, Application: Azure Portal, ApplicationId: c44b4083-3bb0-49c1-b47d-974e53cbdf3c}
+  - name: A guest opens Teams and a shared site
+    description: What guests are invited for.
+    expect: no_alert
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -30m, ReportId: t-1, ErrorCode: 0, IsGuestUser: true, AccountUpn: sam_fabrikam.com#EXT#@contoso.onmicrosoft.com, AccountObjectId: c1000000-0000-4000-8000-000000000001, IPAddress: 203.0.113.110, Country: US, Application: Microsoft Teams, ApplicationId: 1fec8e78-bce4-4aaf-ab1b-5451cc387264}
+        - {Timestamp: -30m, ReportId: t-2, ErrorCode: 0, IsGuestUser: true, AccountUpn: sam_fabrikam.com#EXT#@contoso.onmicrosoft.com, AccountObjectId: c1000000-0000-4000-8000-000000000001, IPAddress: 203.0.113.110, Country: US, Application: Office 365 SharePoint Online, ApplicationId: 00000003-0000-0ff1-ce00-000000000000}
+  - name: A guest is refused at the Azure portal
+    expect: no_alert
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -30m, ReportId: r-1, ErrorCode: 53003, IsGuestUser: true, AccountUpn: sam_fabrikam.com#EXT#@contoso.onmicrosoft.com, AccountObjectId: c1000000-0000-4000-8000-000000000001, IPAddress: 203.0.113.110, Country: US, Application: Azure Portal, ApplicationId: c44b4083-3bb0-49c1-b47d-974e53cbdf3c}

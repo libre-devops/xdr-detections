@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+#
+# Legacy authentication (IMAP, POP, SMTP AUTH, Exchange ActiveSync with a password and the rest)
+# sends a password and nothing else, so it cannot be asked for MFA: a password from a spray or a
+# breach is enough. Microsoft's Conditional Access names two kinds of modern client, Browser and
+# Mobile apps and desktop clients; any other client a sign-in names is legacy. A tenant that blocks
+# legacy authentication should never see one succeed, so each is a gap in the policy or an
+# exception someone is using.
+display_name: Successful sign-in over legacy authentication
+description: >-
+  An account signed in with a legacy client (IMAP, POP, SMTP AUTH or another that cannot be asked
+  for MFA): a password alone got in.
+status: enabled
+frequency: PT1H
+query: |
+  EntraIdSignInEvents
+  | where ErrorCode == 0 and isnotempty(ClientAppUsed) and isnotempty(AccountObjectId)
+  | where ClientAppUsed !in~ ("Browser", "Mobile Apps and Desktop clients")
+  | summarize SignIns = count(), arg_min(Timestamp, ReportId, IPAddress, Country, Application,
+      UserAgent) by AccountObjectId, AccountUpn, ClientAppUsed
+  | project Timestamp, ReportId, AccountUpn, AccountObjectId, IPAddress, Country, ClientAppUsed,
+      Application, UserAgent, SignIns
+alert:
+  severity: medium
+  recommended_actions: >-
+    Find what signed in: a device or application still set up with a password (a scanner, a
+    mailbox on an old phone), or someone else. If it is not the user's own, reset the password. In
+    either case close the gap: block legacy authentication for the account with Conditional Access.
+  mitre:
+    - tactic: InitialAccess
+      techniques:
+        - technique: T1078
+          sub_techniques: [T1078.004]
+  custom_details:
+    Client: ClientAppUsed
+    Application: Application
+    UserAgent: UserAgent
+    SignIns: SignIns
+    Country: Country
+  entity_mappings:
+    accounts:
+      - upn_column: AccountUpn
+        aad_user_id_column: AccountObjectId
+    ips:
+      - address_column: IPAddress
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Entra ID P2"
+  false_positives:
+    - "A printer, scanner or line of business application that sends mail with SMTP AUTH, or a mailbox excepted from the policy: the same account, address and client every day. Leave it out with an exclusion that says why, until it is moved."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-entraidsigninevents-table
+    - https://learn.microsoft.com/entra/identity/conditional-access/concept-conditional-access-conditions
+    - https://attack.mitre.org/techniques/T1078/004/

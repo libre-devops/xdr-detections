@@ -1,0 +1,33 @@
+# The hunt reads 30 days, and asks about the last day.
+cases:
+  - name: An account that always signs in from Britain signs in from the Netherlands
+    expect: rows
+    count: 1
+    columns: [AccountUpn, AccountObjectId, Country, SignIns, FirstSeen, Addresses, Applications]
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -20d, ErrorCode: 0, AccountUpn: user01@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, Country: GB, IPAddress: 198.51.100.7, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+        - {Timestamp: -5d, ErrorCode: 0, AccountUpn: user01@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, Country: GB, IPAddress: 198.51.100.7, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+        - {Timestamp: -3h, ErrorCode: 0, AccountUpn: user01@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, Country: NL, IPAddress: 203.0.113.140, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+        - {Timestamp: -2h, ErrorCode: 0, AccountUpn: user01@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, Country: NL, IPAddress: 203.0.113.140, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+        - {Timestamp: -1h, ErrorCode: 0, AccountUpn: user01@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, Country: GB, IPAddress: 198.51.100.7, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+  - name: An account back in a country it signed in from two weeks ago
+    expect: no_rows
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -20d, ErrorCode: 0, AccountUpn: user02@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000002, Country: GB, IPAddress: 198.51.100.7, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+        - {Timestamp: -14d, ErrorCode: 0, AccountUpn: user02@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000002, Country: FR, IPAddress: 192.0.2.70, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+        - {Timestamp: -3h, ErrorCode: 0, AccountUpn: user02@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000002, Country: FR, IPAddress: 192.0.2.71, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+  - name: A new starter's first sign-ins
+    description: "No history to compare with: every country is new to an account made today."
+    expect: no_rows
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -5h, ErrorCode: 0, AccountUpn: user03@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000003, Country: GB, IPAddress: 198.51.100.7, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+        - {Timestamp: -3h, ErrorCode: 0, AccountUpn: user03@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000003, Country: NL, IPAddress: 203.0.113.140, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+  - name: A sign-in from a new country that was refused
+    expect: no_rows
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -20d, ErrorCode: 0, AccountUpn: user04@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000004, Country: GB, IPAddress: 198.51.100.7, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+        - {Timestamp: -3h, ErrorCode: 53003, AccountUpn: user04@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000004, Country: NL, IPAddress: 203.0.113.140, Application: Office 365 Exchange Online, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}

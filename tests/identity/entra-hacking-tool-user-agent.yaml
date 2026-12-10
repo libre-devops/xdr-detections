@@ -1,0 +1,29 @@
+# 04b07795-8ddb-461a-bbee-02f9e1bf7b46 is the Azure CLI, which the rule's expected list leaves out.
+cases:
+  - name: A Python script and AzureHound sign in as users
+    expect: alert
+    count: 2
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -30m, ReportId: u-1, ErrorCode: 0, UserAgent: python-requests/2.31.0, AccountUpn: ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, IPAddress: 203.0.113.100, Country: NL, Application: Azure Active Directory PowerShell, ApplicationId: 1b730954-1685-4b74-9bfd-dac224a7b894}
+        - {Timestamp: -29m, ReportId: u-2, ErrorCode: 0, UserAgent: python-requests/2.31.0, AccountUpn: ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, IPAddress: 203.0.113.100, Country: NL, Application: Azure Active Directory PowerShell, ApplicationId: 1b730954-1685-4b74-9bfd-dac224a7b894}
+        - {Timestamp: -20m, ReportId: u-3, ErrorCode: 0, UserAgent: azurehound/v2.1.7, AccountUpn: blake@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000002, IPAddress: 203.0.113.101, Country: US, Application: Microsoft Graph Command Line Tools, ApplicationId: 14d82eec-204b-4c2f-b7e8-296a70dab67e}
+  - name: A browser, and an application that says what it is
+    expect: no_alert
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -30m, ReportId: w-1, ErrorCode: 0, UserAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36', AccountUpn: ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, IPAddress: 198.51.100.7, Country: GB, ApplicationId: 00000002-0000-0ff1-ce00-000000000000}
+        - {Timestamp: -30m, ReportId: w-2, ErrorCode: 0, UserAgent: 'Microsoft Office/16.0 (Windows NT 10.0; Microsoft Outlook 16.0.17928; Pro)', AccountUpn: ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, IPAddress: 198.51.100.7, Country: GB, ApplicationId: d3590ed6-52b3-4102-aeff-aad2292ab01c}
+        - {Timestamp: -30m, ReportId: w-3, ErrorCode: 0, UserAgent: 'libcurl-client/1.0 Teams', AccountUpn: ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, IPAddress: 198.51.100.7, Country: GB, ApplicationId: 1fec8e78-bce4-4aaf-ab1b-5451cc387264}
+  - name: An administrator runs az login
+    description: The Azure CLI names python-requests itself, and is left out by its application ID.
+    expect: no_alert
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -30m, ReportId: z-1, ErrorCode: 0, UserAgent: python-requests/2.32.3, AccountUpn: adm-ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, IPAddress: 198.51.100.7, Country: GB, Application: Microsoft Azure CLI, ApplicationId: 04b07795-8DDB-461A-BBEE-02F9E1BF7B46}
+  - name: A script that fails to sign in
+    description: Nothing got in. The spray rules count the failures.
+    expect: no_alert
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -30m, ReportId: x-1, ErrorCode: 50126, UserAgent: python-requests/2.31.0, AccountUpn: ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000001, IPAddress: 203.0.113.100, Country: NL, ApplicationId: 1b730954-1685-4b74-9bfd-dac224a7b894}

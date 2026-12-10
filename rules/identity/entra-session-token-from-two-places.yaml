@@ -1,0 +1,78 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+#
+# A session token (a cookie, or a refresh token) stolen from a browser or lifted by a phishing
+# proxy is used from wherever the thief is, with MFA already passed. Entra ID gives every sign-in
+# of one session the same SessionId, so one session seen from two countries within an hour is a
+# session in two places at once. Countries, not addresses: a phone moving between Wi-Fi and its
+# mobile network changes address many times a day.
+display_name: One session used from two countries within an hour
+description: >-
+  One sign-in session was used from two countries within an hour: its token may have been stolen
+  and replayed from somewhere else, with MFA already passed.
+status: enabled
+frequency: PT1H
+query: |
+  let signIns = EntraIdSignInEvents
+      | where ErrorCode == 0 and isnotempty(SessionId) and isnotempty(Country)
+          and isnotempty(AccountObjectId);
+  // Only the sessions seen in two countries are compared event by event: the rest are most of
+  // the table, and a session's sign-ins are paired with each other below.
+  let moved = signIns
+      | summarize Countries = dcount(Country) by SessionId
+      | where Countries > 1
+      | project SessionId;
+  let sessions = signIns
+      | where SessionId in (moved)
+      | project Timestamp, ReportId, SessionId, AccountObjectId, AccountUpn, IPAddress, Country,
+          Application, UserAgent;
+  sessions
+  | join kind=inner (
+      sessions
+      | project SessionId, EarlierAt = Timestamp, EarlierAddress = IPAddress,
+          EarlierCountry = Country
+    ) on SessionId
+  | where Country != EarlierCountry and EarlierAt < Timestamp and Timestamp - EarlierAt <= 1h
+  | summarize arg_min(Timestamp, *) by SessionId
+  | project Timestamp, ReportId, AccountUpn, AccountObjectId, SessionId, IPAddress, Country,
+      EarlierAddress, EarlierCountry, EarlierAt, Application, UserAgent
+alert:
+  severity: high
+  recommended_actions: >-
+    Work out which of the two places is the user: their usual address, device and browser. If the
+    other is not a VPN or proxy of yours, revoke the account's sessions, reset its password, and
+    look at what the session did from there: mail rules, new MFA methods and consents first.
+  mitre:
+    - tactic: LateralMovement
+      techniques:
+        - technique: T1550
+          sub_techniques: [T1550.004]
+    - tactic: CredentialAccess
+      techniques: [T1539]
+  custom_details:
+    Country: Country
+    EarlierCountry: EarlierCountry
+    EarlierAt: EarlierAt
+    Application: Application
+    UserAgent: UserAgent
+  entity_mappings:
+    accounts:
+      - upn_column: AccountUpn
+        aad_user_id_column: AccountObjectId
+    ips:
+      # Where the session moved to, then where it was before.
+      - address_column: IPAddress
+      - address_column: EarlierAddress
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Entra ID P2"
+  false_positives:
+    - "A VPN or secure web gateway that leaves from another country, switched on or off within the session: one of the two addresses is the provider's."
+    - "A user near a border, or on a mobile network that leaves from another country."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-entraidsigninevents-table
+    - https://attack.mitre.org/techniques/T1550/004/
+    - https://attack.mitre.org/techniques/T1539/

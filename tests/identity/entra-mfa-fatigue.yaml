@@ -1,0 +1,94 @@
+# 50074 and 500121 are MFA challenges the user did not pass; 0 is a sign-in that succeeded.
+cases:
+  - name: Six prompts denied, then one approved
+    description: One alert, for the first sign-in that got through, not one for each that follows.
+    expect: alert
+    count: 1
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -40m, ReportId: d-0, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000097, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -35m, ReportId: d-1, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000097, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -30m, ReportId: d-2, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000097, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -25m, ReportId: d-3, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000097, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -20m, ReportId: d-4, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000097, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -15m, ReportId: d-5, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000097, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -8m, ReportId: d-in, ErrorCode: 0, IPAddress: 203.0.113.60, Country: NL, AccountUpn: ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000097, AuthenticationRequirement: multiFactorAuthentication, Application: Office 365 Exchange Online}
+        - {Timestamp: -6m, ReportId: d-in2, ErrorCode: 0, IPAddress: 203.0.113.60, Country: NL, AccountUpn: ash@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000097, AuthenticationRequirement: multiFactorAuthentication, Application: Office 365 Exchange Online}
+  - name: Challenges not passed, by the documented code
+    expect: alert
+    count: 1
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -30m, ReportId: c-0, ErrorCode: 50074, IPAddress: 203.0.113.60, Country: NL, AccountUpn: blake@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000098, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -25m, ReportId: c-1, ErrorCode: 50074, IPAddress: 203.0.113.60, Country: NL, AccountUpn: blake@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000098, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -20m, ReportId: c-2, ErrorCode: 50074, IPAddress: 203.0.113.60, Country: NL, AccountUpn: blake@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000098, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -15m, ReportId: c-3, ErrorCode: 50074, IPAddress: 203.0.113.60, Country: NL, AccountUpn: blake@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000098, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -10m, ReportId: c-4, ErrorCode: 50074, IPAddress: 203.0.113.60, Country: NL, AccountUpn: blake@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000098, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -3m, ReportId: c-in, ErrorCode: 0, IPAddress: 203.0.113.60, Country: NL, AccountUpn: blake@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000098, AuthenticationRequirement: multiFactorAuthentication, Application: Office 365 Exchange Online}
+  - name: Four prompts denied, then one approved
+    description: "Under the threshold: a person without their phone to hand."
+    expect: no_alert
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -30m, ReportId: f-0, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: casey@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000099, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -25m, ReportId: f-1, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: casey@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000099, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -20m, ReportId: f-2, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: casey@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000099, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -15m, ReportId: f-3, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: casey@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000099, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -3m, ReportId: f-in, ErrorCode: 0, IPAddress: 203.0.113.60, Country: NL, AccountUpn: casey@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000099, AuthenticationRequirement: multiFactorAuthentication, Application: Office 365 Exchange Online}
+  - name: Six prompts denied and none approved
+    description: "The user held out, so nobody got in: the spray rules watch the password."
+    expect: no_alert
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -40m, ReportId: n-0, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: drew@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000100, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -35m, ReportId: n-1, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: drew@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000100, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -30m, ReportId: n-2, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: drew@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000100, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -25m, ReportId: n-3, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: drew@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000100, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -20m, ReportId: n-4, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: drew@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000100, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -15m, ReportId: n-5, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: drew@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000100, AuthenticationRequirement: multiFactorAuthentication}
+  - name: Approved first, denied afterwards
+    expect: no_alert
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -50m, ReportId: a-in, ErrorCode: 0, IPAddress: 203.0.113.60, Country: NL, AccountUpn: ellis@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000101, AuthenticationRequirement: multiFactorAuthentication, Application: Office 365 Exchange Online}
+        - {Timestamp: -40m, ReportId: a-0, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: ellis@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000101, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -35m, ReportId: a-1, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: ellis@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000101, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -30m, ReportId: a-2, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: ellis@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000101, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -25m, ReportId: a-3, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: ellis@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000101, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -20m, ReportId: a-4, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: ellis@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000101, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -15m, ReportId: a-5, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: ellis@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000101, AuthenticationRequirement: multiFactorAuthentication}
+  - name: Six prompts over three hours, then one approved
+    description: Only two fall in the hour before the approval.
+    expect: no_alert
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -200m, ReportId: w-0, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: frankie@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000102, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -170m, ReportId: w-1, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: frankie@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000102, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -140m, ReportId: w-2, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: frankie@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000102, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -110m, ReportId: w-3, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: frankie@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000102, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -80m, ReportId: w-4, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: frankie@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000102, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -50m, ReportId: w-5, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: frankie@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000102, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -10m, ReportId: w-in, ErrorCode: 0, IPAddress: 203.0.113.60, Country: NL, AccountUpn: frankie@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000102, AuthenticationRequirement: multiFactorAuthentication, Application: Office 365 Exchange Online}
+  - name: One account is prompted, another signs in
+    expect: no_alert
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -40m, ReportId: o-0, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: gray@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000103, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -35m, ReportId: o-1, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: gray@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000103, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -30m, ReportId: o-2, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: gray@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000103, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -25m, ReportId: o-3, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: gray@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000103, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -20m, ReportId: o-4, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: gray@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000103, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -15m, ReportId: o-5, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: gray@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000103, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -5m, ReportId: o-in, ErrorCode: 0, IPAddress: 203.0.113.60, Country: NL, AccountUpn: harper@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000104, AuthenticationRequirement: multiFactorAuthentication, Application: Office 365 Exchange Online}
+  - name: Six prompts denied, then a sign-in that needed no MFA
+    description: "No challenge was passed: nothing was approved."
+    expect: no_alert
+    rows:
+      EntraIdSignInEvents:
+        - {Timestamp: -40m, ReportId: s-0, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: indy@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000105, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -35m, ReportId: s-1, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: indy@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000105, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -30m, ReportId: s-2, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: indy@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000105, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -25m, ReportId: s-3, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: indy@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000105, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -20m, ReportId: s-4, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: indy@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000105, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -15m, ReportId: s-5, ErrorCode: 500121, IPAddress: 203.0.113.60, Country: NL, AccountUpn: indy@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000105, AuthenticationRequirement: multiFactorAuthentication}
+        - {Timestamp: -5m, ReportId: s-in, ErrorCode: 0, IPAddress: 203.0.113.60, Country: NL, AccountUpn: indy@contoso.com, AccountObjectId: a1000000-0000-4000-8000-000000000105, AuthenticationRequirement: singleFactorAuthentication, Application: Office 365 Exchange Online}
