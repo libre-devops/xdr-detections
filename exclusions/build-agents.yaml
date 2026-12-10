@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/exclusions.schema.json
+#
+# An example to copy, and to delete in your own copy of this repository: the build agents fetch the
+# internal CA's revocation lists with certutil on every build. An exclusion leaves a host out of the
+# whole rule, so it is narrowed to the column that names the host, and it ends: renew it with a new
+# date and reason when it does, or let it lapse. tests/endpoint/lolbin-remote-download.yaml shows
+# what it leaves out, and what it does not.
+exclusions:
+  - kind: hosts
+    values: [build-agent-01.contoso.com, build-agent-02.contoso.com]
+    rules: [lolbin-remote-download]
+    reason: >-
+      The build agents fetch the internal CA's certificate revocation lists with certutil
+      -urlcache on every build.
+    expires: "2027-06-30"
+    ticket: CHG0040123
+    columns: [DeviceName]

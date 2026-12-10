@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/custom-detection.schema.json
 #
 # A Global Administrator, or one of the roles that can make one (Privileged Role Administrator,
 # Privileged Authentication Administrator), controls the whole tenant. An attacker who gets one
@@ -51,3 +51,16 @@ alert:
       - upn_column: Member
     ips:
       - address_column: IPAddress
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Cloud Apps, with the Microsoft 365 app connector"
+  false_positives:
+    - "A planned assignment through PIM, approved by an access review or a ticket."
+    - "A new administrator joining, or a break-glass account being checked."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-cloudappevents-table
+    - https://attack.mitre.org/techniques/T1098/003/

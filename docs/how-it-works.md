@@ -60,7 +60,10 @@ names anything in a continuous rule that Defender would not run continuously (se
 Libre DevOps command line, runs its own checks in `just lint`: values Terraform reads differently
 from what was meant (`on`, `yes`, dates), a misspelt key, with the key meant, and the same
 continuous rule limits (`ldo xdr detections check`), which the two tools agree on finding for
-finding. Each places a problem at its line and column in the rule's file. None of this needs a
+finding. `ldo xdr detections check` also checks each `ActionType` a rule or hunt compares against
+the list of each table's action types (fetched by `scripts/detections_check.py` into `.cache/`
+once a day, and used from there when it cannot be fetched), and each exclusion against the rules
+and the calendar. Each places a problem at its line and column in the file. None of this needs a
 tenant, so it runs on every save if you like, and first in CI.
 
 ### Kusto engine: the Docker container
@@ -144,10 +147,12 @@ sequenceDiagram
 ## Where Terraform comes in
 
 The module, [libre-devops/xdr-custom-detection-rules/msgraph](https://registry.terraform.io/modules/libre-devops/xdr-custom-detection-rules/msgraph)
-4.0.0, reads every YAML file under `rules/`. Each rule's file name is its id, and its first folder
+4.1.0, reads every YAML file under `rules/`. Each rule's file name is its id, and its first folder
 its category. The module checks each rule and turns it into a request to Microsoft Graph's
 `security/rules/detectionRules`. Its own baseline rules are off (`baseline_enabled = false`), so
-nothing reaches the tenant without its tests in this repository.
+nothing reaches the tenant without its tests in this repository. It also reads `exclusions/`,
+ending each tuned rule's query with a line that leaves the excluded entities out, until the day
+each exclusion ends, and keeps each rule's `metadata` out of what it sends.
 
 ```mermaid
 flowchart TB

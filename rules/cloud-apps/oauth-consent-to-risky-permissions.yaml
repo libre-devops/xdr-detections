@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/custom-detection.schema.json
 #
 # Consent phishing asks a user to grant an app access to their mail or files, and the app then
 # reads them through Graph, with no password and past MFA. Reading the scopes granted from the
@@ -51,3 +51,17 @@ alert:
       - oauth_app_id_column: OAuthAppId
     ips:
       - address_column: IPAddress
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Cloud Apps, with the Microsoft 365 app connector"
+  false_positives:
+    - "An administrator consenting for the organisation to a line of business app that passed app review: check the publisher and the request."
+    - "A user consenting to a well-known add-in, such as a scheduling assistant or a mail client, that asks for mail or file access."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-cloudappevents-table
+    - https://attack.mitre.org/techniques/T1528/
+    - https://attack.mitre.org/techniques/T1566/002/

@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/exclusions.schema.json
+#
+# Copy this into exclusions/, one file for each reason, named for what it leaves out. An exclusion
+# leaves an entity out of the rules it names, until the end of the day it expires: tune the query
+# first, and write one only when what it does cannot tell the entity apart. Add a test case to each
+# rule it names showing what it leaves out, and one showing what it does not.
+exclusions:
+  # One of the entity mapping groups: accounts, hosts, ips, files, urls, mailboxes and the rest.
+  - kind: hosts
+    # Matched whole, in any case.
+    values: [replace-me.contoso.com]
+    # The rules' ids (file names), or ["*"] for every rule that maps this kind.
+    rules: [replace-me]
+    # Why it is safe to leave out: what the next person needs to judge whether it still is.
+    reason: Replace me with why this host does what the rule looks for, legitimately.
+    # The last day it applies, quoted. Keep it close: renew it with a new date and reason.
+    expires: "2027-06-30"
+    # The change or ticket that agreed it.
+    ticket: CHG0000000
+    # Optional: only these columns, of those the rule maps as this kind.
+    columns: [DeviceName]

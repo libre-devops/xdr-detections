@@ -19,7 +19,7 @@ yourself, import the same version:
 or install it as you would any module:
 
 ```powershell
-Install-PSResource -Name LibreDevOpsHelpers -Version 3.3.0 -Scope CurrentUser
+Install-PSResource -Name LibreDevOpsHelpers -Version 3.4.0 -Scope CurrentUser
 Import-Module LibreDevOpsHelpers
 ```
 
@@ -66,6 +66,26 @@ File                                    Line Column Severity Rule               
 ```
 
 [Continuous rules](how-it-works.md#continuous-nrt-rules) lists the limits.
+
+### Action types and exclusions
+
+The gate then checks each `ActionType` a rule or a hunt compares against Defender's list of each
+table's action types, the copy `just lint` keeps in `.cache/` (without it, the check is skipped
+with a warning), and each exclusion in [exclusions/](../exclusions) against the rules and the
+calendar, as `just lint` does with ldo. A value Defender never writes is named with the one meant:
+
+```text
+[ERROR] [Test-LdoDetectionRule] Detection rule: rules/identity/sid-history-changed.yaml:17:25: "SID History changed" is not an action type of IdentityDirectoryEvents, as Defender's schema lists them: did you mean "SID-History changed"? (action-type)
+```
+
+Given a folder of some of the rules, the gate checks only those, as an exclusion names rules from
+the whole repository: add `-HuntPath ./hunts` or `-ExclusionPath ./exclusions` to check those as
+well. `Get-LdoDetectionRuleQuery` gives each rule's query as it is deployed, with its exclusions
+appended as the module appends them:
+
+```powershell
+(Get-LdoDetectionRuleQuery -Path ./rules/endpoint/lolbin-remote-download.yaml -ExclusionPath ./exclusions).Query
+```
 
 ### YAML and the schema, with line and column
 
@@ -158,7 +178,8 @@ administrator has consented the delegated permission for the application you sig
 The tests prove a rule tells the attack from its lookalikes; only the tenant's data shows how
 noisy it is. The pull request template asks how many alerts each new rule would have raised over
 the last 30 days, and [scripts/Measure-DetectionRule.ps1](../scripts/Measure-DetectionRule.ps1)
-counts them, running each rule's query in advanced hunting with a `summarize` on its end:
+counts them, running each rule's query in advanced hunting as it is deployed, with its
+exclusions, and a `summarize` on its end (`-ExclusionPath @()` counts a query as written):
 
 ```powershell
 Connect-AzAccount -Tenant 00000000-0000-0000-0000-000000000000

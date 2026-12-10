@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/custom-detection.schema.json
 #
 # Why this rule exists, in a sentence or two: the behaviour, why it matters, and what keeps the
 # legitimate lookalikes out. The next person to tune it reads this first.
@@ -32,3 +32,19 @@ alert:
       - name_column: AccountName
         nt_domain_column: AccountDomain
         sid_column: AccountSid
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  # When to look at the rule again: still needed, still firing on what it should. Quoted.
+  review_by: "2027-06-30"
+  # The products whose data its tables come from.
+  licences:
+    - "Microsoft Defender for Endpoint"
+  # What makes it fire on benign activity, and how to tell it apart: what triage checks first.
+  false_positives:
+    - "Replace me: the benign activity this rule can fire on, and how to tell it apart."
+  # Each table's page, each ATT&CK technique, and any write-up the logic follows.
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-deviceprocessevents-table
+    - https://attack.mitre.org/techniques/T1204/

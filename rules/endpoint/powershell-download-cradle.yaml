@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/custom-detection.schema.json
 #
 # A download cradle fetches a script and runs it straight from memory (IEX of DownloadString, or of
 # Invoke-WebRequest), so nothing touches the disk for antivirus to scan. Some installers are
@@ -46,3 +46,17 @@ alert:
         sid_column: AccountSid
     urls:
       - address_column: Url
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Endpoint"
+  false_positives:
+    - "A developer tool or package manager whose documented install is iex (iwr ...), such as Chocolatey's."
+    - "An administrator's own script pulling a module from an internal server."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-deviceprocessevents-table
+    - https://attack.mitre.org/techniques/T1059/001/
+    - https://attack.mitre.org/techniques/T1105/

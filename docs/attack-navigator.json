@@ -1,0 +1,853 @@
+{
+  "name": "xdr-detections",
+  "versions": {
+    "attack": "20",
+    "navigator": "5.3.2",
+    "layer": "4.5"
+  },
+  "domain": "enterprise-attack",
+  "description": "What this repository's rules and hunts detect of Enterprise ATT&CK, and what coverage/plan.yaml plans. Written by just catalogue: do not edit it by hand.",
+  "sorting": 0,
+  "layout": {
+    "layout": "side",
+    "showID": true,
+    "showName": true,
+    "expandedSubtechniques": "annotated"
+  },
+  "hideDisabled": false,
+  "techniques": [
+    {
+      "techniqueID": "T1003.001",
+      "color": "#66bb6a",
+      "comment": "Rules: mimikatz-command-line. Hunts: lsass-opened-by-rare-process. Planned: lsass-dumped-with-comsvcs (slice 4).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1003.002",
+      "color": "#66bb6a",
+      "comment": "Rules: registry-hives-saved.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1003.003",
+      "color": "#66bb6a",
+      "comment": "Rules: ntds-database-copied.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1003.004",
+      "color": "#66bb6a",
+      "comment": "Rules: registry-hives-saved.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1003.005",
+      "color": "#66bb6a",
+      "comment": "Rules: registry-hives-saved.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1003.006",
+      "color": "#66bb6a",
+      "comment": "Rules: mimikatz-command-line. Planned: directory-replication-by-a-non-domain-controller (slice 3).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1003.008",
+      "color": "#ffb74d",
+      "comment": "Planned: linux-shadow-file-read (slice 5).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1016",
+      "color": "#66bb6a",
+      "comment": "Rules: discovery-command-burst.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1020",
+      "color": "#ffb74d",
+      "comment": "Planned: flow-sends-data-outside (slice 8).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1021.001",
+      "color": "#64b5f6",
+      "comment": "Hunts: account-on-many-new-devices.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1021.002",
+      "color": "#66bb6a",
+      "comment": "Rules: psexec-service-on-target, remote-command-output-to-admin-share. Hunts: account-on-many-new-devices. Planned: named-pipe-of-attack-frameworks (slice 4), service-created-on-another-device (slice 4).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1021.006",
+      "color": "#ffb74d",
+      "comment": "Planned: winrm-remote-shell (slice 4).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1027.006",
+      "color": "#ffb74d",
+      "comment": "Planned: html-attachment-from-outside (slice 7).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1027.010",
+      "color": "#ffb74d",
+      "comment": "Planned: obfuscated-powershell (slice 4).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1033",
+      "color": "#66bb6a",
+      "comment": "Rules: discovery-command-burst.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1036",
+      "color": "#64b5f6",
+      "comment": "Hunts: first-seen-untrusted-binary.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1047",
+      "color": "#66bb6a",
+      "comment": "Rules: remote-command-output-to-admin-share, wmi-event-subscription-created. Planned: wmi-starts-a-process-remotely (slice 4).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1048",
+      "color": "#66bb6a",
+      "comment": "Rules: rclone-exfiltration.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1049",
+      "color": "#66bb6a",
+      "comment": "Rules: discovery-command-burst.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1053.003",
+      "color": "#ffb74d",
+      "comment": "Planned: linux-cron-runs-a-download (slice 5).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1053.005",
+      "color": "#66bb6a",
+      "comment": "Rules: scheduled-task-runs-script-host. Planned: rare-scheduled-task-commands (slice 4).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1056.002",
+      "color": "#ffb74d",
+      "comment": "Planned: macos-fake-password-prompt (slice 6).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1059",
+      "color": "#64b5f6",
+      "comment": "Hunts: rare-parent-of-shell.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1059.001",
+      "color": "#66bb6a",
+      "comment": "Rules: powershell-download-cradle. Planned: obfuscated-powershell (slice 4).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1059.004",
+      "color": "#ffb74d",
+      "comment": "Planned: linux-download-piped-to-shell (slice 5), linux-reverse-shell (slice 5), macos-download-piped-to-shell (slice 6), macos-reverse-shell (slice 6).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1068",
+      "color": "#ffb74d",
+      "comment": "Planned: vulnerable-driver-loaded (slice 4).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1069",
+      "color": "#66bb6a",
+      "comment": "Rules: ad-reconnaissance-tooling.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1069.002",
+      "color": "#ffb74d",
+      "comment": "Planned: ldap-query-for-privileged-groups (slice 3), ldap-search-by-an-unusual-process (slice 3), samr-enumeration-burst (slice 3).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1070.003",
+      "color": "#ffb74d",
+      "comment": "Planned: linux-shell-history-cleared (slice 5).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1071",
+      "color": "#64b5f6",
+      "comment": "Hunts: beaconing-at-regular-intervals.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1071.001",
+      "color": "#ffb74d",
+      "comment": "Planned: linux-rare-outbound-from-servers (slice 5).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1078",
+      "color": "#66bb6a",
+      "comment": "Rules: internal-sender-sends-threats, local-administrators-member-added, sign-in-after-password-spray.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1078.002",
+      "color": "#66bb6a",
+      "comment": "Rules: privileged-group-member-added.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1078.004",
+      "color": "#66bb6a",
+      "comment": "Rules: admin-activity-from-anonymous-proxy. Hunts: two-countries-within-an-hour. Planned: entra-break-glass-sign-in (slice 2), entra-conditional-access-failures (slice 2), entra-first-sign-in-from-a-country (slice 2), entra-guest-signs-in-to-admin-portal (slice 2), entra-hacking-tool-user-agent (slice 2), entra-legacy-authentication-success (slice 2), entra-rare-application-sign-ins (slice 2), entra-risky-sign-in-succeeded (slice 2), entra-service-principal-new-address (slice 2), entra-sign-in-after-password-spray (slice 2), entra-unmanaged-device-to-azure-management (slice 2), inbox-rule-after-risky-sign-in (slice 7), one-account-mails-many-outsiders (slice 7), pim-activations-outside-working-hours (slice 8).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1082",
+      "color": "#66bb6a",
+      "comment": "Rules: discovery-command-burst.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1087",
+      "color": "#66bb6a",
+      "comment": "Rules: discovery-command-burst.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1087.002",
+      "color": "#66bb6a",
+      "comment": "Rules: ad-reconnaissance-tooling. Planned: ldap-query-for-privileged-groups (slice 3), ldap-query-for-service-accounts (slice 3), ldap-search-by-an-unusual-process (slice 3), samr-enumeration-burst (slice 3).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1087.004",
+      "color": "#ffb74d",
+      "comment": "Planned: entra-hacking-tool-user-agent (slice 2).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1090",
+      "color": "#66bb6a",
+      "comment": "Rules: tunnelling-service-connection.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1090.003",
+      "color": "#66bb6a",
+      "comment": "Rules: admin-activity-from-anonymous-proxy.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1098",
+      "color": "#66bb6a",
+      "comment": "Rules: kerberos-delegation-changed. Planned: many-passwords-reset-by-one-administrator (slice 8), password-not-required-set (slice 3), sensitive-dacl-changed (slice 3), site-collection-administrator-added (slice 8).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1098.001",
+      "color": "#ffb74d",
+      "comment": "Planned: credential-added-to-an-application (slice 8).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1098.002",
+      "color": "#66bb6a",
+      "comment": "Rules: mailbox-full-access-granted.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1098.003",
+      "color": "#66bb6a",
+      "comment": "Rules: privileged-role-assigned. Planned: application-permission-granted-to-graph (slice 8), guest-given-a-role (slice 8).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1098.004",
+      "color": "#ffb74d",
+      "comment": "Planned: linux-ssh-authorized-keys-written (slice 5).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1098.005",
+      "color": "#ffb74d",
+      "comment": "Planned: authentication-method-added-for-another-user (slice 8).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1098.007",
+      "color": "#66bb6a",
+      "comment": "Rules: local-administrators-member-added, privileged-group-member-added. Hunts: privileged-group-held-briefly.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1105",
+      "color": "#66bb6a",
+      "comment": "Rules: lolbin-remote-download, powershell-download-cradle. Planned: linux-download-piped-to-shell (slice 5), macos-download-piped-to-shell (slice 6).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1110",
+      "color": "#ffb74d",
+      "comment": "Planned: entra-service-principal-credential-failures (slice 2).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1110.001",
+      "color": "#ffb74d",
+      "comment": "Planned: linux-ssh-sign-in-after-failures (slice 5).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1110.003",
+      "color": "#66bb6a",
+      "comment": "Rules: password-spray-from-one-address, sign-in-after-password-spray. Hunts: distributed-password-spray. Planned: entra-password-spray (slice 2), entra-sign-in-after-password-spray (slice 2).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1113",
+      "color": "#ffb74d",
+      "comment": "Planned: macos-screen-captured-by-a-script (slice 6).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1114.002",
+      "color": "#66bb6a",
+      "comment": "Rules: inbox-rule-hides-mail. Planned: app-reads-many-mailboxes (slice 7), content-search-exported (slice 8), mailbox-searched-for-payments-or-passwords (slice 7).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1114.003",
+      "color": "#66bb6a",
+      "comment": "Rules: mail-forwarded-outside. Planned: transport-rule-copies-mail-outside (slice 7).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1127.001",
+      "color": "#ffb74d",
+      "comment": "Planned: msbuild-runs-a-user-project (slice 4).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1134.001",
+      "color": "#66bb6a",
+      "comment": "Rules: kerberos-delegation-changed.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1134.005",
+      "color": "#66bb6a",
+      "comment": "Rules: sid-history-changed.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1136.001",
+      "color": "#ffb74d",
+      "comment": "Planned: local-account-created (slice 4).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1136.002",
+      "color": "#ffb74d",
+      "comment": "Planned: computer-account-created-by-a-user (slice 3).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1197",
+      "color": "#ffb74d",
+      "comment": "Planned: bits-job-runs-a-program (slice 4).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1204.001",
+      "color": "#66bb6a",
+      "comment": "Rules: phishing-link-clicked-through.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1204.002",
+      "color": "#66bb6a",
+      "comment": "Rules: office-writes-executable, risky-attachment-delivered. Hunts: first-seen-untrusted-binary. Planned: program-run-from-a-mounted-image (slice 4).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1218.005",
+      "color": "#66bb6a",
+      "comment": "Rules: lolbin-remote-download.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1218.010",
+      "color": "#66bb6a",
+      "comment": "Rules: lolbin-remote-download.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1218.011",
+      "color": "#ffb74d",
+      "comment": "Planned: rundll32-from-a-user-folder (slice 4).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1219.002",
+      "color": "#66bb6a",
+      "comment": "Rules: remote-access-tool-new-to-device.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1222.001",
+      "color": "#ffb74d",
+      "comment": "Planned: sensitive-dacl-changed (slice 3).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1482",
+      "color": "#66bb6a",
+      "comment": "Rules: ad-reconnaissance-tooling. Planned: domain-trusts-enumerated (slice 3).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1484.001",
+      "color": "#ffb74d",
+      "comment": "Planned: group-policy-settings-changed (slice 3).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1484.002",
+      "color": "#ffb74d",
+      "comment": "Planned: cross-tenant-access-settings-changed (slice 8), domain-federation-changed (slice 8).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1485",
+      "color": "#66bb6a",
+      "comment": "Rules: mass-file-deletion.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1486",
+      "color": "#66bb6a",
+      "comment": "Rules: mass-file-extension-change. Planned: ransom-note-written-to-many-folders (slice 4).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1490",
+      "color": "#66bb6a",
+      "comment": "Rules: shadow-copies-deleted.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1496.001",
+      "color": "#ffb74d",
+      "comment": "Planned: linux-crypto-miner (slice 5).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1505.003",
+      "color": "#ffb74d",
+      "comment": "Planned: linux-web-server-starts-a-shell (slice 5).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1528",
+      "color": "#66bb6a",
+      "comment": "Rules: oauth-consent-to-risky-permissions. Hunts: rare-oauth-app-consents. Planned: entra-device-code-sign-in (slice 2), entra-rare-application-sign-ins (slice 2).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1530",
+      "color": "#64b5f6",
+      "comment": "Hunts: downloads-above-own-baseline. Planned: application-downloads-many-files (slice 8).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1531",
+      "color": "#ffb74d",
+      "comment": "Planned: many-accounts-deleted (slice 8).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1534",
+      "color": "#66bb6a",
+      "comment": "Rules: internal-sender-sends-threats. Planned: one-account-mails-many-outsiders (slice 7).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1539",
+      "color": "#64b5f6",
+      "comment": "Hunts: two-countries-within-an-hour. Planned: entra-session-token-from-two-places (slice 2).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1543.001",
+      "color": "#ffb74d",
+      "comment": "Planned: macos-launch-agent-written (slice 6).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1543.002",
+      "color": "#ffb74d",
+      "comment": "Planned: linux-systemd-unit-from-a-temporary-path (slice 5).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1543.003",
+      "color": "#66bb6a",
+      "comment": "Rules: service-runs-from-user-path. Planned: service-created-on-another-device (slice 4).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1543.004",
+      "color": "#ffb74d",
+      "comment": "Planned: macos-launch-agent-written (slice 6).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1546.003",
+      "color": "#66bb6a",
+      "comment": "Rules: wmi-event-subscription-created.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1546.008",
+      "color": "#ffb74d",
+      "comment": "Planned: accessibility-program-replaced (slice 4).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1546.012",
+      "color": "#ffb74d",
+      "comment": "Planned: image-file-execution-options-debugger (slice 4).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1546.015",
+      "color": "#ffb74d",
+      "comment": "Planned: com-object-hijacked-in-user-hive (slice 4).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1547.001",
+      "color": "#66bb6a",
+      "comment": "Rules: run-key-launches-script-host. Planned: startup-folder-script-written (slice 4).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1547.006",
+      "color": "#ffb74d",
+      "comment": "Planned: linux-kernel-module-loaded-from-a-temporary-path (slice 5).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1547.015",
+      "color": "#ffb74d",
+      "comment": "Planned: macos-login-item-added (slice 6).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1548.001",
+      "color": "#ffb74d",
+      "comment": "Planned: linux-setuid-file-in-a-temporary-folder (slice 5).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1548.002",
+      "color": "#ffb74d",
+      "comment": "Planned: uac-bypass-through-registry (slice 4).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1548.003",
+      "color": "#ffb74d",
+      "comment": "Planned: linux-sudoers-changed (slice 5).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1548.006",
+      "color": "#ffb74d",
+      "comment": "Planned: macos-tcc-database-written (slice 6).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1550.002",
+      "color": "#ffb74d",
+      "comment": "Planned: ntlm-logon-from-an-unusual-device (slice 3).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1550.003",
+      "color": "#66bb6a",
+      "comment": "Rules: kerberos-ticket-tooling.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1550.004",
+      "color": "#ffb74d",
+      "comment": "Planned: entra-session-token-from-two-places (slice 2).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1552.004",
+      "color": "#ffb74d",
+      "comment": "Planned: adfs-dkm-key-read (slice 3).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1553.001",
+      "color": "#ffb74d",
+      "comment": "Planned: macos-gatekeeper-turned-off (slice 6), macos-quarantine-attribute-removed (slice 6).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1553.005",
+      "color": "#ffb74d",
+      "comment": "Planned: program-run-from-a-mounted-image (slice 4).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1555",
+      "color": "#ffb74d",
+      "comment": "Planned: gmsa-password-read (slice 3).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1555.001",
+      "color": "#ffb74d",
+      "comment": "Planned: macos-keychain-dumped (slice 6).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1555.003",
+      "color": "#ffb74d",
+      "comment": "Planned: dpapi-master-keys-accessed (slice 4), macos-browser-and-wallet-data-archived (slice 6).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1555.004",
+      "color": "#ffb74d",
+      "comment": "Planned: dpapi-master-keys-accessed (slice 4).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1556.006",
+      "color": "#ffb74d",
+      "comment": "Planned: authentication-method-added-for-another-user (slice 8).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1556.009",
+      "color": "#ffb74d",
+      "comment": "Planned: conditional-access-policy-changed (slice 8).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1558.001",
+      "color": "#66bb6a",
+      "comment": "Rules: kerberos-ticket-tooling, mimikatz-command-line.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1558.003",
+      "color": "#66bb6a",
+      "comment": "Rules: kerberos-ticket-tooling. Planned: ldap-query-for-service-accounts (slice 3), rare-kerberos-service-ticket-requests (slice 3).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1558.004",
+      "color": "#66bb6a",
+      "comment": "Rules: kerberos-ticket-tooling. Planned: ldap-query-for-accounts-without-preauthentication (slice 3), preauthentication-turned-off (slice 3).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1559",
+      "color": "#ffb74d",
+      "comment": "Planned: named-pipe-of-attack-frameworks (slice 4).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1560.001",
+      "color": "#ffb74d",
+      "comment": "Planned: macos-browser-and-wallet-data-archived (slice 6).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1563.002",
+      "color": "#ffb74d",
+      "comment": "Planned: rdp-session-hijacked (slice 4).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1564.008",
+      "color": "#66bb6a",
+      "comment": "Rules: inbox-rule-hides-mail. Planned: inbox-rule-after-risky-sign-in (slice 7).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1566",
+      "color": "#ffb74d",
+      "comment": "Planned: lookalike-sender-domain (slice 7), reported-phish-still-in-other-inboxes (slice 7).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1566.001",
+      "color": "#66bb6a",
+      "comment": "Rules: office-writes-executable, risky-attachment-delivered. Hunts: rare-attachment-types. Planned: html-attachment-from-outside (slice 7), malware-not-removed-after-delivery (slice 7).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1566.002",
+      "color": "#66bb6a",
+      "comment": "Rules: oauth-consent-to-risky-permissions, phishing-delivered-to-inbox, phishing-link-clicked-through. Hunts: new-sender-domain-link-clicked, rare-oauth-app-consents. Planned: entra-device-code-sign-in (slice 2), qr-code-phishing (slice 7).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1566.003",
+      "color": "#ffb74d",
+      "comment": "Planned: teams-message-from-external-with-link (slice 7).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1567",
+      "color": "#66bb6a",
+      "comment": "Rules: anonymous-links-burst. Planned: flow-sends-data-outside (slice 8).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1567.002",
+      "color": "#66bb6a",
+      "comment": "Rules: rclone-exfiltration. Hunts: downloads-above-own-baseline.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1569.002",
+      "color": "#66bb6a",
+      "comment": "Rules: psexec-service-on-target.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1572",
+      "color": "#66bb6a",
+      "comment": "Rules: tunnelling-service-connection.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1573",
+      "color": "#64b5f6",
+      "comment": "Hunts: beaconing-at-regular-intervals.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1574.001",
+      "color": "#ffb74d",
+      "comment": "Planned: dll-loaded-from-a-user-folder-by-a-signed-program (slice 4).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1574.006",
+      "color": "#ffb74d",
+      "comment": "Planned: linux-ld-preload-written (slice 5), macos-dylib-inserted (slice 6).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1606.002",
+      "color": "#ffb74d",
+      "comment": "Planned: adfs-dkm-key-read (slice 3).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1611",
+      "color": "#ffb74d",
+      "comment": "Planned: linux-container-escape-tooling (slice 5).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1621",
+      "color": "#ffb74d",
+      "comment": "Planned: entra-mfa-fatigue (slice 2).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1649",
+      "color": "#ffb74d",
+      "comment": "Planned: certificate-issued-for-another-account (slice 3).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1684.001",
+      "color": "#ffb74d",
+      "comment": "Planned: lookalike-sender-domain (slice 7), payment-change-requests-from-new-senders (slice 7), reply-to-in-another-domain (slice 7).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1685",
+      "color": "#66bb6a",
+      "comment": "Rules: amsi-bypass-attempt, defender-protection-turned-off. Planned: data-loss-prevention-policy-turned-off (slice 8), defender-settings-changed-in-the-registry (slice 4), linux-defender-turned-off (slice 5), vulnerable-driver-loaded (slice 4).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1685.002",
+      "color": "#66bb6a",
+      "comment": "Rules: audit-logging-turned-off.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1685.005",
+      "color": "#66bb6a",
+      "comment": "Rules: event-log-cleared.",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1685.006",
+      "color": "#ffb74d",
+      "comment": "Planned: linux-system-logs-deleted (slice 5).",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1686.003",
+      "color": "#ffb74d",
+      "comment": "Planned: firewall-opened-from-the-command-line (slice 4).",
+      "enabled": true
+    }
+  ],
+  "legendItems": [
+    {
+      "label": "A rule detects it",
+      "color": "#66bb6a"
+    },
+    {
+      "label": "Only a hunt looks for it",
+      "color": "#64b5f6"
+    },
+    {
+      "label": "Planned: coverage/plan.yaml",
+      "color": "#ffb74d"
+    }
+  ],
+  "showTacticRowBackground": false,
+  "selectTechniquesAcrossTactics": true,
+  "selectSubtechniquesWithParent": false,
+  "metadata": [
+    {
+      "name": "ATT&CK",
+      "value": "Enterprise 20.1"
+    }
+  ]
+}

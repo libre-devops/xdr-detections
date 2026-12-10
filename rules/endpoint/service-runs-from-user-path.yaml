@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/custom-detection.schema.json
 #
 # A service starts with the device, as SYSTEM, from the ImagePath in its registry key. Installers
 # put that in Program Files or System32; an intruder points it at a script host or a folder anyone
@@ -48,3 +48,16 @@ alert:
     registry_values:
       - key_column: RegistryKey
         value_name_column: RegistryValueName
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Endpoint"
+  false_positives:
+    - "An installer registering a service from a temporary folder while it runs."
+    - "A developer tool installed per user, under the profile, that runs a service."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-deviceregistryevents-table
+    - https://attack.mitre.org/techniques/T1543/003/

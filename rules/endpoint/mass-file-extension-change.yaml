@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/custom-detection.schema.json
 #
 # Ransomware renames each file it encrypts, usually to a new extension of its own. One process
 # changing the extension of a hundred files within five minutes of its first is that, in progress
@@ -50,3 +50,16 @@ alert:
       - name_column: InitiatingProcessAccountName
         nt_domain_column: InitiatingProcessAccountDomain
         sid_column: InitiatingProcessAccountSid
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Endpoint"
+  false_positives:
+    - "Backup, archiving or compression software renaming files as it works through them."
+    - "A user or a script converting a folder of images or documents to another format, or a build renaming its outputs."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-devicefileevents-table
+    - https://attack.mitre.org/techniques/T1486/

@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/custom-detection.schema.json
 #
 # Defender reports every addition to a local group, however it was made (net, PowerShell, the
 # console, an API), so this does not depend on a command line. The group is matched by its
@@ -48,3 +48,17 @@ alert:
       - sid_column: InitiatingProcessAccountSid
         name_column: InitiatingProcessAccountName
         nt_domain_column: InitiatingProcessAccountDomain
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Endpoint"
+  false_positives:
+    - "IT adding a support group, or a developer's own account, under a ticket."
+    - "A provisioning or device management tool that adds a group while it builds the device as an account other than the system."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-deviceevents-table
+    - https://attack.mitre.org/techniques/T1098/007/
+    - https://attack.mitre.org/techniques/T1078/

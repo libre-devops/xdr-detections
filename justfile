@@ -8,14 +8,15 @@
 set windows-shell := ["pwsh", "-NoLogo", "-NoProfile", "-Command"]
 
 # The ldo that checks and tests the rules, a release from PyPI (Renovate moves it), run by uv without installing it.
-ldo := "uvx --from libre-devops-helpers==0.12.0 ldo"
+ldo := "uvx --from libre-devops-helpers==0.13.0 ldo"
 
 # Microsoft's Kusto emulator, pinned by digest (Renovate moves it), on this machine's port.
 emulator_image := "mcr.microsoft.com/azuredataexplorer/kustainer-linux:latest@sha256:d3ac2120f5c1bec7144dc585d4f586f28e4f1c46211303ac5d4f356868c714f0"
 emulator_port := env("KUSTO_PORT", "8080")
 
-# The rule schema of the module version terraform/main.tf pins, as `terraform init` fetched it.
+# The rule and exclusion schemas of the module version terraform/main.tf pins, as `terraform init` fetched them.
 schema := "terraform/.terraform/modules/detection_rules/schema/custom-detection.schema.json"
+exclusion_schema := "terraform/.terraform/modules/detection_rules/schema/exclusions.schema.json"
 
 # List the recipes.
 default:
@@ -24,30 +25,33 @@ default:
 # Everything CI checks: the YAML, the KQL, the rules' and hunts' tests in the emulator, the Terraform, and the PowerShell.
 check: lint gate test test-hunts terraform pwsh-check
 
-# Early validation with ldo, offline: YAML that Terraform reads differently, each rule against the module's schema and each hunt against its own, and each continuous rule against the limits for running continuously.
+# Early validation with ldo, offline but for fetching Defender's list of action types: YAML that Terraform reads differently, each rule against the module's schema and this repository's metadata schema, each hunt and exclusion against its own, each continuous rule against the limits for running continuously, each ActionType a rule or hunt compares, each exclusion against the rules, and the catalogue and coverage pages in step.
 lint: init
-    {{ ldo }} yaml check rules hunts tests templates --strict
+    {{ ldo }} yaml check rules hunts tests templates exclusions coverage --strict
     {{ ldo }} yaml check rules templates/rule.yaml --strict --schema {{ schema }}
+    {{ ldo }} yaml check rules templates/rule.yaml --strict --schema schema/rule-metadata.schema.json
     {{ ldo }} yaml check hunts templates/hunt.yaml --strict --schema schema/hunt.schema.json
-    {{ ldo }} xdr detections check rules
+    {{ ldo }} yaml check exclusions templates/exclusion.yaml --strict --schema {{ exclusion_schema }}
+    {{ ldo }} yaml check coverage/plan.yaml --strict --schema schema/coverage.schema.json
+    uv run --script scripts/detections_check.py --ldo "{{ ldo }}" -- rules hunts --exclusions exclusions
     uv run --script scripts/catalogue.py --ldo "{{ ldo }}" --check
 
 # Early validation with LibreDevOpsHelpers, offline: its detection gate (the YAML, the schema, each query parsed as KQL, and each continuous rule against the limits for running continuously).
 gate: init
     pwsh -NoLogo -NoProfile -File scripts/Test-DetectionRule.ps1 -SchemaPath {{ schema }}
 
-# Test each rule against its cases in the emulator. Options pass to ldo: just test --case "NAME", just test -o json.
+# Test each rule against its cases in the emulator, as it is deployed, with the exclusions in force. Options pass to ldo: just test --case "NAME", just test -o json.
 [positional-arguments]
 [unix]
 test *args: emulator
-    {{ ldo }} xdr detections test rules --tests tests --engine http://localhost:{{ emulator_port }} "$@"
+    {{ ldo }} xdr detections test rules --tests tests --exclusions exclusions --engine http://localhost:{{ emulator_port }} "$@"
 
 # The same on Windows, where PowerShell passes the options on (a case's name has spaces).
 [positional-arguments]
 [script("pwsh", "-NoLogo", "-NoProfile")]
 [windows]
 test *args: emulator
-    {{ ldo }} xdr detections test rules --tests tests --engine http://localhost:{{ emulator_port }} @args
+    {{ ldo }} xdr detections test rules --tests tests --exclusions exclusions --engine http://localhost:{{ emulator_port }} @args
 
 # Test each hunt against its cases in the emulator. Options pass to ldo: just test-hunts --case "NAME".
 [positional-arguments]
@@ -78,9 +82,13 @@ new category name:
 new-hunt category name:
     uv run --script scripts/new_rule.py {{ category }} {{ name }} --hunt
 
-# Write docs/rules.md and docs/hunts.md, the catalogues of rules and hunts and their ATT&CK coverage.
+# Write docs/rules.md and docs/hunts.md, the catalogues of rules and hunts, and docs/coverage.md and docs/attack-navigator.json, their ATT&CK coverage beside coverage/plan.yaml.
 catalogue:
     uv run --script scripts/catalogue.py --ldo "{{ ldo }}"
+
+# Write coverage/attack-enterprise.json from an Enterprise ATT&CK version, for the coverage check: just attack 20.1
+attack version:
+    uv run --script scripts/attack.py {{ version }}
 
 # Start the Kusto emulator unless it is answering, and wait for it.
 emulator:

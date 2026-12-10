@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/custom-detection.schema.json
 #
 # Ransomware deletes Volume Shadow Copies, the backup catalogue and boot recovery before it
 # encrypts, so nothing can be restored. Backup software does this through its own APIs, not
@@ -44,3 +44,16 @@ alert:
       - name_column: AccountName
         nt_domain_column: AccountDomain
         sid_column: AccountSid
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Endpoint"
+  false_positives:
+    - "Backup software managing its own shadow copies under a service account."
+    - "An administrator freeing disk space on a server."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-deviceprocessevents-table
+    - https://attack.mitre.org/techniques/T1490/

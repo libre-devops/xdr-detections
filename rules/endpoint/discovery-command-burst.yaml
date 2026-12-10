@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/custom-detection.schema.json
 #
 # After getting in, an intruder looks around: who am I, which groups, which domain controllers,
 # what else is on the network. Each command is harmless on its own and administrators run them all
@@ -47,3 +47,20 @@ alert:
       - name_column: AccountName
         nt_domain_column: AccountDomain
         sid_column: AccountSid
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Endpoint"
+  false_positives:
+    - "An administrator troubleshooting a device, or a support script gathering whoami, ipconfig and systeminfo for a ticket."
+    - "An inventory or monitoring agent running the same commands on a schedule."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-deviceprocessevents-table
+    - https://attack.mitre.org/techniques/T1033/
+    - https://attack.mitre.org/techniques/T1087/
+    - https://attack.mitre.org/techniques/T1016/
+    - https://attack.mitre.org/techniques/T1082/
+    - https://attack.mitre.org/techniques/T1049/

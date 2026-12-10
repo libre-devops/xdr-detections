@@ -34,6 +34,16 @@ Describe 'Measure-DetectionRule' {
         }
     }
 
+    It 'counts a rule as it is deployed, with its exclusions, unless told not to' {
+        $rule = Join-Path $rules 'endpoint' 'lolbin-remote-download.yaml'
+        $null = & $script $rule
+        Should -Invoke Invoke-LdoDefenderHuntingQuery -Times 1 -Exactly -ParameterFilter {
+            $Query.Contains("`n| where tolower(tostring(DeviceName)) !in (@`"build-agent-01.contoso.com`", @`"build-agent-02.contoso.com`")`n| summarize ")
+        }
+        $null = & $script $rule -ExclusionPath @()
+        Should -Invoke Invoke-LdoDefenderHuntingQuery -Times 1 -Exactly -ParameterFilter { -not $Query.Contains('build-agent') }
+    }
+
     It 'counts every rule in a folder, and several paths given at once' {
         $counted = & $script (Join-Path $rules 'identity') (Join-Path $rules 'email' 'mailbox-full-access-granted.yaml') -Timespan P7D
 

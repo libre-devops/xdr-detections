@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/custom-detection.schema.json
 #
 # Kerberoasting and AS-REP roasting ask the domain for tickets encrypted with an account's
 # password, to crack offline; forged and passed tickets let an attacker act as anyone. Rubeus and
@@ -39,3 +39,19 @@ alert:
       - name_column: AccountName
         nt_domain_column: AccountDomain
         sid_column: AccountSid
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Endpoint"
+  false_positives:
+    - "An approved penetration test or red team exercise."
+    - "A security engineer testing detections in a lab."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-deviceprocessevents-table
+    - https://attack.mitre.org/techniques/T1558/003/
+    - https://attack.mitre.org/techniques/T1558/004/
+    - https://attack.mitre.org/techniques/T1558/001/
+    - https://attack.mitre.org/techniques/T1550/003/

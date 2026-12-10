@@ -43,7 +43,7 @@ state engine:
 
 ```mermaid
 flowchart LR
-    rule["A rule and its tests,<br/>in YAML"] --> early["Early validation<br/>LibreDevOpsHelpers and ldo:<br/>YAML, schema, KQL,<br/>continuous limits"]
+    rule["A rule and its tests,<br/>in YAML"] --> early["Early validation<br/>LibreDevOpsHelpers and ldo:<br/>YAML, schema, KQL,<br/>continuous limits,<br/>action types, exclusions"]
     early --> kusto["Kusto engine<br/>Microsoft's emulator,<br/>in a Docker container:<br/>each case run"]
     kusto --> state["State engine<br/>Terraform: plan, review,<br/>approve, apply"]
     state --> defender(["Defender XDR"])
@@ -60,11 +60,13 @@ rules/<category>/<rule>.yaml    the rule: its query, its alert, ATT&CK and the e
 tests/<category>/<rule>.yaml    its cases: rows in, alert or no alert out                 tested
 hunts/<category>/<hunt>.yaml    a hunt: a question for the whole estate, run by hand        tested
 tests/hunts/<category>/...      its cases: rows in, rows or none out                        tested
-schema/hunt.schema.json         what a hunt file holds
+exclusions/<name>.yaml          what a rule should not alert on, with a reason and an end   deployed
+coverage/plan.yaml              the detections planned, slice by slice, with their ATT&CK
+schema/                         what a hunt holds, what each rule's metadata says, the plan
 terraform/                      turns each rule file into a Defender rule, through
-                                libre-devops/xdr-custom-detection-rules/msgraph 4.0.0
-scripts/                        the emulator, the catalogue, and the PowerShell that runs
-                                LibreDevOpsHelpers
+                                libre-devops/xdr-custom-detection-rules/msgraph 4.1.0
+scripts/                        the emulator, the catalogue and coverage, and the PowerShell
+                                that runs LibreDevOpsHelpers
 ```
 
 ## What is checked
@@ -72,13 +74,15 @@ scripts/                        the emulator, the catalogue, and the PowerShell 
 | Check | What it catches | Run it with |
 | ----- | --------------- | ----------- |
 | YAML | broken YAML, and values Terraform reads differently from what was meant (`on`, `yes`, dates), with line and column | `just lint` (ldo) |
-| Schema | a misspelt key in a rule, a value the module does not allow, a missing field, with line, column and the key meant; and the same for each hunt against `schema/hunt.schema.json` | `just lint` (ldo) and `just gate` (LibreDevOpsHelpers) |
+| Schema | a misspelt key in a rule, a value the module does not allow, a missing field, with line, column and the key meant; the same for each hunt against `schema/hunt.schema.json` and each exclusion against the module's; and a rule whose `metadata` lacks its owner, review date, licences, false positives or references (`schema/rule-metadata.schema.json`) | `just lint` (ldo) and `just gate` (LibreDevOpsHelpers) |
 | KQL | a query that does not parse, named before it reaches the emulator or the tenant | `just gate` (LibreDevOpsHelpers) |
 | Continuous rules | a continuous (NRT) rule Defender would refuse to run continuously: a second table, an operator or function outside Microsoft's list, a comment, with line and column | `just lint` (ldo) and `just gate` (LibreDevOpsHelpers) |
-| Tests | a rule that misses its attack, fires on a lookalike, or drops a column Defender needs or the rule maps | `just test` (ldo) |
+| Action types | a rule or hunt comparing `ActionType` with a value Defender never writes, so it can never fire, with the value meant; checked against the list [XDRInternals](https://xdrinternals.com) publishes, fetched once a day | `just lint` (ldo) |
+| Exclusions | an exclusion past its date (a warning 30 days before), naming a rule that does not exist, or a kind of entity the rule does not map | `just lint` (ldo) |
+| Tests | a rule that misses its attack, fires on a lookalike, or drops a column Defender needs or the rule maps, run with the exclusions in force, as it is deployed | `just test` (ldo) |
 | Hunt tests | a hunt that misses what it is for, returns rows on a lookalike, or drops a column its cases need | `just test-hunts` (ldo) |
-| House rules | a rule outside a known category, without ATT&CK, or informational | `just terraform` |
-| Catalogue | [docs/rules.md](docs/rules.md), [docs/hunts.md](docs/hunts.md) or the summaries below out of step, or a hunt's `tables` not those its query reads | `just lint` |
+| House rules | a rule outside a known category, without ATT&CK or its metadata, or informational; an exclusion tuning a rule it should not | `just terraform` |
+| Catalogue and coverage | [docs/rules.md](docs/rules.md), [docs/hunts.md](docs/hunts.md), [docs/coverage.md](docs/coverage.md) or the summaries below out of step; a hunt's `tables` not those its query reads; a technique ATT&CK does not have; a planned detection already written; and a warning for each rule past its review date | `just lint` |
 | PowerShell | a PSScriptAnalyzer finding or a failing Pester test in `scripts/` | `just pwsh-check` |
 | Secrets | a key, token or password in any commit, even one removed since | CI (gitleaks) |
 | The tenant | each query run against the tenant's own schema before the rule is created or changed | the deploy workflow |
@@ -141,18 +145,32 @@ ConvertTo-LdoDetectionRuleBody -Path ./rules/endpoint/event-log-cleared.yaml | C
 ## The rules
 
 <!-- BEGIN_RULES -->
-42 rules, tested by 126 cases, covering 12 of the 14 ATT&CK tactics:
+42 rules, tested by 128 cases, covering 12 of the 14 ATT&CK tactics:
 
 | Category | Rules | Continuous (NRT) | High | Medium | Low | Tests |
 | -------- | ----- | ---------------- | ---- | ------ | --- | ----- |
 | [cloud-apps](docs/rules.md#cloud-apps) | 6 | 1 | 4 | 2 | 0 | 15 |
 | [email](docs/rules.md#email) | 7 | 1 | 3 | 4 | 0 | 19 |
-| [endpoint](docs/rules.md#endpoint) | 24 | 7 | 13 | 11 | 0 | 77 |
+| [endpoint](docs/rules.md#endpoint) | 24 | 7 | 13 | 11 | 0 | 79 |
 | [identity](docs/rules.md#identity) | 5 | 1 | 3 | 2 | 0 | 15 |
 <!-- END_RULES -->
 
 Each reads only tables that every Defender XDR tenant has. [The catalogue](docs/rules.md) lists
-each rule with its schedule, its ATT&CK techniques and its tests.
+each rule with its schedule, its ATT&CK techniques and its tests. Each rule's `metadata` says who
+owns it, when to review it, the licences its tables need, the benign activity it can fire on and
+where its logic comes from; Terraform keeps it out of Defender.
+
+[ATT&CK coverage](docs/coverage.md) shows what the rules and hunts detect of each tactic, beside
+the detections [coverage/plan.yaml](coverage/plan.yaml) plans, slice by slice: Entra ID sign-ins,
+Active Directory and Kerberos, the Windows endpoint in depth, Linux, macOS, business email
+compromise, and cloud administration. Open
+[docs/attack-navigator.json](docs/attack-navigator.json) in the
+[ATT&CK Navigator](https://mitre-attack.github.io/attack-navigator/) to see it on the matrix.
+
+An exclusion in `exclusions/` leaves an entity out of a rule (a build agent that downloads with
+certutil, a service account that moves files at night) with a reason, a ticket, and the last day
+it applies: Terraform stops applying it after that day, and `just lint` fails until it is renewed
+or deleted. [A rule's life](docs/lifecycle.md#tuned) says when to write one.
 
 ## The hunts
 
@@ -186,7 +204,9 @@ says how to write one, read its rows, and when one should become a rule.
   in the tenant, and when a hunt should become a rule.
 - [Working in PowerShell](docs/powershell.md): LibreDevOpsHelpers on the rules, offline and in a
   tenant.
-- [A rule's life](docs/lifecycle.md): review, deployment, tuning and retiring.
+- [A rule's life](docs/lifecycle.md): review, deployment, tuning with exclusions, review dates and
+  retiring.
+- [ATT&CK coverage](docs/coverage.md): what is covered of each tactic, and what each slice plans.
 - [Deploying](docs/deploying.md): setting up the identities, the state and the deploy workflow.
 
 ## Contributing

@@ -12,7 +12,8 @@ just new endpoint certutil-encodes-a-file
 That writes `rules/endpoint/certutil-encodes-a-file.yaml` and
 `tests/endpoint/certutil-encodes-a-file.yaml`, which pass as they are. The file name becomes the
 rule's id in Defender, so it is lower case words and hyphens, and no other rule may have it. The
-folder is the rule's category: `cloud-apps`, `email`, `endpoint` or `identity`.
+folder is the rule's category: `cloud-apps`, `email`, `endpoint` or `identity`. If the rule is
+one `coverage/plan.yaml` plans, use the name it gives, and delete its entry there.
 
 ## 2. Describe the attack before you write the query
 
@@ -60,6 +61,10 @@ describes the test file in full.
   Run key rule matches what the value starts, not which folder it was written from.
 - **Leave out Defender's own functions** (`FileProfile`, `DeviceFromIP`, `AssignedIPAddresses`,
   `SeenBy`): the emulator does not have them, so a rule using one cannot be tested here.
+- **Write each `ActionType` as Defender writes it** (`"SID-History changed"`, `"LdapSearch"`): a
+  value Defender never writes matches nothing, in the tenant and in your tests alike, which pass
+  with the rows you wrote. `just lint` checks every value a rule or hunt compares against the
+  list of each table's action types, and suggests the one meant.
 
 Change the query until every case passes.
 
@@ -100,11 +105,24 @@ Change the query until every case passes.
 The comment at the top of the rule says why it exists and what keeps the lookalikes out: the next
 person to tune it reads that first.
 
+Then the `metadata` block at the foot of the template, which Terraform keeps out of Defender and
+`schema/rule-metadata.schema.json` requires:
+
+- `owner`: the team who answers for its alerts and its tuning.
+- `review_by`: the day to look at it again, quoted (`"2027-06-30"`). `just lint` warns once it
+  has passed.
+- `licences`: the products whose data its tables come from, as Microsoft Learn names each table's
+  source: `Microsoft Defender for Endpoint` for the `Device` tables, `Microsoft Defender for
+  Identity` for the `Identity` ones, `Microsoft Defender for Office 365` for `Email` and
+  `UrlClickEvents`, `Microsoft Defender for Cloud Apps` for `CloudAppEvents`.
+- `false_positives`: the benign activity it can fire on, and how to tell it apart.
+- `references`: each table's page on Learn, each ATT&CK technique, and any write-up it follows.
+
 ## 5. Check everything, as CI will
 
 ```sh
 just check
-just catalogue   # then commit docs/rules.md and README.md with the rule
+just catalogue   # then commit docs/rules.md, docs/coverage.md, docs/attack-navigator.json and README.md with the rule
 ```
 
 `just check` runs `just gate` too, which parses every query with Kusto.Language: a query that
@@ -142,6 +160,20 @@ A misspelt operator in a query, from `just gate` (times left out):
 ```text
 [ERROR] [Test-LdoKqlSyntax] KQL syntax: rules/endpoint/event-log-cleared.yaml:14:5: Query operator expected. (KS176)
 [ERROR] [Test-LdoKqlSyntax] KQL syntax: rules/endpoint/event-log-cleared.yaml:14:10: Expected: ; (KS005)
+```
+
+An action type Defender never writes, from `just lint`:
+
+```text
+FILE                                     LINE  COLUMN  SEVERITY  RULE         MESSAGE
+rules/identity/sid-history-changed.yaml  17    25      error     action-type  "SID History changed" is not an action type of IdentityDirectoryEvents, as Defender's schema lists them: did you mean "SID-History changed"?
+```
+
+An exclusion past its date, from `just lint`:
+
+```text
+FILE                          LINE  COLUMN  SEVERITY  RULE       MESSAGE
+exclusions/build-agents.yaml  15    14      error     exclusion  expired on 2026-11-30, so it is not applied: renew it with a new date and reason, or delete it
 ```
 
 A misspelt key in a rule, from `just lint`:

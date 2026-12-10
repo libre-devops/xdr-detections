@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/custom-detection.schema.json
 #
 # Administrators work from the organisation's own networks and devices. An administrative action
 # from Tor or an anonymising proxy is someone hiding where they are while using an account that
@@ -42,3 +42,17 @@ alert:
         name_column: AccountDisplayName
     ips:
       - address_column: IPAddress
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Cloud Apps, with the Microsoft 365 app connector"
+  false_positives:
+    - "An administrator behind a privacy VPN or iCloud Private Relay, which can be tagged as an anonymous proxy: confirm with them that the change was theirs and planned."
+    - "A penetration test or red team exercise run through Tor, which its engagement letter should name."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-cloudappevents-table
+    - https://attack.mitre.org/techniques/T1090/003/
+    - https://attack.mitre.org/techniques/T1078/004/

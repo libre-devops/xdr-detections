@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/custom-detection.schema.json
 #
 # Remote access tools (AnyDesk, ScreenConnect, Atera and the rest) give whoever holds the session
 # the device, through the vendor's cloud, past the firewall. Intruders install them for a way back
@@ -44,3 +44,16 @@ alert:
       - name_column: AccountName
         nt_domain_column: AccountDomain
         sid_column: AccountSid
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Endpoint"
+  false_positives:
+    - "A support engineer using an approved tool on a device for the first time: if it is the organisation's own, add it to the rule's approved list."
+    - "A user installing a remote tool to get help from a supplier."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-deviceprocessevents-table
+    - https://attack.mitre.org/techniques/T1219/002/

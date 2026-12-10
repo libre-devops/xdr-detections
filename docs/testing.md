@@ -9,7 +9,9 @@ Hunts are tested the same way by `just test-hunts`, with rows or none in place o
 
 For each run, ldo makes a scratch database in the emulator with Defender's advanced hunting
 tables, and drops it at the end. For each case it empties the tables, loads the case's rows, and
-runs the rule's query. A case passes when:
+runs the rule's query as it is deployed: `just test` passes `--exclusions exclusions`, so each
+exclusion in force ends the query of each rule it names, as Terraform writes it. A case passes
+when:
 
 - with `expect: alert`, the query returns at least one row (exactly `count` rows, if the case
   gives a count); with `expect: no_alert`, it returns none;

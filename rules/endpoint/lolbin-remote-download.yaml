@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/custom-detection.schema.json
 #
 # Built-in Windows tools that can fetch a file from the internet: certutil, bitsadmin, mshta and
 # regsvr32. Attackers use them to bring the next stage in without dropping a downloader of their
@@ -47,3 +47,18 @@ alert:
       - name_column: FileName
         sha1_column: SHA1
         sha256_column: SHA256
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Endpoint"
+  false_positives:
+    - "A build or packaging script fetching certificates with certutil, or installers with bitsadmin."
+    - "An old installer that calls mshta or regsvr32 with its vendor's URL."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-deviceprocessevents-table
+    - https://attack.mitre.org/techniques/T1105/
+    - https://attack.mitre.org/techniques/T1218/005/
+    - https://attack.mitre.org/techniques/T1218/010/

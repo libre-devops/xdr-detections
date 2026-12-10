@@ -1,3 +1,12 @@
+variable "as_of" {
+  description = <<DESC
+The day (YYYY-MM-DD) exclusions and review dates are judged on. Null, as deployed, is the day of the
+plan; the tests set one, so they check the house rules and not the calendar.
+DESC
+  type        = string
+  default     = null
+}
+
 variable "id_prefix" {
   description = <<DESC
 Prepended to every rule's id (its file name), to keep the rules of two deployments in one tenant

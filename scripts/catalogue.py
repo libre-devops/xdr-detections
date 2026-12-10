@@ -1,13 +1,16 @@
 # /// script
 # requires-python = ">=3.11"
 # ///
-"""Write docs/rules.md and docs/hunts.md, the catalogues of rules and hunts, and the README's
-summaries of them.
+"""Write docs/rules.md and docs/hunts.md, the catalogues of rules and hunts, the README's
+summaries of them, and docs/coverage.md and docs/attack-navigator.json, their ATT&CK coverage
+beside coverage/plan.yaml (scripts/attack_coverage.py).
 
 Each file's YAML is read as JSON through `ldo yaml show --json`, so this needs nothing beyond
 the standard library. The summaries go between the README's BEGIN_RULES and END_RULES markers,
 and BEGIN_HUNTS and END_HUNTS, as terraform-docs fills a module's README. With --check, nothing
 is written: it fails if any is out of step, or if a hunt's tables are not those its query reads.
+Either way it fails on a technique ATT&CK does not have or a plan that is out of step with the
+files, and warns of each rule past its metadata's review_by date.
 """
 
 import argparse
@@ -16,7 +19,11 @@ import re
 import shlex
 import subprocess
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
+
+import attack_coverage
+from attack_coverage import link
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOGUE = ROOT / "docs" / "rules.md"
@@ -69,11 +76,6 @@ def techniques(mitre: list[dict]) -> list[str]:
     return sorted(set(found))
 
 
-def link(technique: str) -> str:
-    """A technique as a link to its page on attack.mitre.org."""
-    return f"[{technique}](https://attack.mitre.org/techniques/{technique.replace('.', '/')}/)"
-
-
 def row(ldo: list[str], path: Path) -> dict:
     """What the catalogue says of one rule."""
     rule = read(ldo, path)
@@ -90,7 +92,19 @@ def row(ldo: list[str], path: Path) -> dict:
         "tactics": [m["tactic"] for m in rule["alert"].get("mitre", [])],
         "techniques": techniques(rule["alert"].get("mitre", [])),
         "cases": len(cases),
+        "review_by": str((rule.get("metadata") or {}).get("review_by", ""))[:10],
     }
+
+
+def overdue(rows: list[dict]) -> list[str]:
+    """Each rule whose metadata's review_by date has passed, as a warning."""
+    today = datetime.now(UTC).date().isoformat()
+    return [
+        f"warning: {r['file']}: its review was due by {r['review_by']}: look at it again, "
+        "then move review_by on"
+        for r in rows
+        if r["review_by"] and r["review_by"] < today
+    ]
 
 
 def hunt_row(ldo: list[str], path: Path) -> dict:
@@ -282,7 +296,14 @@ def main() -> None:
     rules = sorted((ROOT / "rules").rglob("*.y*ml"))
     rows = [row(ldo, path) for path in rules]
     hunts = [hunt_row(ldo, path) for path in sorted((ROOT / "hunts").rglob("*.y*ml"))]
+    plan, known = read(ldo, attack_coverage.PLAN), attack_coverage.attack()
+    wrong = attack_coverage.problems(plan, rows, hunts, known)
+    if wrong:
+        sys.exit("\n".join(wrong))
+    for warning in overdue(rows):
+        print(warning, file=sys.stderr)
     written = {CATALOGUE: render(rows), HUNTS: render_hunts(hunts), README: readme(rows, hunts)}
+    written |= attack_coverage.written(plan, rows, hunts, known)
     if given.check:
         mismatched = mismatched_tables(hunts)
         if mismatched:
@@ -291,14 +312,15 @@ def main() -> None:
             if not path.exists() or path.read_text(encoding="utf-8") != text:
                 name = path.relative_to(ROOT).as_posix()
                 sys.exit(f"{name} is out of step with the rules and hunts: run `just catalogue`")
-        print("docs/rules.md, docs/hunts.md and the README's summaries are in step.")
+        print("The catalogues, the coverage and the README's summaries are in step.")
         return
     CATALOGUE.parent.mkdir(exist_ok=True)
     for path, text in written.items():
         path.write_text(text, encoding="utf-8", newline="\n")
     print(
-        f"wrote docs/rules.md, docs/hunts.md and the README's summaries: {len(rules)} rules, "
-        f"{len(hunts)} hunts"
+        f"wrote docs/rules.md, docs/hunts.md, docs/coverage.md, docs/attack-navigator.json and "
+        f"the README's summaries: {len(rules)} rules, {len(hunts)} hunts, "
+        f"{len(plan['planned'])} planned"
     )
 
 

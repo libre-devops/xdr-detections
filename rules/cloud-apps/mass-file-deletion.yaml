@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/custom-detection.schema.json
 #
 # Deleting files in bulk from SharePoint and OneDrive is how an insider, or an attacker holding an
 # account, destroys work, or the last step of extortion after the files were taken. 200 deletions
@@ -37,3 +37,16 @@ alert:
         name_column: AccountDisplayName
     ips:
       - address_column: IPAddress
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Cloud Apps, with the Microsoft 365 app connector"
+  false_positives:
+    - "A user clearing out their own OneDrive, or a project's library deleted when the project closes."
+    - "A retention or migration tool deleting files under a service account."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-cloudappevents-table
+    - https://attack.mitre.org/techniques/T1485/

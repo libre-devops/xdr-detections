@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/custom-detection.schema.json
 #
 # ngrok, Cloudflare's quick tunnels and their like publish a port on a device to the internet, or
 # carry a session out through them, without any firewall change. Intruders use them to keep a way
@@ -41,3 +41,17 @@ alert:
       - address_column: RemoteUrl
     ips:
       - address_column: RemoteIP
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Endpoint"
+  false_positives:
+    - "A developer sharing local work through ngrok or a Cloudflare tunnel, where policy allows it."
+    - "A supplier's support tool that connects through a tunnelling service."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-devicenetworkevents-table
+    - https://attack.mitre.org/techniques/T1572/
+    - https://attack.mitre.org/techniques/T1090/

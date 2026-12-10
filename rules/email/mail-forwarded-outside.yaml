@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/custom-detection.schema.json
 #
 # Business email compromise often starts with a rule that quietly copies a mailbox's mail to the
 # attacker. Exchange audits the cmdlets that make one: inbox rules (New-InboxRule, Set-InboxRule)
@@ -50,3 +50,16 @@ alert:
       - primary_address_column: Mailbox
     ips:
       - address_column: IPAddress
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Cloud Apps, with the Microsoft 365 app connector"
+  false_positives:
+    - "A contractor forwarding to their own company's address, or a user to a partner organisation, where policy allows it."
+    - "A shared mailbox forwarding to an outsourced service desk."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-cloudappevents-table
+    - https://attack.mitre.org/techniques/T1114/003/

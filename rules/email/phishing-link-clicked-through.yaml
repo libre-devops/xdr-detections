@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/custom-detection.schema.json
 #
 # Safe Links checks a link when it is clicked. When it blocks one and the user clicks through the
 # warning anyway, or lets one through that is already known as phishing or malware, the user has
@@ -41,3 +41,17 @@ alert:
       - address_column: Url
     ips:
       - address_column: IPAddress
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Office 365"
+  false_positives:
+    - "An analyst opening a reported link on purpose while investigating it."
+    - "A click in an approved phishing simulation that is not set up in the advanced delivery policy."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-urlclickevents-table
+    - https://attack.mitre.org/techniques/T1204/001/
+    - https://attack.mitre.org/techniques/T1566/002/

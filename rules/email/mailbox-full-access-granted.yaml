@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/custom-detection.schema.json
 #
 # Full Access to someone else's mailbox lets an account read all of it, quietly: the mailbox's
 # owner sees nothing, and sign-ins are the delegate's own. An attacker with an admin account grants
@@ -41,3 +41,16 @@ alert:
       - primary_address_column: Mailbox
     ips:
       - address_column: IPAddress
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Cloud Apps, with the Microsoft 365 app connector"
+  false_positives:
+    - "The service desk giving a manager or a delegate access to a shared mailbox or a leaver's mailbox, under a ticket."
+    - "A migration or archiving service account granted Full Access in bulk."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-cloudappevents-table
+    - https://attack.mitre.org/techniques/T1098/002/

@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/custom-detection.schema.json
 #
 # Word, Excel, PowerPoint and Outlook write documents, not programs. A macro or an exploit that
 # drops its next stage writes it through the Office process, so an executable or script created by
@@ -48,3 +48,17 @@ alert:
       - name_column: FileName
         sha1_column: SHA1
         sha256_column: SHA256
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Endpoint"
+  false_positives:
+    - "An Office add-in updating itself by writing DLLs into its own folder."
+    - "Outlook saving an attachment a user opens to its temporary folder: the file still came by mail, so check its sender."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-devicefileevents-table
+    - https://attack.mitre.org/techniques/T1566/001/
+    - https://attack.mitre.org/techniques/T1204/002/

@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/custom-detection.schema.json
 #
 # After taking a mailbox, an attacker hides the replies that would give them away: a rule that
 # deletes, or files into a folder nobody opens, any message about invoices, payments or a
@@ -54,3 +54,16 @@ alert:
       - primary_address_column: Mailbox
     ips:
       - address_column: IPAddress
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Cloud Apps, with the Microsoft 365 app connector"
+  false_positives:
+    - "A user filing supplier invoices or security newsletters into a folder of their own: confirm with them, and check where they signed in from when the rule was made."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-cloudappevents-table
+    - https://attack.mitre.org/techniques/T1564/008/
+    - https://attack.mitre.org/techniques/T1114/002/

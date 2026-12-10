@@ -7,6 +7,9 @@ mock_provider "msgraph" {}
 variables {
   # Nothing reaches a tenant here, so the in-tenant check of each query has nothing to run on.
   remote_query_validation = false
+  # A fixed day, before any exclusion here lapses or any rule's review falls due, so the runs check
+  # the house rules and not the calendar: just lint fails on an exclusion past its date.
+  as_of = "2027-01-01"
 }
 
 run "every_file_is_a_rule" {
@@ -46,6 +49,29 @@ run "house_rules" {
   assert {
     condition     = alltrue([for id, rule in output.rules : can(regex("^[a-z0-9]+(-[a-z0-9]+)*$", id))])
     error_message = "A rule's file name is its id: lower case words joined by hyphens."
+  }
+
+  assert {
+    condition = alltrue([
+      for id, rule in output.rules : alltrue([
+        for key in ["owner", "review_by", "licences", "false_positives", "references"] : length(try(rule.metadata[key], "")) > 0
+      ])
+    ])
+    error_message = "Each rule says who owns it, when to review it, the licences its tables need, its known false positives and its references, in its metadata block (schema/rule-metadata.schema.json)."
+  }
+}
+
+run "exclusions_apply_to_the_rule_they_name" {
+  command = plan
+
+  assert {
+    condition     = keys(output.exclusions.applied) == ["lolbin-remote-download"]
+    error_message = "exclusions/build-agents.yaml should tune lolbin-remote-download, and nothing else."
+  }
+
+  assert {
+    condition     = strcontains(output.exclusions.applied["lolbin-remote-download"], "tolower(tostring(DeviceName)) !in (@\"build-agent-01.contoso.com\", @\"build-agent-02.contoso.com\")")
+    error_message = "The build agents are left out by the host's name, in any case."
   }
 }
 

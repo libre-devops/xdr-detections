@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/custom-detection.schema.json
 #
 # Defender for Identity records each change to an Active Directory group's members. A new member
 # of Domain Admins or one of the other built-in privileged groups can take over the domain, and
@@ -52,3 +52,17 @@ alert:
         nt_domain_column: AccountDomain
         sid_column: AccountSid
         upn_column: AccountUpn
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Identity"
+  false_positives:
+    - "A planned change under a ticket, or an access review putting back a member."
+    - "A provisioning tool that manages the group's membership."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-identitydirectoryevents-table
+    - https://attack.mitre.org/techniques/T1098/007/
+    - https://attack.mitre.org/techniques/T1078/002/

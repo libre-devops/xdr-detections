@@ -5,9 +5,10 @@
 
 .DESCRIPTION
     The tests prove a rule tells the attack from its lookalikes; only the tenant's own data shows
-    how often it would fire. This runs each rule's query in advanced hunting, through
-    LibreDevOpsHelpers' Invoke-LdoDefenderHuntingQuery, with a summarize added to its end so only
-    the count comes back: the number the pull request template asks for. It only reads.
+    how often it would fire. This runs each rule's query in advanced hunting as it is deployed,
+    with the exclusions in force appended (Get-LdoDetectionRuleQuery), through LibreDevOpsHelpers'
+    Invoke-LdoDefenderHuntingQuery, with a summarize added to its end so only the count comes
+    back: the number the pull request template asks for. It only reads.
 
     Sign in first with Connect-AzAccount, as an identity whose Microsoft Graph token carries
     ThreatHunting.Read.All: docs/powershell.md says how. A rule whose query fails, such as one too
@@ -15,6 +16,11 @@
 
 .PARAMETER Path
     Rule files, or folders of them. Defaults to every rule.
+
+.PARAMETER ExclusionPath
+    Exclusion files, or folders of them, applied as Terraform applies them. Defaults to the
+    repository's exclusions folder; give an empty list (-ExclusionPath @()) to count a query as
+    written.
 
 .PARAMETER Timespan
     How far back to look, as an ISO 8601 duration of days or hours. Defaults to P30D, the 30
@@ -36,6 +42,9 @@ param(
     [Parameter(ValueFromRemainingArguments)]
     [ValidateNotNullOrEmpty()]
     [string[]]$Path = @(Join-Path $PSScriptRoot '..' 'rules'),
+
+    [AllowEmptyCollection()]
+    [string[]]$ExclusionPath = @(Join-Path $PSScriptRoot '..' 'exclusions'),
 
     [ValidatePattern('^P(\d+D|T\d+H)$')]
     [string]$Timespan = 'P30D'
@@ -60,9 +69,15 @@ $files = foreach ($item in $Path) {
 # Fail once, before the first query, when the session cannot get a token, rather than once a rule.
 $null = Get-LdoGraphToken
 
-foreach ($file in $files | Sort-Object -Property FullName) {
-    $query = Get-LdoYamlValue -Path $file.FullName -Field query
-    Write-Information "Counting $($file.BaseName)'s alerts over $Timespan."
+# Each query as Defender runs it: an exclusion file with a problem stops here, at its line and column.
+$excluded = @($ExclusionPath | Where-Object { Test-Path -LiteralPath $_ })
+$deployed = @(Get-LdoDetectionRuleQuery -Path @($files | Sort-Object -Property FullName | ForEach-Object FullName) -ExclusionPath $excluded)
+
+foreach ($rule in $deployed) {
+    $file = Get-Item -LiteralPath $rule.File
+    $query = $rule.Query
+    $told = if ($rule.Excluded) { ', with its exclusions' } else { '' }
+    Write-Information "Counting $($file.BaseName)'s alerts over $Timespan$told."
     $counted = [ordered]@{
         Rule = $file.BaseName
         Category = $file.Directory.Name

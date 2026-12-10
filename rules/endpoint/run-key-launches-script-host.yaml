@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/custom-detection.schema.json
 #
 # A Run or RunOnce value starts its program every time someone signs in. Installed software puts
 # its own executable there; malware puts a script host, a proxy binary or a file in a folder anyone
@@ -44,3 +44,16 @@ alert:
     registry_values:
       - key_column: RegistryKey
         value_name_column: RegistryValueName
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Endpoint"
+  false_positives:
+    - "A login script or management tool setting a Run key to start a PowerShell script."
+    - "An installer starting its updater from a temporary folder at sign-in."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-deviceregistryevents-table
+    - https://attack.mitre.org/techniques/T1547/001/

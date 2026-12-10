@@ -1,0 +1,108 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/libre-devops/xdr-detections/main/schema/coverage.schema.json",
+  "title": "The detections planned",
+  "description": "coverage/plan.yaml: the rules and hunts this repository means to write, slice by slice, each with its tables and ATT&CK techniques. just catalogue draws docs/coverage.md and docs/attack-navigator.json from it and from the rules and hunts already written.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "slices",
+    "planned"
+  ],
+  "properties": {
+    "slices": {
+      "description": "Each slice by its number: what it covers, in a few words.",
+      "type": "object",
+      "minProperties": 1,
+      "patternProperties": {
+        "^[1-9][0-9]*$": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "planned": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "kind",
+          "category",
+          "title",
+          "tables",
+          "techniques",
+          "priority",
+          "slice"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "description": "The file name it will have, without .yaml: a rule's id, or a hunt's name."
+          },
+          "kind": {
+            "enum": [
+              "rule",
+              "hunt"
+            ],
+            "description": "A rule, deployed to Defender, or a hunt, run by hand."
+          },
+          "category": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "description": "The folder it will go in under rules/ or hunts/."
+          },
+          "platform": {
+            "enum": [
+              "windows",
+              "linux",
+              "macos"
+            ],
+            "description": "For an endpoint detection, the operating system it is for."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What it will detect, in sentence case."
+          },
+          "tables": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Za-z]*(Events|Info)$"
+            },
+            "description": "The advanced hunting tables it will read."
+          },
+          "techniques": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^T[0-9]{4}(\\.[0-9]{3})?$"
+            },
+            "description": "The ATT&CK techniques it will map to, as coverage/attack-enterprise.json has them: not one ATT&CK has revoked."
+          },
+          "priority": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "description": "How soon it is wanted within its slice."
+          },
+          "slice": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The slice it is built in: one of slices."
+          }
+        }
+      }
+    }
+  }
+}

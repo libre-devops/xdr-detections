@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/custom-detection.schema.json
 #
 # Mimikatz's commands are module::command (sekurlsa::logonpasswords, lsadump::dcsync), a syntax
 # nothing else puts on a command line. Renaming the binary does not change it, so this matches the
@@ -41,3 +41,18 @@ alert:
       - name_column: FileName
         sha1_column: SHA1
         sha256_column: SHA256
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Endpoint"
+  false_positives:
+    - "An approved security assessment or red team exercise."
+    - "Detection testing in a lab."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-deviceprocessevents-table
+    - https://attack.mitre.org/techniques/T1003/001/
+    - https://attack.mitre.org/techniques/T1003/006/
+    - https://attack.mitre.org/techniques/T1558/001/

@@ -19,14 +19,15 @@ The most effective way to propose a change is a pull request following the
    before its query: [Writing a rule](docs/writing-a-rule.md) walks through it. For a new hunt,
    `just new-hunt <category> <name>` does the same: see [Hunting](docs/hunting.md).
 4. Run `just check`, which runs everything CI does: the YAML, schema and continuous rule checks
-   ([ldo](https://github.com/libre-devops/ldo-cli)), the detection gate that parses every query
-   and checks the same
+   ([ldo](https://github.com/libre-devops/ldo-cli)), with each action type and exclusion, the
+   detection gate that parses every query and checks the same
    ([LibreDevOpsHelpers](https://www.powershellgallery.com/packages/LibreDevOpsHelpers)), every
    rule's and hunt's tests in the Kusto emulator, the Terraform and its house rules, and the
    PowerShell.
    [How it works](docs/how-it-works.md) shows how the pieces fit together.
-5. Run `just catalogue`, and commit `docs/rules.md`, `docs/hunts.md` and `README.md` with your
-   change.
+5. Run `just catalogue`, and commit `docs/rules.md`, `docs/hunts.md`, `docs/coverage.md`,
+   `docs/attack-navigator.json` and `README.md` with your change. A rule or hunt that
+   `coverage/plan.yaml` planned comes out of the plan in the same change.
 6. If you can sign in to the tenant, count the alerts each new or changed rule would have raised
    over the last 30 days with `just measure`, for the pull request.
 

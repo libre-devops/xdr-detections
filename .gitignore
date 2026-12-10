@@ -12,3 +12,7 @@ crash.log
 .vscode/
 .idea/
 .DS_Store
+
+# What the lint fetches: Defender's list of action types, at most once a day.
+.cache/
+__pycache__/

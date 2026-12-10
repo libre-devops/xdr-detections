@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/custom-detection.schema.json
 #
 # An account's SID history lets it act with the rights of the SIDs listed there, which is how a
 # migrated account keeps access to its old domain's resources. An attacker who adds a privileged
@@ -54,3 +54,15 @@ alert:
         upn_column: AccountUpn
     hosts:
       - name_column: TargetDeviceName
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Identity"
+  false_positives:
+    - "A domain migration with ADMT or a similar tool, which writes SID history by design."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-identitydirectoryevents-table
+    - https://attack.mitre.org/techniques/T1134/005/

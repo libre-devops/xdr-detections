@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/custom-detection.schema.json
 #
 # An attacker who controls an Exchange Online administrator turns auditing off before doing
 # anything worth hiding: the unified audit log's ingestion, the admin audit log, a mailbox's own
@@ -50,3 +50,16 @@ alert:
         name_column: AccountDisplayName
     ips:
       - address_column: IPAddress
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Cloud Apps, with the Microsoft 365 app connector"
+  false_positives:
+    - "A change that exempts a service mailbox (journaling, scanning) from mailbox auditing to cut noise: check the ticket names that mailbox."
+    - "A tenant baseline script that turns auditing off and on again while it applies settings."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-cloudappevents-table
+    - https://attack.mitre.org/techniques/T1562/008/

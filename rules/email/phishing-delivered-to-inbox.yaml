@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.0.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.0/schema/custom-detection.schema.json
 #
 # A message that Defender for Office 365 knows is phishing should never sit in an inbox. When one
 # was delivered and is still there (zero-hour purge has not moved it since), people can still
@@ -41,3 +41,16 @@ alert:
         recipient_column: RecipientEmailAddress
         sender_column: SenderFromAddress
         subject_column: Subject
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Office 365"
+  false_positives:
+    - "A message whose verdict was later changed to clean: check its latest verdict before acting."
+    - "An approved phishing simulation that is not set up in the advanced delivery policy."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-emailevents-table
+    - https://attack.mitre.org/techniques/T1566/002/

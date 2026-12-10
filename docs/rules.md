@@ -1,6 +1,6 @@
 # The rules
 
-Written by `just catalogue` from the rules and their tests: do not edit it by hand. 42 rules, tested by 126 cases.
+Written by `just catalogue` from the rules and their tests: do not edit it by hand. 42 rules, tested by 128 cases.
 
 ## cloud-apps
 
@@ -44,7 +44,7 @@ Written by `just catalogue` from the rules and their tests: do not edit it by ha
 | [WMI event subscription created from the command line](../rules/endpoint/wmi-event-subscription-created.yaml) | high | hourly | [T1047](https://attack.mitre.org/techniques/T1047/), [T1546.003](https://attack.mitre.org/techniques/T1546/003/) | [3](../tests/endpoint/wmi-event-subscription-created.yaml) |
 | [Burst of discovery commands from one account](../rules/endpoint/discovery-command-burst.yaml) | medium | hourly | [T1016](https://attack.mitre.org/techniques/T1016/), [T1033](https://attack.mitre.org/techniques/T1033/), [T1049](https://attack.mitre.org/techniques/T1049/), [T1082](https://attack.mitre.org/techniques/T1082/), [T1087](https://attack.mitre.org/techniques/T1087/) | [5](../tests/endpoint/discovery-command-burst.yaml) |
 | [Account added to a device's local Administrators group](../rules/endpoint/local-administrators-member-added.yaml) | medium | hourly | [T1078](https://attack.mitre.org/techniques/T1078/), [T1098.007](https://attack.mitre.org/techniques/T1098/007/) | [4](../tests/endpoint/local-administrators-member-added.yaml) |
-| [Built-in Windows tool downloads from a URL](../rules/endpoint/lolbin-remote-download.yaml) | medium | hourly | [T1105](https://attack.mitre.org/techniques/T1105/), [T1218.005](https://attack.mitre.org/techniques/T1218/005/), [T1218.010](https://attack.mitre.org/techniques/T1218/010/) | [3](../tests/endpoint/lolbin-remote-download.yaml) |
+| [Built-in Windows tool downloads from a URL](../rules/endpoint/lolbin-remote-download.yaml) | medium | hourly | [T1105](https://attack.mitre.org/techniques/T1105/), [T1218.005](https://attack.mitre.org/techniques/T1218/005/), [T1218.010](https://attack.mitre.org/techniques/T1218/010/) | [5](../tests/endpoint/lolbin-remote-download.yaml) |
 | [Office application wrote an executable or script](../rules/endpoint/office-writes-executable.yaml) | medium | hourly | [T1204.002](https://attack.mitre.org/techniques/T1204/002/), [T1566.001](https://attack.mitre.org/techniques/T1566/001/) | [3](../tests/endpoint/office-writes-executable.yaml) |
 | [PowerShell runs a script straight from the internet](../rules/endpoint/powershell-download-cradle.yaml) | medium | hourly | [T1059.001](https://attack.mitre.org/techniques/T1059/001/), [T1105](https://attack.mitre.org/techniques/T1105/) | [3](../tests/endpoint/powershell-download-cradle.yaml) |
 | [Command run on a device through a PsExec-style service](../rules/endpoint/psexec-service-on-target.yaml) | medium | hourly | [T1021.002](https://attack.mitre.org/techniques/T1021/002/), [T1569.002](https://attack.mitre.org/techniques/T1569/002/) | [3](../tests/endpoint/psexec-service-on-target.yaml) |
