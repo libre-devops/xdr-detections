@@ -1,0 +1,76 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+#
+# SAM-R is how net user /domain, net group /domain and tools such as Impacket's samrdump and
+# enum4linux ask a domain controller about accounts and groups. Defender for Identity records each
+# query with the account or group asked about in QueryTarget. An administrator looks up a few;
+# twenty different ones from one device within ten minutes is someone walking through the
+# directory. The ten minutes start at the device's first query (a session), not on the clock's
+# marks. The account columns are often empty in these events: the device that asked is the
+# entity. List in `expected` (lower case) a device whose job is to read accounts over SAM-R, and
+# raise the threshold if a tool of yours asks about as many.
+display_name: Burst of SAM-R queries about accounts and groups from one device
+description: >-
+  One device asked a domain controller over SAM-R about 20 or more different accounts and groups
+  within ten minutes: someone listing the domain's users and their groups.
+status: enabled
+frequency: PT1H
+query: |
+  let expected = dynamic([]);
+  IdentityQueryEvents
+  | where ActionType == "SAMR query" and isnotempty(QueryTarget)
+  | extend Source = tolower(coalesce(DeviceName, IPAddress))
+  | where isnotempty(Source) and not(Source in (expected))
+  | sort by Source asc, Timestamp asc
+  | extend Burst = row_window_session(Timestamp, 10m, 10m, Source != prev(Source))
+  | summarize Targets = dcount(tolower(QueryTarget)), Queries = count(),
+      Sample = make_set(QueryTarget, 20), Kinds = make_set(QueryType, 10),
+      arg_max(Timestamp, ReportId, DeviceName, IPAddress, AccountName, AccountDomain, AccountSid,
+          AccountUpn, DestinationDeviceName)
+      by Source, Burst
+  | where Targets >= 20
+  | extend Sample = tostring(Sample), Kinds = tostring(Kinds)
+  | project Timestamp, ReportId, DeviceName, IPAddress, AccountName, AccountDomain, AccountSid,
+      AccountUpn, Targets, Queries, Sample, Kinds, DestinationDeviceName
+alert:
+  severity: medium
+  recommended_actions: >-
+    Find who was signed in to the device and ask whether they ran it. If not, treat the device as
+    compromised: an intruder lists accounts and groups before choosing whom to go after.
+  mitre:
+    - tactic: Discovery
+      techniques:
+        - technique: T1087
+          sub_techniques: [T1087.002]
+        - technique: T1069
+          sub_techniques: [T1069.002]
+  custom_details:
+    Targets: Targets
+    Queries: Queries
+    Sample: Sample
+    QueryTypes: Kinds
+    DomainController: DestinationDeviceName
+  entity_mappings:
+    hosts:
+      - name_column: DeviceName
+    ips:
+      - address_column: IPAddress
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid
+        upn_column: AccountUpn
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Identity"
+  false_positives:
+    - "An identity management or audit tool that reads accounts over SAM-R: the same device each time, which belongs in expected."
+    - "An administrator's script that looks up many accounts in turn, such as one checking a list of leavers."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-identityqueryevents-table
+    - https://learn.microsoft.com/defender-for-identity/reconnaissance-discovery-alerts
+    - https://attack.mitre.org/techniques/T1087/002/
+    - https://attack.mitre.org/techniques/T1069/002/

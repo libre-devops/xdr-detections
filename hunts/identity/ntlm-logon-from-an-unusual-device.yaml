@@ -1,0 +1,59 @@
+# yaml-language-server: $schema=../../schema/hunt.schema.json
+#
+# Pass the hash (Mimikatz sekurlsa::pth, Impacket with -hashes) signs in with NTLM, since a hash
+# is all NTLM needs, from wherever the intruder is. A privileged account doing that from a device
+# it has never signed in from, by any protocol, is the pattern; the same account's NTLM from its
+# own administration server is not. Which accounts are privileged comes from Defender for
+# Identity's Sensitive tag (in IdentityInfo's Tags), which it gives the members of Domain Admins
+# and the other built-in privileged groups, nested ones included. Whether a tenant's IdentityInfo
+# carries Tags depends on its licences: if the first `let` finds nobody, put the accounts' names in
+# `also`. It compares the last seven days with the 23 before, so it is a hunt, not a rule.
+title: Privileged accounts signing in with NTLM from devices they do not use
+question: >-
+  Which privileged accounts signed in with NTLM in the last seven days from a device they had not
+  signed in from, by any protocol, in the 23 days before?
+mitre:
+  - tactic: LateralMovement
+    techniques: [T1550.002]
+  - tactic: DefenseEvasion
+    techniques: [T1550.002]
+tables: [IdentityLogonEvents, IdentityInfo]
+query: |
+  let also = dynamic([]);
+  let privileged = IdentityInfo
+      | where Timestamp > ago(30d)
+      | where Tags has "Sensitive"
+      | extend Sid = pack_array(OnPremSid, AccountSID)
+      | mv-expand Sid to typeof(string)
+      | where isnotempty(Sid)
+      | distinct Sid;
+  // Every device each account signed in from before the last seven days, by any protocol.
+  let usual = IdentityLogonEvents
+      | where Timestamp between (ago(30d) .. ago(7d))
+      | where ActionType == "LogonSuccess" and isnotempty(AccountSid) and isnotempty(DeviceName)
+      | distinct AccountSid, Device = tolower(DeviceName);
+  IdentityLogonEvents
+  | where Timestamp > ago(7d)
+  | where ActionType == "LogonSuccess" and Protocol == "Ntlm" and isnotempty(DeviceName)
+  | where AccountSid in (privileged) or tolower(AccountName) in (also)
+  | extend Device = tolower(DeviceName)
+  | join kind=leftanti usual on AccountSid, Device
+  // One row per account and device, however each event spelt the device's name.
+  | summarize FirstLogon = min(Timestamp), LastLogon = max(Timestamp), Logons = count(),
+      Reached = make_set(TargetDeviceName, 10), LogonTypes = make_set(LogonType, 5),
+      Addresses = make_set(IPAddress, 5), AccountName = take_any(AccountName),
+      AccountDomain = take_any(AccountDomain), DeviceName = take_any(DeviceName)
+      by AccountSid, Device
+  | project FirstLogon, LastLogon, AccountName, AccountDomain, AccountSid, DeviceName, Logons,
+      Reached, LogonTypes, Addresses
+  | order by FirstLogon desc
+triage: >-
+  Ask the account's owner whether they used DeviceName. A new administration server or a rebuilt
+  workstation is benign and appears once. A workstation that is not an administrator's, Reached
+  holding servers or domain controllers, or several new devices for the same account point to a
+  stolen hash: reset the account's password twice, and look at what it did on the devices in
+  Reached.
+promote: >-
+  A rule would need each account's usual devices, more than a scheduled rule's look-back holds. A
+  daily rule reading 30 days could carry it, once this hunt shows how often administrators really
+  start from somewhere new.

@@ -2,7 +2,7 @@
 
 Written by `just catalogue` from the rules, the hunts and `coverage/plan.yaml`: do not edit it by hand. Drawn against Enterprise ATT&CK 20.1 (`coverage/attack-enterprise.json`, written by `just attack VERSION`).
 
-62 rules and 15 hunts cover 76 techniques. 92 detections are planned in 7 slices, which would cover 135. To see it on the matrix, open [attack-navigator.json](attack-navigator.json) in the [ATT&CK Navigator](https://mitre-attack.github.io/attack-navigator/): Open Existing Layer, then Upload from local.
+73 rules and 18 hunts cover 85 techniques. 78 detections are planned in 7 slices, which would cover 135. To see it on the matrix, open [attack-navigator.json](attack-navigator.json) in the [ATT&CK Navigator](https://mitre-attack.github.io/attack-navigator/): Open Existing Layer, then Upload from local.
 
 ## By tactic
 
@@ -14,13 +14,13 @@ A technique under more than one tactic counts under each.
 | Resource Development | 0 | 0 | 0 |
 | Initial Access | 5 | 0 | 2 |
 | Execution | 6 | 1 | 7 |
-| Persistence | 13 | 0 | 16 |
-| Privilege Escalation | 16 | 0 | 17 |
+| Persistence | 14 | 0 | 15 |
+| Privilege Escalation | 17 | 0 | 16 |
 | Stealth | 8 | 1 | 9 |
-| Defense Impairment | 3 | 0 | 9 |
-| Credential Access | 14 | 0 | 12 |
-| Discovery | 9 | 0 | 1 |
-| Lateral Movement | 5 | 1 | 2 |
+| Defense Impairment | 5 | 0 | 7 |
+| Credential Access | 18 | 0 | 8 |
+| Discovery | 10 | 0 | 0 |
+| Lateral Movement | 5 | 2 | 1 |
 | Collection | 2 | 1 | 3 |
 | Command and Control | 5 | 2 | 1 |
 | Exfiltration | 3 | 0 | 1 |
@@ -31,7 +31,7 @@ A technique under more than one tactic counts under each.
 | Slice | What it covers | Rules | Hunts | High priority |
 | ----- | -------------- | ----- | ----- | ------------- |
 | [2](#slice-2) | Entra ID sign-ins | 1 | 0 | 1 |
-| [3](#slice-3) | Active Directory queries and Kerberos | 12 | 3 | 4 |
+| [3](#slice-3) | Active Directory queries and Kerberos | 1 | 0 | 0 |
 | [4](#slice-4) | Windows endpoint, deepened | 16 | 2 | 3 |
 | [5](#slice-5) | Linux | 16 | 2 | 7 |
 | [6](#slice-6) | macOS | 11 | 1 | 6 |
@@ -52,21 +52,7 @@ Active Directory queries and Kerberos.
 
 | Planned | Kind | Category | Reads | ATT&CK | Priority |
 | ------- | ---- | -------- | ----- | ------ | -------- |
-| AD FS key master read, before forging SAML tokens (`adfs-dkm-key-read`) | rule | identity | IdentityDirectoryEvents | [T1606.002](https://attack.mitre.org/techniques/T1606/002/), [T1552.004](https://attack.mitre.org/techniques/T1552/004/) | high |
-| AD CS certificate issued naming an account other than the requester (`certificate-issued-for-another-account`) | rule | identity | IdentityDirectoryEvents | [T1649](https://attack.mitre.org/techniques/T1649/) | high |
-| Directory replication requested by a device that is not a domain controller (DCSync) (`directory-replication-by-a-non-domain-controller`) | rule | identity | IdentityDirectoryEvents | [T1003.006](https://attack.mitre.org/techniques/T1003/006/) | high |
-| Permissions changed on a sensitive object (AdminSDHolder, the domain root) (`sensitive-dacl-changed`) | rule | identity | IdentityDirectoryEvents | [T1222.001](https://attack.mitre.org/techniques/T1222/001/), [T1098](https://attack.mitre.org/techniques/T1098/) | high |
-| A computer account created by an ordinary user (machine account quota) (`computer-account-created-by-a-user`) | rule | identity | IdentityDirectoryEvents | [T1136.002](https://attack.mitre.org/techniques/T1136/002/) | medium |
 | Domain trusts enumerated (`domain-trusts-enumerated`) | rule | identity | IdentityDirectoryEvents | [T1482](https://attack.mitre.org/techniques/T1482/) | medium |
-| A group managed service account's password read by an unexpected account (`gmsa-password-read`) | rule | identity | IdentityDirectoryEvents | [T1555](https://attack.mitre.org/techniques/T1555/) | medium |
-| Group Policy settings changed outside a change window (`group-policy-settings-changed`) | rule | identity | IdentityDirectoryEvents | [T1484.001](https://attack.mitre.org/techniques/T1484/001/) | medium |
-| LDAP query for accounts without Kerberos pre-authentication, before AS-REP roasting (`ldap-query-for-accounts-without-preauthentication`) | rule | identity | IdentityQueryEvents | [T1558.004](https://attack.mitre.org/techniques/T1558/004/) | medium |
-| LDAP queries enumerating the privileged groups (`ldap-query-for-privileged-groups`) | rule | identity | IdentityQueryEvents | [T1069.002](https://attack.mitre.org/techniques/T1069/002/), [T1087.002](https://attack.mitre.org/techniques/T1087/002/) | medium |
-| LDAP query for accounts with service principal names, before Kerberoasting (`ldap-query-for-service-accounts`) | rule | identity | IdentityQueryEvents | [T1558.003](https://attack.mitre.org/techniques/T1558/003/), [T1087.002](https://attack.mitre.org/techniques/T1087/002/) | medium |
-| Privileged accounts logging on with NTLM from devices they do not use (`ntlm-logon-from-an-unusual-device`) | hunt | identity | IdentityLogonEvents | [T1550.002](https://attack.mitre.org/techniques/T1550/002/) | medium |
-| Accounts asking for service tickets to many services at once (Kerberoasting) (`rare-kerberos-service-ticket-requests`) | hunt | identity | IdentityLogonEvents | [T1558.003](https://attack.mitre.org/techniques/T1558/003/) | medium |
-| SAM-R queries for many accounts from one device (`samr-enumeration-burst`) | rule | identity | IdentityQueryEvents | [T1087.002](https://attack.mitre.org/techniques/T1087/002/), [T1069.002](https://attack.mitre.org/techniques/T1069/002/) | medium |
-| Processes searching the directory over LDAP that rarely do (`ldap-search-by-an-unusual-process`) | hunt | endpoint | DeviceEvents | [T1087.002](https://attack.mitre.org/techniques/T1087/002/), [T1069.002](https://attack.mitre.org/techniques/T1069/002/) | low |
 
 ## Slice 4
 

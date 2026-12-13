@@ -49,7 +49,7 @@
     {
       "techniqueID": "T1003.006",
       "color": "#66bb6a",
-      "comment": "Rules: mimikatz-command-line. Planned: directory-replication-by-a-non-domain-controller (slice 3).",
+      "comment": "Rules: directory-replication-by-a-non-domain-controller, mimikatz-command-line.",
       "enabled": true
     },
     {
@@ -180,8 +180,8 @@
     },
     {
       "techniqueID": "T1069.002",
-      "color": "#ffb74d",
-      "comment": "Planned: ldap-query-for-privileged-groups (slice 3), ldap-search-by-an-unusual-process (slice 3), samr-enumeration-burst (slice 3).",
+      "color": "#66bb6a",
+      "comment": "Rules: ldap-query-for-privileged-groups, samr-enumeration-burst. Hunts: ldap-search-by-an-unusual-process.",
       "enabled": true
     },
     {
@@ -211,7 +211,7 @@
     {
       "techniqueID": "T1078.002",
       "color": "#66bb6a",
-      "comment": "Rules: privileged-group-member-added.",
+      "comment": "Rules: certificate-issued-for-another-account, privileged-group-member-added.",
       "enabled": true
     },
     {
@@ -235,7 +235,7 @@
     {
       "techniqueID": "T1087.002",
       "color": "#66bb6a",
-      "comment": "Rules: ad-reconnaissance-tooling. Planned: ldap-query-for-privileged-groups (slice 3), ldap-query-for-service-accounts (slice 3), ldap-search-by-an-unusual-process (slice 3), samr-enumeration-burst (slice 3).",
+      "comment": "Rules: ad-reconnaissance-tooling, ldap-query-for-accounts-without-preauthentication, ldap-query-for-privileged-groups, ldap-query-for-service-accounts, samr-enumeration-burst. Hunts: ldap-search-by-an-unusual-process.",
       "enabled": true
     },
     {
@@ -259,7 +259,7 @@
     {
       "techniqueID": "T1098",
       "color": "#66bb6a",
-      "comment": "Rules: kerberos-delegation-changed, password-not-required-set, preauthentication-turned-off. Planned: many-passwords-reset-by-one-administrator (slice 8), sensitive-dacl-changed (slice 3), site-collection-administrator-added (slice 8).",
+      "comment": "Rules: kerberos-delegation-changed, password-not-required-set, preauthentication-turned-off, sensitive-dacl-changed. Planned: many-passwords-reset-by-one-administrator (slice 8), site-collection-administrator-added (slice 8).",
       "enabled": true
     },
     {
@@ -366,8 +366,8 @@
     },
     {
       "techniqueID": "T1136.002",
-      "color": "#ffb74d",
-      "comment": "Planned: computer-account-created-by-a-user (slice 3).",
+      "color": "#66bb6a",
+      "comment": "Rules: computer-account-created-by-a-user.",
       "enabled": true
     },
     {
@@ -414,20 +414,20 @@
     },
     {
       "techniqueID": "T1222.001",
-      "color": "#ffb74d",
-      "comment": "Planned: sensitive-dacl-changed (slice 3).",
+      "color": "#66bb6a",
+      "comment": "Rules: sensitive-dacl-changed.",
       "enabled": true
     },
     {
       "techniqueID": "T1482",
       "color": "#66bb6a",
-      "comment": "Rules: ad-reconnaissance-tooling. Planned: domain-trusts-enumerated (slice 3).",
+      "comment": "Rules: ad-reconnaissance-tooling. Hunts: ldap-search-by-an-unusual-process. Planned: domain-trusts-enumerated (slice 3).",
       "enabled": true
     },
     {
       "techniqueID": "T1484.001",
-      "color": "#ffb74d",
-      "comment": "Planned: group-policy-settings-changed (slice 3).",
+      "color": "#66bb6a",
+      "comment": "Rules: group-policy-settings-changed.",
       "enabled": true
     },
     {
@@ -588,8 +588,8 @@
     },
     {
       "techniqueID": "T1550.002",
-      "color": "#ffb74d",
-      "comment": "Planned: ntlm-logon-from-an-unusual-device (slice 3).",
+      "color": "#64b5f6",
+      "comment": "Hunts: ntlm-logon-from-an-unusual-device.",
       "enabled": true
     },
     {
@@ -606,8 +606,8 @@
     },
     {
       "techniqueID": "T1552.004",
-      "color": "#ffb74d",
-      "comment": "Planned: adfs-dkm-key-read (slice 3).",
+      "color": "#66bb6a",
+      "comment": "Rules: adfs-dkm-key-read.",
       "enabled": true
     },
     {
@@ -624,8 +624,8 @@
     },
     {
       "techniqueID": "T1555",
-      "color": "#ffb74d",
-      "comment": "Planned: gmsa-password-read (slice 3).",
+      "color": "#66bb6a",
+      "comment": "Rules: gmsa-password-read.",
       "enabled": true
     },
     {
@@ -667,13 +667,13 @@
     {
       "techniqueID": "T1558.003",
       "color": "#66bb6a",
-      "comment": "Rules: kerberos-ticket-tooling. Planned: ldap-query-for-service-accounts (slice 3), rare-kerberos-service-ticket-requests (slice 3).",
+      "comment": "Rules: kerberos-ticket-tooling, ldap-query-for-service-accounts. Hunts: rare-kerberos-service-ticket-requests.",
       "enabled": true
     },
     {
       "techniqueID": "T1558.004",
       "color": "#66bb6a",
-      "comment": "Rules: kerberos-ticket-tooling, preauthentication-turned-off. Planned: ldap-query-for-accounts-without-preauthentication (slice 3).",
+      "comment": "Rules: kerberos-ticket-tooling, ldap-query-for-accounts-without-preauthentication, preauthentication-turned-off.",
       "enabled": true
     },
     {
@@ -768,8 +768,8 @@
     },
     {
       "techniqueID": "T1606.002",
-      "color": "#ffb74d",
-      "comment": "Planned: adfs-dkm-key-read (slice 3).",
+      "color": "#66bb6a",
+      "comment": "Rules: adfs-dkm-key-read.",
       "enabled": true
     },
     {
@@ -786,8 +786,8 @@
     },
     {
       "techniqueID": "T1649",
-      "color": "#ffb74d",
-      "comment": "Planned: certificate-issued-for-another-account (slice 3).",
+      "color": "#66bb6a",
+      "comment": "Rules: certificate-issued-for-another-account.",
       "enabled": true
     },
     {

@@ -1,0 +1,31 @@
+# The window is Monday to Friday, 08:00 to 18:00 UTC. 2026-12-05 was a Saturday and 2026-12-08 a
+# Tuesday. AdditionalFields follow Alex Verboon's queries of real events.
+cases:
+  - name: A policy changed on a Saturday night
+    expect: alert
+    count: 1
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: '2026-12-05T23:40:00Z', ReportId: gp-1, ActionType: Group Policy settings were changed, AccountName: jsmith, AccountDomain: contoso.local, DeviceName: ws-014.contoso.local, IPAddress: 10.1.4.14, DestinationDeviceName: dc-01.contoso.local, AdditionalFields: {GroupPolicyName: Default Domain Policy, GroupPolicyId: 31B2F340-016D-11D2-945F-00C04FB984F9, MachinePolicies: 'Windows Components\Microsoft Defender Antivirus\Turn off Microsoft Defender Antivirus=Enabled', ACTOR.ACCOUNT: John Smith}}
+  - name: A policy changed on a Tuesday at 03:15
+    expect: alert
+    count: 1
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: '2026-12-08T03:15:00Z', ReportId: gp-2, ActionType: Group Policy settings changed, AccountName: adm-ops, AccountDomain: contoso.local, DestinationDeviceName: dc-01.contoso.local, AdditionalFields: {GroupPolicyName: Workstation Baseline, MachinePolicies: 'Network\Network Connections\Windows Defender Firewall\Domain Profile\Protect all network connections=Disabled'}}
+  - name: A policy changed on a Tuesday morning
+    expect: no_alert
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: '2026-12-08T10:00:00Z', ReportId: gp-3, ActionType: Group Policy settings were changed, AccountName: adm-ops, DestinationDeviceName: dc-01.contoso.local, AdditionalFields: {GroupPolicyName: Workstation Baseline, MachinePolicies: 'Account Policies\Password Policy\Minimum password length=14'}}
+  - name: A policy changed as the window opens
+    expect: no_alert
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: '2026-12-08T08:00:00Z', ReportId: gp-4, ActionType: Group Policy settings were changed, AccountName: adm-ops, DestinationDeviceName: dc-01.contoso.local, AdditionalFields: {GroupPolicyName: Workstation Baseline}}
+  - name: A policy renamed on a Saturday
+    description: A rename is another action type, with no settings changed.
+    expect: no_alert
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: '2026-12-05T23:40:00Z', ReportId: gp-5, ActionType: Group Policy display name changed, AccountName: adm-ops, DestinationDeviceName: dc-01.contoso.local}

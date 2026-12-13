@@ -1,0 +1,22 @@
+# Microsoft does not document the columns or AdditionalFields of this event: the names here stand
+# in for them, and the rule filters on none of them.
+cases:
+  - name: The domain root's permissions changed
+    expect: alert
+    count: 1
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -1m, ReportId: sd-1, ActionType: Sensitive DACL changed, AccountName: jsmith, AccountDomain: contoso.local, AccountSid: S-1-5-21-1-2-3-1311, AccountUpn: jsmith@contoso.com, DeviceName: ws-014.contoso.local, IPAddress: 10.1.4.14, TargetAccountDisplayName: contoso.local, DestinationDeviceName: dc-01.contoso.local, AdditionalFields: {ACTOR.ACCOUNT: John Smith, TARGET_OBJECT.DOMAIN: contoso.local}}
+  - name: The change, with nothing but who made it
+    expect: alert
+    count: 1
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -1m, ReportId: sd-2, ActionType: Sensitive DACL changed, AccountName: jsmith, DestinationDeviceName: dc-01.contoso.local}
+  - name: Ordinary directory changes
+    expect: no_alert
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -1m, ReportId: sd-3, ActionType: Account Password changed, AccountName: jsmith, TargetAccountUpn: jsmith@contoso.com}
+        - {Timestamp: -1m, ReportId: sd-4, ActionType: Group Membership changed, AccountName: adm-ops, TargetAccountUpn: user09@contoso.com, AdditionalFields: {TO.GROUP: Finance}}
+        - {Timestamp: -1m, ReportId: sd-5, ActionType: Account Path changed, AccountName: adm-ops, TargetAccountUpn: user09@contoso.com}

@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+#
+# AS-REP roasting needs the accounts that do not require Kerberos preauthentication, and the only
+# way to find them is to ask the directory for userAccountControl with bit 4194304
+# (DONT_REQ_PREAUTH) set. Rubeus asreproast, Impacket's GetNPUsers, PowerView and BloodHound all
+# do. Nothing an ordinary user runs asks for that bit, so the search itself is the alert. The
+# filter's bitwise match is written as the matching rule's OID by the tools
+# (userAccountControl:1.2.840.113556.1.4.803:=4194304) and may be written as
+# userAccountControl&4194304 by Defender for Identity, so the rule matches the attribute and the
+# number in the same term, either way. preauthentication-turned-off alerts when the flag changes;
+# this one when someone goes looking for the accounts that have it. List in `expected` (lower
+# case) a device whose audit tool asks for it on a schedule.
+display_name: LDAP search for accounts without Kerberos preauthentication (AS-REP roasting)
+description: >-
+  A device searched Active Directory for accounts that do not require Kerberos preauthentication:
+  the accounts whose passwords anyone can take away to crack offline (AS-REP roasting).
+status: enabled
+frequency: PT1H
+query: |
+  let expected = dynamic([]);
+  IdentityQueryEvents
+  | where ActionType in ("LDAP query", "LdapQuery")
+  | where Query matches regex "(?i)useraccountcontrol[:.0-9&|=\\s]*4194304\\b"
+  | where not(tolower(DeviceName) in (expected))
+  | extend Filter = coalesce(trim(@"[\s""]+", extract(@"(?i)Search Filter:(.*)$", 1, Query)), Query)
+  | project Timestamp, ReportId, DeviceName, IPAddress, AccountName, AccountDomain, AccountSid,
+      AccountUpn, QueryType, Filter, Query, DestinationDeviceName
+alert:
+  severity: medium
+  recommended_actions: >-
+    Find who was signed in to the device and ask whether they ran the search. If not, list the
+    accounts that do not require preauthentication, turn the requirement back on where nothing
+    needs it, and reset each one's password to a long random one.
+  mitre:
+    - tactic: CredentialAccess
+      techniques:
+        - technique: T1558
+          sub_techniques: [T1558.004]
+    - tactic: Discovery
+      techniques:
+        - technique: T1087
+          sub_techniques: [T1087.002]
+  custom_details:
+    Filter: Filter
+    DomainController: DestinationDeviceName
+  entity_mappings:
+    hosts:
+      - name_column: DeviceName
+    ips:
+      - address_column: IPAddress
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid
+        upn_column: AccountUpn
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Identity"
+  false_positives:
+    - "An identity posture or audit tool (PingCastle, Purple Knight, a script of the identity team's) looking for weak settings: the same device on a schedule, which belongs in expected."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-identityqueryevents-table
+    - https://github.com/microsoft/Microsoft-365-Defender-Hunting-Queries/blob/master/Discovery/Roasting.md
+    - https://attack.mitre.org/techniques/T1558/004/
+    - https://attack.mitre.org/techniques/T1087/002/

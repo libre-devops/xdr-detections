@@ -1,0 +1,75 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+#
+# Whoever can write the permissions of the domain root can grant themselves the right to
+# replicate it (DCSync) without joining any group; whoever can write AdminSDHolder's has them
+# copied onto every privileged account within the hour. Both leave the group memberships the
+# other rules watch untouched, which is why intruders prefer them (T1222.001, and ACL backdoors
+# with PowerView's Add-DomainObjectAcl or Impacket's dacledit). Defender for Identity decides
+# which objects are sensitive and records a change to one's DACL; it needs auditing of directory
+# changes (event 5136) with a SACL on the domain. Microsoft does not document which columns or
+# AdditionalFields hold the object and the permission, so the rule shows them all and filters on
+# none, and it runs continuously: the rights are usable straight away.
+display_name: Permissions changed on a sensitive Active Directory object
+description: >-
+  The permissions (DACL) of an object Defender for Identity counts as sensitive, such as the domain
+  root or AdminSDHolder, were changed: a way to grant the right to replicate every password, or to
+  control every privileged account, without joining a group.
+status: enabled
+frequency: PT0S
+query: |
+  IdentityDirectoryEvents
+  | where ActionType == "Sensitive DACL changed"
+  | extend Fields = parse_json(AdditionalFields)
+  | extend Actor = tostring(Fields["ACTOR.ACCOUNT"]), Details = tostring(AdditionalFields)
+  | extend Changed = iff(isnotempty(TargetAccountDisplayName), TargetAccountDisplayName,
+          iff(isnotempty(TargetAccountUpn), TargetAccountUpn, TargetDeviceName)),
+      ChangedBy = iff(isnotempty(Actor), Actor, AccountName)
+  | project Timestamp, ReportId, Changed, TargetAccountUpn, TargetDeviceName, ChangedBy,
+      AccountName, AccountDomain, AccountSid, AccountUpn, DeviceName, IPAddress, Details,
+      DestinationDeviceName
+alert:
+  severity: high
+  recommended_actions: >-
+    Read the object's permissions now (Get-Acl on the object, or the Security tab with Advanced
+    Features on) and compare them with a change record. Remove any entry granting replication,
+    GenericAll, WriteDacl or WriteOwner that has none, then find what the account that made it
+    did since.
+  mitre:
+    - tactic: DefenseEvasion
+      techniques:
+        - technique: T1222
+          sub_techniques: [T1222.001]
+    - tactic: Persistence
+      techniques: [T1098]
+  custom_details:
+    Changed: Changed
+    ChangedBy: ChangedBy
+    Details: Details
+    DomainController: DestinationDeviceName
+  entity_mappings:
+    accounts:
+      # Whoever made the change, then the account changed when it is one.
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid
+        upn_column: AccountUpn
+      - upn_column: TargetAccountUpn
+    hosts:
+      - name_column: DeviceName
+    ips:
+      - address_column: IPAddress
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Identity"
+  false_positives:
+    - "Exchange or Entra Connect setup, or a schema upgrade, granting their accounts rights on the domain: the account is the installer's, under a change."
+    - "A tiering or delegation project rewriting permissions, with a change record."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-identitydirectoryevents-table
+    - https://learn.microsoft.com/defender-for-identity/deploy/configure-windows-event-collection
+    - https://attack.mitre.org/techniques/T1222/001/
+    - https://attack.mitre.org/techniques/T1098/

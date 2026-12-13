@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=../../schema/hunt.schema.json
+#
+# SharpHound, ADExplorer, AdFind and an intruder's own tools search the directory over LDAP from
+# the device they run on, and Defender for Endpoint records each search (LdapSearch) with its
+# filter in AdditionalFields' SearchFilter. Most searches come from a few programs found on every
+# device (lsass, Defender for Identity's sensor, Outlook, the management agents), so a program that
+# searched on three devices or fewer in 30 days is rare by definition; one whose filters ask for
+# SPNs, accounts without preauthentication, AdminSDHolder's accounts, delegation, LAPS passwords or
+# trusts is the one to read first. Only the whole estate's 30 days can say what is rare, so it is
+# a hunt. PowerShell searches everywhere and is never rare: PowerView in it is the identity rules'
+# to find.
+title: Processes searching the directory over LDAP that rarely do
+question: >-
+  Which programs searched Active Directory over LDAP on three devices or fewer in the last 30
+  days, and did their filters look like reconnaissance?
+mitre:
+  - tactic: Discovery
+    techniques: [T1087.002, T1069.002, T1482]
+tables: [DeviceEvents]
+query: |
+  // The filters that ask for what an intruder wants: SPNs, no preauthentication (4194304) or
+  // unconstrained delegation (524288), AdminSDHolder's accounts, constrained and resource-based
+  // delegation, LAPS passwords, trusts.
+  let telling = @"(?i)serviceprincipalname=\*|useraccountcontrol[:.0-9&|=]*(4194304|524288)\b|admincount=1\b|msds-allowedtodelegateto|msds-allowedtoactonbehalfofotheridentity|ms-mcs-admpwd|mslaps-|objectclass=trusteddomain";
+  DeviceEvents
+  | where Timestamp > ago(30d)
+  | where ActionType == "LdapSearch"
+  | where InitiatingProcessFileName !in~ ("lsass.exe", "microsoft.tri.sensor.exe")
+  | extend Fields = parse_json(AdditionalFields)
+  | extend Filter = tostring(Fields.SearchFilter)
+  | summarize Devices = dcount(DeviceId), Searches = count(), Telling = countif(Filter matches regex telling),
+      Filters = make_set(Filter, 10), Where = make_set(DeviceName, 5),
+      Paths = make_set(InitiatingProcessFolderPath, 3), Hashes = dcount(InitiatingProcessSHA1),
+      Who = make_set(InitiatingProcessAccountName, 5), FirstSeen = min(Timestamp),
+      LastSeen = max(Timestamp)
+      by Process = tolower(InitiatingProcessFileName)
+  | where Devices <= 3
+  | order by Telling desc, Searches desc
+triage: >-
+  Read Filters first: a row with Telling above zero asked for something an intruder wants, and
+  a program in a user's Downloads, Temp or a share in Paths makes it worse. Look the program up
+  by its hash on the device: an administrator's tool run from their administration server, with
+  a change or a ticket, is benign; anything else, on a workstation, means isolating the device
+  and finding how the program got there.
+promote: >-
+  The rare part stays a hunt. A continuous rule on LdapSearch for the telling filters from a
+  program that is not lsass or the sensor is possible, once this shows which of the tenant's own
+  tools ask for them.

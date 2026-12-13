@@ -197,7 +197,7 @@ flowchart TB
 A rule whose `frequency` is `PT0S` runs continuously: Defender checks each event as it arrives, in
 near real time, rather than querying on a schedule. Use it where an alert is worth minutes, not
 hours: something an attacker does just before the damage, or credentials being stolen as it
-happens. This repository has eighteen:
+happens. This repository has nineteen:
 
 | Category | Rule | Why it cannot wait |
 | -------- | ---- | ------------------ |
@@ -218,6 +218,7 @@ happens. This repository has eighteen:
 | endpoint | [uac-bypass-through-registry](../rules/endpoint/uac-bypass-through-registry.yaml) | The elevated program is started seconds later |
 | identity | [password-not-required-set](../rules/identity/password-not-required-set.yaml) | The account can be given an empty password |
 | identity | [preauthentication-turned-off](../rules/identity/preauthentication-turned-off.yaml) | The account's password can be taken away to guess at, and the flag set back |
+| identity | [sensitive-dacl-changed](../rules/identity/sensitive-dacl-changed.yaml) | The rights the new permissions grant are usable straight away |
 | identity | [sid-history-changed](../rules/identity/sid-history-changed.yaml) | An account has quietly gained another's rights |
 
 Defender runs a query continuously only within the limits Microsoft documents in
@@ -328,7 +329,7 @@ team will ask after:
 | **Destructive automation gated** | The module refuses automated response actions unless they are explicitly allowed |
 | **Alert volume known before deployment** | `just measure` counts the alerts a rule would have raised over 30 days; Defender raises at most 150 alerts a run for a rule, so a noisy rule also hides alerts |
 | **Validated against the real schema** | The module runs each new or changed query in the tenant before it creates or changes the rule |
-| **Fast where it matters** | Eighteen continuous rules, kept within Defender's limits by `just lint` and `just gate` |
+| **Fast where it matters** | Nineteen continuous rules, kept within Defender's limits by `just lint` and `just gate` |
 
 What an organisation adds, which this repository leaves to you:
 

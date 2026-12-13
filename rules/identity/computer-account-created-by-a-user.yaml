@@ -1,0 +1,76 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+#
+# By default any domain user may create ten computer accounts (ms-DS-MachineAccountQuota). An
+# intruder with an ordinary account uses that to get an account whose password they set: the
+# start of resource-based constrained delegation abuse, noPac (CVE-2021-42278/42287) and relaying
+# attacks (Impacket's addcomputer, PowerMad, KrbRelayUp). Computer accounts are otherwise created
+# by a few: the service desk, a domain join account, the deployment service. Defender for
+# Identity names the new computer in TargetDeviceName and the creator in the Account columns and
+# ACTOR.ACCOUNT, and does not say whether the quota was used, so the rule asks the tenant's
+# history instead: it runs daily, reads 30 days, and alerts on a creator that had not created a
+# computer account before. List in `provisioners` (lower case) the accounts that join computers
+# for a living, so a quiet month does not make one new.
+display_name: Computer account created by an account that does not create them
+description: >-
+  An account created a computer account in Active Directory for the first time in 30 days: an
+  ordinary user using the machine account quota, the first step of several ways to take over a
+  server or the domain.
+status: enabled
+frequency: PT24H
+query: |
+  let provisioners = dynamic([]);
+  IdentityDirectoryEvents
+  | where ActionType == "Device Account Created"
+  | extend Fields = parse_json(AdditionalFields)
+  | extend Creator = coalesce(AccountName, tostring(Fields["ACTOR.ACCOUNT"]), AccountSid),
+      Computer = coalesce(TargetDeviceName, tostring(Fields["TARGET_OBJECT.DEVICE"]))
+  | where isnotempty(Creator) and not(tolower(Creator) in (provisioners))
+  | summarize FirstCreated = min(Timestamp), Created = dcount(Computer),
+      Computers = make_set(Computer, 10),
+      arg_max(Timestamp, ReportId, AccountName, AccountDomain, AccountSid, AccountUpn, DeviceName,
+          IPAddress, DestinationDeviceName)
+      by Creator = tolower(Creator)
+  | where FirstCreated > ago(1d)
+  | extend Computers = tostring(Computers)
+  | project Timestamp, ReportId, Creator, Created, Computers, AccountName, AccountDomain,
+      AccountSid, AccountUpn, DeviceName, IPAddress, DestinationDeviceName
+alert:
+  severity: medium
+  recommended_actions: >-
+    Ask the creator why they made it. If they did not, disable the computer account, read its
+    msDS-AllowedToActOnBehalfOfOtherIdentity and servicePrincipalName, and look for tickets asked
+    for in its name. Set ms-DS-MachineAccountQuota to 0 so only those delegated can join computers.
+  mitre:
+    - tactic: Persistence
+      techniques:
+        - technique: T1136
+          sub_techniques: [T1136.002]
+  custom_details:
+    Creator: Creator
+    Computers: Computers
+    Created: Created
+    DomainController: DestinationDeviceName
+  entity_mappings:
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid
+        upn_column: AccountUpn
+    hosts:
+      - name_column: DeviceName
+    ips:
+      - address_column: IPAddress
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Identity"
+  false_positives:
+    - "A new member of the service desk joining their first computer, or one who joins computers less often than monthly: add the account to provisioners."
+    - "A user joining their own computer to the domain, where that is how computers are joined: set the quota to 0 and delegate the right instead."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-identitydirectoryevents-table
+    - https://learn.microsoft.com/windows/security/threat-protection/security-policy-settings/add-workstations-to-domain
+    - https://attack.mitre.org/techniques/T1136/002/

@@ -1,0 +1,22 @@
+# The reader is in the Account columns and its device in ACTOR.DEVICE, as in ep3p's query of real
+# events; AdfsObjectId names the container read. `service` is empty as the rule ships, so every
+# read alerts until a tenant sets it.
+cases:
+  - name: A user reads the DKM key from a workstation
+    expect: alert
+    count: 1
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -30m, ReportId: dk-1, ActionType: ADFS DKM property read, AccountName: jsmith, AccountDomain: contoso.local, AccountSid: S-1-5-21-1-2-3-1311, AccountUpn: jsmith@contoso.com, DestinationDeviceName: dc-01.contoso.local, AdditionalFields: {ACTOR.DEVICE: WS-014, SourceComputerSid: S-1-5-21-1-2-3-4114, AdfsObjectId: 5d3b2f0c-7a64-4c1e-8f2a-1b9c0d7e6a55}}
+  - name: The reader known only by its SID
+    expect: alert
+    count: 1
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -30m, ReportId: dk-2, ActionType: ADFS DKM property read, AccountSid: S-1-5-21-1-2-3-1311, IPAddress: 10.9.0.77, DestinationDeviceName: dc-01.contoso.local}
+  - name: Other reads and changes in the directory
+    expect: no_alert
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -30m, ReportId: dk-3, ActionType: ADFS settings changed, AccountName: adm-ops, DestinationDeviceName: dc-01.contoso.local}
+        - {Timestamp: -30m, ReportId: dk-4, ActionType: Private Data Retrieval, AccountName: adm-ops, DestinationDeviceName: dc-01.contoso.local}

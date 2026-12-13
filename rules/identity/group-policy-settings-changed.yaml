@@ -1,0 +1,78 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+#
+# A Group Policy object reaches every computer it is linked to: ransomware crews change one to
+# turn off Defender, open the firewall and start their payload as a scheduled task across the
+# domain at once. Changes are routine, so the rule looks for one outside the change window, when
+# nobody should be editing policy. Set the window to yours: `offset` is its time zone's distance
+# from UTC, `days` the days changes are allowed (0 is Sunday, 1 Monday) and `opens` and `closes`
+# the times of day; the defaults are Monday to Friday, 08:00 to 18:00 UTC. Defender for Identity
+# names the GPO in AdditionalFields (GroupPolicyName, GroupPolicyId) and lists the new settings in
+# MachinePolicies. Tenants' data has the action type as "Group Policy settings were changed",
+# Defender lists it as "Group Policy settings changed", so the rule takes both.
+display_name: Group Policy settings changed outside the change window
+description: >-
+  A Group Policy object's settings were changed outside the hours changes are made: a way to turn
+  off defences or run a program on every computer the policy reaches.
+status: enabled
+frequency: PT1H
+query: |
+  let offset = 0h;
+  let days = dynamic([1, 2, 3, 4, 5]);
+  let opens = 8h;
+  let closes = 18h;
+  IdentityDirectoryEvents
+  | where ActionType in ("Group Policy settings were changed", "Group Policy settings changed")
+  | extend Local = Timestamp + offset
+  | extend Day = toint(dayofweek(Local) / 1d), TimeOfDay = Local - startofday(Local)
+  | where not(Day in (days) and TimeOfDay >= opens and TimeOfDay < closes)
+  | extend Fields = parse_json(AdditionalFields)
+  | extend Policy = tostring(Fields.GroupPolicyName), PolicyId = tostring(Fields.GroupPolicyId),
+      Settings = tostring(Fields.MachinePolicies),
+      ChangedBy = coalesce(tostring(Fields["ACTOR.ACCOUNT"]), AccountName),
+      Details = tostring(AdditionalFields)
+  | project Timestamp, ReportId, Policy, PolicyId, Settings, ChangedBy, AccountName,
+      AccountDomain, AccountSid, AccountUpn, DeviceName, IPAddress, Details, DestinationDeviceName
+alert:
+  severity: medium
+  recommended_actions: >-
+    Ask whoever changed it (ChangedBy) and match it to a change record. If there is none, read the
+    settings changed, put the policy back from its last backup, and look for scheduled tasks,
+    services or Defender changes on the computers it reaches.
+  mitre:
+    - tactic: DefenseEvasion
+      techniques:
+        - technique: T1484
+          sub_techniques: [T1484.001]
+    - tactic: PrivilegeEscalation
+      techniques:
+        - technique: T1484
+          sub_techniques: [T1484.001]
+  custom_details:
+    Policy: Policy
+    Settings: Settings
+    ChangedBy: ChangedBy
+    DomainController: DestinationDeviceName
+  entity_mappings:
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid
+        upn_column: AccountUpn
+    hosts:
+      - name_column: DeviceName
+    ips:
+      - address_column: IPAddress
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Identity"
+  false_positives:
+    - "An emergency change out of hours, with a change record."
+    - "A window set in UTC for a team that works in another time zone: set offset."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-identitydirectoryevents-table
+    - https://github.com/alexverboon/Hunting-Queries-Detection-Rules/blob/main/ActiveDirectory/AD-GroupPolicy.md
+    - https://attack.mitre.org/techniques/T1484/001/

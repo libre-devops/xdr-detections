@@ -60,6 +60,8 @@ comment. Set each before `DEPLOY_ENABLED` is `true`:
 | [entra-break-glass-sign-in](../rules/identity/entra-break-glass-sign-in.yaml) | The `emergency` list in its query: your emergency access accounts, in lower case. It holds two placeholders, so the rule alerts on nothing until you change them |
 | [entra-hacking-tool-user-agent](../rules/identity/entra-hacking-tool-user-agent.yaml) | The `expected` list in its query: the IDs of the applications whose scripted sign-ins you accept. It holds the Azure CLI's |
 | [entra-unmanaged-device-to-azure-management](../rules/identity/entra-unmanaged-device-to-azure-management.yaml) | Its `status`: `disabled` until Azure administration requires a managed device, since before then it alerts for every administrator |
+| [directory-replication-by-a-non-domain-controller](../rules/identity/directory-replication-by-a-non-domain-controller.yaml) | The `known` list in its query: the short names, in lower case, of your Entra Connect servers, whose password hash sync replicates the directory, and of any domain controller without a Defender for Identity sensor. Until then it alerts for each sync |
+| [adfs-dkm-key-read](../rules/identity/adfs-dkm-key-read.yaml) | The `service` list in its query: your AD FS service account's name, in lower case (a gMSA with its `$`). Until then it alerts for every read, the service's own included |
 
 `just measure` counts what each rule would have raised in your tenant over the last 30 days: run
 it before the first apply, and tune or disable what is loud.

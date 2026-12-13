@@ -1,0 +1,44 @@
+# Protocol is Ntlm and LogonType sentence case, as tenants' data has them. The privileged accounts
+# are those IdentityInfo tags Sensitive; adm-ops is one.
+cases:
+  - name: A domain admin signs in with NTLM from a workstation it never used
+    expect: rows
+    count: 1
+    columns: [AccountName, DeviceName, FirstLogon, Logons, Reached]
+    rows:
+      IdentityInfo:
+        - {Timestamp: -2d, AccountName: adm-ops, AccountDomain: contoso.local, OnPremSid: S-1-5-21-1-2-3-1500, Tags: [Sensitive]}
+      IdentityLogonEvents:
+        - {Timestamp: -20d, ActionType: LogonSuccess, Protocol: Kerberos, LogonType: Resource access, AccountName: adm-ops, AccountDomain: contoso.local, AccountSid: S-1-5-21-1-2-3-1500, DeviceName: srv-adm-01.contoso.local, TargetDeviceName: dc-01.contoso.local}
+        - {Timestamp: -2h, ActionType: LogonSuccess, Protocol: Ntlm, LogonType: Resource access, AccountName: adm-ops, AccountDomain: contoso.local, AccountSid: S-1-5-21-1-2-3-1500, DeviceName: ws-014.contoso.local, IPAddress: 10.1.4.14, TargetDeviceName: fs-01.contoso.local}
+        - {Timestamp: -1h, ActionType: LogonSuccess, Protocol: Ntlm, LogonType: Resource access, AccountName: adm-ops, AccountDomain: contoso.local, AccountSid: S-1-5-21-1-2-3-1500, DeviceName: WS-014.contoso.local, IPAddress: 10.1.4.14, TargetDeviceName: dc-01.contoso.local}
+  - name: The same admin's NTLM from its usual administration server
+    expect: no_rows
+    rows:
+      IdentityInfo:
+        - {Timestamp: -2d, AccountName: adm-ops, AccountDomain: contoso.local, OnPremSid: S-1-5-21-1-2-3-1500, Tags: [Sensitive]}
+      IdentityLogonEvents:
+        - {Timestamp: -20d, ActionType: LogonSuccess, Protocol: Kerberos, LogonType: Resource access, AccountName: adm-ops, AccountSid: S-1-5-21-1-2-3-1500, DeviceName: srv-adm-01.contoso.local}
+        - {Timestamp: -1h, ActionType: LogonSuccess, Protocol: Ntlm, LogonType: Resource access, AccountName: adm-ops, AccountSid: S-1-5-21-1-2-3-1500, DeviceName: srv-adm-01.contoso.local, TargetDeviceName: fs-01.contoso.local}
+  - name: An ordinary user's NTLM from a new device
+    expect: no_rows
+    rows:
+      IdentityInfo:
+        - {Timestamp: -2d, AccountName: jsmith, AccountDomain: contoso.local, OnPremSid: S-1-5-21-1-2-3-1311, Tags: []}
+      IdentityLogonEvents:
+        - {Timestamp: -1h, ActionType: LogonSuccess, Protocol: Ntlm, LogonType: Resource access, AccountName: jsmith, AccountSid: S-1-5-21-1-2-3-1311, DeviceName: ws-099.contoso.local, TargetDeviceName: fs-01.contoso.local}
+  - name: A privileged account's Kerberos from a new device
+    description: A new device, but Kerberos, which a stolen hash alone does not give.
+    expect: no_rows
+    rows:
+      IdentityInfo:
+        - {Timestamp: -2d, AccountName: adm-ops, AccountDomain: contoso.local, OnPremSid: S-1-5-21-1-2-3-1500, Tags: [Sensitive]}
+      IdentityLogonEvents:
+        - {Timestamp: -1h, ActionType: LogonSuccess, Protocol: Kerberos, LogonType: Resource access, AccountName: adm-ops, AccountSid: S-1-5-21-1-2-3-1500, DeviceName: ws-099.contoso.local, TargetDeviceName: fs-01.contoso.local}
+  - name: A failed NTLM logon from a new device
+    expect: no_rows
+    rows:
+      IdentityInfo:
+        - {Timestamp: -2d, AccountName: adm-ops, AccountDomain: contoso.local, OnPremSid: S-1-5-21-1-2-3-1500, Tags: [Sensitive]}
+      IdentityLogonEvents:
+        - {Timestamp: -1h, ActionType: LogonFailed, Protocol: Ntlm, LogonType: Failed logon, AccountName: adm-ops, AccountSid: S-1-5-21-1-2-3-1500, DeviceName: ws-099.contoso.local}

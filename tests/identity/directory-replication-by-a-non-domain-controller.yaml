@@ -1,0 +1,51 @@
+# The AD FS row follows a Defender export in OTRF's Golden SAML dataset: the requesting account in
+# the Account columns and ACTOR.ACCOUNT (its display name), the device in DeviceName and
+# FROM.DEVICE, the domain controller in DestinationDeviceName, and Protocol Drsr. Domain
+# controllers are learned from the rows: those that served a replication or answered a query.
+cases:
+  - name: A workstation replicates from a domain controller
+    expect: alert
+    count: 1
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -20m, ReportId: dr-1, ActionType: Directory Services replication, Protocol: Drsr, Application: Active Directory, AccountName: jsmith, AccountDomain: contoso.local, AccountSid: S-1-5-21-1-2-3-1311, AccountUpn: jsmith@contoso.com, DeviceName: ws-014.contoso.local, IPAddress: 10.1.4.14, DestinationDeviceName: dc-01.contoso.local, DestinationIPAddress: 10.1.0.10, AdditionalFields: {ACTOR.ACCOUNT: John Smith, FROM.DEVICE: WS-014, TO.DEVICE: DC-01, Count: '1'}}
+        - {Timestamp: -50m, ReportId: dr-2, ActionType: Directory Services replication, Protocol: Drsr, DeviceName: dc-02.contoso.local, IPAddress: 10.1.0.11, DestinationDeviceName: dc-01.contoso.local, DestinationIPAddress: 10.1.0.10}
+        - {Timestamp: -55m, ReportId: dr-3, ActionType: Directory Services replication, Protocol: Drsr, DeviceName: dc-01.contoso.local, IPAddress: 10.1.0.10, DestinationDeviceName: dc-02.contoso.local, DestinationIPAddress: 10.1.0.11}
+  - name: An AD FS server replicates, named only in FROM.DEVICE
+    expect: alert
+    count: 1
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -20m, ReportId: dr-4, ActionType: Directory Service replication, Protocol: Drsr, AccountName: pgustavo, AccountDomain: simulandlabs.com, IPAddress: 192.168.2.5, DestinationDeviceName: dc01.simulandlabs.com, DestinationIPAddress: 192.168.2.4, AdditionalFields: {ACTOR.ACCOUNT: Gustavo Pedro, FROM.DEVICE: ADFS01, TO.DEVICE: DC01, ARG.TASK: Directory Services replication, Count: '1'}}
+  - name: Domain controllers replicate between themselves
+    expect: no_alert
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -50m, ReportId: dr-5, ActionType: Directory Services replication, Protocol: Drsr, DeviceName: dc-02.contoso.local, IPAddress: 10.1.0.11, DestinationDeviceName: dc-01.contoso.local, DestinationIPAddress: 10.1.0.10}
+        - {Timestamp: -55m, ReportId: dr-6, ActionType: Directory Services replication, Protocol: Drsr, DeviceName: dc-01.contoso.local, IPAddress: 10.1.0.10, DestinationDeviceName: dc-02.contoso.local, DestinationIPAddress: 10.1.0.11}
+  - name: A new domain controller, known by the queries it answers
+    description: dc-03 has served no replication yet, but it answers LDAP queries, so it is a domain controller.
+    expect: no_alert
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -20m, ReportId: dr-7, ActionType: Directory Services replication, Protocol: Drsr, DeviceName: DC-03, IPAddress: 10.1.0.12, DestinationDeviceName: dc-01.contoso.local, DestinationIPAddress: 10.1.0.10}
+      IdentityQueryEvents:
+        - {Timestamp: -30m, ReportId: dq-1, ActionType: LDAP query, Protocol: Ldap, DeviceName: ws-020.contoso.local, IPAddress: 10.1.4.20, DestinationDeviceName: dc-03.contoso.local, DestinationIPAddress: 10.1.0.12}
+  - name: A domain controller replicating from its second network card
+    description: The address is one nothing was served from, so only the name says it is a domain controller.
+    expect: no_alert
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -20m, ReportId: dr-11, ActionType: Directory Services replication, Protocol: Drsr, DeviceName: dc-02.contoso.local, IPAddress: 10.2.0.11, DestinationDeviceName: dc-01.contoso.local, DestinationIPAddress: 10.1.0.10}
+        - {Timestamp: -55m, ReportId: dr-12, ActionType: Directory Services replication, Protocol: Drsr, DeviceName: dc-01.contoso.local, IPAddress: 10.1.0.10, DestinationDeviceName: dc-02.contoso.local, DestinationIPAddress: 10.1.0.11}
+  - name: A domain controller named only by its address
+    expect: no_alert
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -20m, ReportId: dr-8, ActionType: Directory Services replication, Protocol: Drsr, IPAddress: 10.1.0.11, DestinationDeviceName: dc-01.contoso.local, DestinationIPAddress: 10.1.0.10}
+        - {Timestamp: -55m, ReportId: dr-9, ActionType: Directory Services replication, Protocol: Drsr, DeviceName: dc-01.contoso.local, IPAddress: 10.1.0.10, DestinationDeviceName: dc-02.contoso.local, DestinationIPAddress: 10.1.0.11}
+  - name: Other directory changes from a workstation
+    expect: no_alert
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -20m, ReportId: dr-10, ActionType: Account Password changed, DeviceName: ws-014.contoso.local, IPAddress: 10.1.4.14, DestinationDeviceName: dc-01.contoso.local, TargetAccountUpn: jsmith@contoso.com}

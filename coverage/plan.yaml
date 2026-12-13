@@ -27,38 +27,9 @@ planned:
     slice: 2
 
   # Slice 3: Active Directory queries and Kerberos ------------------------------------------------
-  - name: ldap-query-for-privileged-groups
-    kind: rule
-    category: identity
-    title: LDAP queries enumerating the privileged groups
-    tables: [IdentityQueryEvents]
-    techniques: [T1069.002, T1087.002]
-    priority: medium
-    slice: 3
-  - name: ldap-query-for-service-accounts
-    kind: rule
-    category: identity
-    title: LDAP query for accounts with service principal names, before Kerberoasting
-    tables: [IdentityQueryEvents]
-    techniques: [T1558.003, T1087.002]
-    priority: medium
-    slice: 3
-  - name: ldap-query-for-accounts-without-preauthentication
-    kind: rule
-    category: identity
-    title: LDAP query for accounts without Kerberos pre-authentication, before AS-REP roasting
-    tables: [IdentityQueryEvents]
-    techniques: [T1558.004]
-    priority: medium
-    slice: 3
-  - name: samr-enumeration-burst
-    kind: rule
-    category: identity
-    title: SAM-R queries for many accounts from one device
-    tables: [IdentityQueryEvents]
-    techniques: [T1087.002, T1069.002]
-    priority: medium
-    slice: 3
+  # Waiting until it is known which column names who enumerated the trusts: one tenant's own
+  # data has "Domain trusts discovery" as a fifth of all its directory events, with Protocol
+  # Netlogon, which looks like every computer's routine trust lookup rather than nltest or AdFind.
   - name: domain-trusts-enumerated
     kind: rule
     category: identity
@@ -66,86 +37,6 @@ planned:
     tables: [IdentityDirectoryEvents]
     techniques: [T1482]
     priority: medium
-    slice: 3
-  - name: directory-replication-by-a-non-domain-controller
-    kind: rule
-    category: identity
-    title: Directory replication requested by a device that is not a domain controller (DCSync)
-    tables: [IdentityDirectoryEvents]
-    techniques: [T1003.006]
-    priority: high
-    slice: 3
-  - name: sensitive-dacl-changed
-    kind: rule
-    category: identity
-    title: Permissions changed on a sensitive object (AdminSDHolder, the domain root)
-    tables: [IdentityDirectoryEvents]
-    techniques: [T1222.001, T1098]
-    priority: high
-    slice: 3
-  - name: group-policy-settings-changed
-    kind: rule
-    category: identity
-    title: Group Policy settings changed outside a change window
-    tables: [IdentityDirectoryEvents]
-    techniques: [T1484.001]
-    priority: medium
-    slice: 3
-  - name: gmsa-password-read
-    kind: rule
-    category: identity
-    title: A group managed service account's password read by an unexpected account
-    tables: [IdentityDirectoryEvents]
-    techniques: [T1555]
-    priority: medium
-    slice: 3
-  - name: adfs-dkm-key-read
-    kind: rule
-    category: identity
-    title: AD FS key master read, before forging SAML tokens
-    tables: [IdentityDirectoryEvents]
-    techniques: [T1606.002, T1552.004]
-    priority: high
-    slice: 3
-  - name: computer-account-created-by-a-user
-    kind: rule
-    category: identity
-    title: A computer account created by an ordinary user (machine account quota)
-    tables: [IdentityDirectoryEvents]
-    techniques: [T1136.002]
-    priority: medium
-    slice: 3
-  - name: certificate-issued-for-another-account
-    kind: rule
-    category: identity
-    title: AD CS certificate issued naming an account other than the requester
-    tables: [IdentityDirectoryEvents]
-    techniques: [T1649]
-    priority: high
-    slice: 3
-  - name: rare-kerberos-service-ticket-requests
-    kind: hunt
-    category: identity
-    title: Accounts asking for service tickets to many services at once (Kerberoasting)
-    tables: [IdentityLogonEvents]
-    techniques: [T1558.003]
-    priority: medium
-    slice: 3
-  - name: ntlm-logon-from-an-unusual-device
-    kind: hunt
-    category: identity
-    title: Privileged accounts logging on with NTLM from devices they do not use
-    tables: [IdentityLogonEvents]
-    techniques: [T1550.002]
-    priority: medium
-    slice: 3
-  - name: ldap-search-by-an-unusual-process
-    kind: hunt
-    category: endpoint
-    title: Processes searching the directory over LDAP that rarely do
-    tables: [DeviceEvents]
-    techniques: [T1087.002, T1069.002]
-    priority: low
     slice: 3
 
   # Slice 4: Windows endpoint, deepened -----------------------------------------------------------

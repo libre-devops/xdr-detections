@@ -1,0 +1,30 @@
+# The new computer is in TargetDeviceName and the creator in the Account columns and ACTOR.ACCOUNT,
+# as Cyberlorians' queries of real events show.
+cases:
+  - name: A user creates a computer account with the quota
+    expect: alert
+    count: 1
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -2h, ReportId: ca-1, ActionType: Device Account Created, AccountName: jsmith, AccountDomain: contoso.local, AccountSid: S-1-5-21-1-2-3-1311, AccountUpn: jsmith@contoso.com, DeviceName: ws-014.contoso.local, IPAddress: 10.1.4.14, TargetDeviceName: EVILPC01, DestinationDeviceName: dc-01.contoso.local, AdditionalFields: {ACTOR.ACCOUNT: John Smith, TARGET_OBJECT.DEVICE: EVILPC01}}
+        - {Timestamp: -20d, ReportId: ca-2, ActionType: Device Account Created, AccountName: svc-domainjoin, TargetDeviceName: LT-0412, DestinationDeviceName: dc-01.contoso.local}
+        - {Timestamp: -3h, ReportId: ca-3, ActionType: Device Account Created, AccountName: svc-domainjoin, TargetDeviceName: LT-0533, DestinationDeviceName: dc-01.contoso.local}
+  - name: The creator named only in ACTOR.ACCOUNT
+    expect: alert
+    count: 1
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -2h, ReportId: ca-4, ActionType: Device Account Created, DestinationDeviceName: dc-02.contoso.local, AdditionalFields: {ACTOR.ACCOUNT: Mary Jones, TARGET_OBJECT.DEVICE: SRV-TEST-9}}
+  - name: The domain join account joins computers every week
+    expect: no_alert
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -27d, ReportId: ca-5, ActionType: Device Account Created, AccountName: svc-domainjoin, TargetDeviceName: LT-0301}
+        - {Timestamp: -13d, ReportId: ca-6, ActionType: Device Account Created, AccountName: svc-domainjoin, TargetDeviceName: LT-0388}
+        - {Timestamp: -5h, ReportId: ca-7, ActionType: Device Account Created, AccountName: SVC-DomainJoin, TargetDeviceName: LT-0540}
+  - name: A computer account renamed or deleted
+    expect: no_alert
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -2h, ReportId: ca-8, ActionType: SAM account name changed, AccountName: jsmith, TargetDeviceName: EVILPC01}
+        - {Timestamp: -2h, ReportId: ca-9, ActionType: Security Principal deleted changed, AccountName: jsmith, TargetDeviceName: LT-0100}

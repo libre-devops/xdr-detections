@@ -29,7 +29,8 @@
     unless this is given.
 
 .PARAMETER ActionTypePath
-    Defender's list of each table's action types. Defaults to the copy `just lint` fetches.
+    Defender's list of each table's action types. Defaults to the copy `just lint` fetches, with
+    schema/action-types-extra.yaml beside it when both exist, as `just lint` reads them.
 
 .PARAMETER ExclusionPath
     The exclusions, checked against the rules. Defaults to the repository's exclusions folder
@@ -97,6 +98,14 @@ if ($PSBoundParameters.ContainsKey('Path')) {
 $listed = @($ActionTypePath | Where-Object { Test-Path -LiteralPath $_ })
 if (-not $listed) {
     Write-Warning 'Checking without the action types: run just lint, which fetches the list into .cache/.'
+}
+elseif (-not $PSBoundParameters.ContainsKey('ActionTypePath')) {
+    # The values Defender's list lacks, as `just lint` adds them: only beside the list, since on
+    # its own a table's few extra values would read as all it has.
+    $extra = Join-Path $PSScriptRoot '..' 'schema' 'action-types-extra.yaml'
+    if (Test-Path -LiteralPath $extra) {
+        $listed += $extra
+    }
 }
 $checked = @(@($Path, $HuntPath) | Where-Object { $_ -and (Test-Path -LiteralPath $_) })
 $excluded = @($ExclusionPath | Where-Object { Test-Path -LiteralPath $_ })

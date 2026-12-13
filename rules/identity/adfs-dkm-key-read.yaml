@@ -1,0 +1,72 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+#
+# AD FS encrypts its token signing certificate with a key it keeps in Active Directory, the
+# Distributed Key Manager (DKM) key under CN=ADFS,CN=Microsoft,CN=Program Data. With that key and a
+# copy of AD FS's configuration, an intruder can decrypt the signing certificate and forge SAML
+# tokens for any user to any federated application, Microsoft 365 included (Golden SAML: AADInternals
+# Export-AADIntADFSCertificates, ADFSDump). Only the AD FS service account needs to read it.
+# Defender for Identity records each read of the key's property (it needs a SACL on the ADFS
+# container), the reader in the Account columns and its device in DeviceName or ACTOR.DEVICE. Put
+# the AD FS service account's name (lower case, the gMSA with its $) in `service` before the first
+# apply: until then every read alerts, the service's own included.
+display_name: AD FS key master (DKM) read by an account other than AD FS's
+description: >-
+  An account other than the AD FS service read the key AD FS encrypts its token signing
+  certificate with: the step before forging SAML tokens for any user (Golden SAML).
+status: enabled
+frequency: PT1H
+query: |
+  let service = dynamic([]);
+  IdentityDirectoryEvents
+  | where ActionType == "ADFS DKM property read"
+  | extend Fields = parse_json(AdditionalFields)
+  | extend Reader = coalesce(AccountName, tostring(Fields["ACTOR.ACCOUNT"]), AccountSid),
+      ReaderDevice = coalesce(DeviceName, tostring(Fields["ACTOR.DEVICE"]), IPAddress)
+  | where not(tolower(Reader) in (service))
+  | extend Details = tostring(AdditionalFields)
+  | project Timestamp, ReportId, Reader, ReaderDevice, AccountName, AccountDomain, AccountSid,
+      AccountUpn, DeviceName, IPAddress, Details, DestinationDeviceName
+alert:
+  severity: high
+  recommended_actions: >-
+    Ask whether the reader runs AD FS. If not, treat the token signing certificate as stolen:
+    rotate it twice, revoke the reader's sessions, and look in the sign-in logs for federated
+    sign-ins that Entra ID has no matching AD FS authentication for.
+  mitre:
+    - tactic: CredentialAccess
+      techniques:
+        - technique: T1552
+          sub_techniques: [T1552.004]
+        - technique: T1606
+          sub_techniques: [T1606.002]
+  custom_details:
+    Reader: Reader
+    ReaderDevice: ReaderDevice
+    Details: Details
+    DomainController: DestinationDeviceName
+  entity_mappings:
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid
+        upn_column: AccountUpn
+    hosts:
+      - name_column: DeviceName
+    ips:
+      - address_column: IPAddress
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Identity"
+  false_positives:
+    - "The AD FS service account, until its name is in service."
+    - "An administrator adding an AD FS server to the farm, or the AD FS configuration wizard, run as their own account, under a change."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-identitydirectoryevents-table
+    - https://learn.microsoft.com/defender-for-identity/deploy/active-directory-federation-services
+    - https://github.com/ep3p/Sentinel_KQL/blob/main/Queries/Defender%20for%20Identity/IdentityDirectoryEvents-ADFS%20DKM%20property%20read.kql
+    - https://attack.mitre.org/techniques/T1552/004/
+    - https://attack.mitre.org/techniques/T1606/002/

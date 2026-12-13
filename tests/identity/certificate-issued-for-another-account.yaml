@@ -1,0 +1,36 @@
+# AdditionalFields follow the fields of the CA's event 4887, as Cyberlorians' and Chad Cox's
+# queries of real events read them: Requester as DOMAIN\name, and Attributes holding the SAN.
+# Attributes appears here both as an object and as the event's own "Name:Value" lines.
+cases:
+  - name: A user asks for a certificate naming the administrator
+    expect: alert
+    count: 1
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -15m, ReportId: cs-1, ActionType: ADCS Certificate issuance, Protocol: Adcs, AccountName: jsmith, AccountDomain: contoso.local, DeviceName: ws-014.contoso.local, IPAddress: 10.1.4.14, DestinationDeviceName: ca-01.contoso.local, AdditionalFields: {RequestId: '4471', Requester: 'CONTOSO\jsmith', Subject: CN=jsmith, Disposition: '3', Attributes: {CertificateTemplate: CorpVPN, SAN: upn=administrator@contoso.local}}}
+  - name: The SAN in the attributes' own lines
+    expect: alert
+    count: 1
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -15m, ReportId: cs-2, ActionType: ADCS certificate issued, Protocol: Adcs, AccountName: WS-022$, DestinationDeviceName: ca-01.contoso.local, AdditionalFields: {RequestId: '4472', Requester: 'CONTOSO\WS-022$', Disposition: '3', Attributes: "CertificateTemplate:Machine\nSAN:upn=da-admin@contoso.local"}}
+  - name: A user's certificate names the user
+    expect: no_alert
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -15m, ReportId: cs-3, ActionType: ADCS Certificate issuance, Protocol: Adcs, AccountName: jsmith, DestinationDeviceName: ca-01.contoso.local, AdditionalFields: {RequestId: '4473', Requester: 'CONTOSO\jsmith', Disposition: '3', Attributes: {CertificateTemplate: User, SAN: upn=JSmith@contoso.com}}}
+  - name: A web server's certificate names its host
+    expect: no_alert
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -15m, ReportId: cs-4, ActionType: ADCS Certificate issuance, Protocol: Adcs, AccountName: WEB01$, DestinationDeviceName: ca-01.contoso.local, AdditionalFields: {RequestId: '4474', Requester: 'CONTOSO\WEB01$', Disposition: '3', Attributes: {CertificateTemplate: WebServer, SAN: 'dns=web01.contoso.local&dns=intranet.contoso.com'}}}
+  - name: A certificate naming the administrator, refused
+    expect: no_alert
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -15m, ReportId: cs-5, ActionType: ADCS failed certificate issuance, Protocol: Adcs, AccountName: jsmith, DestinationDeviceName: ca-01.contoso.local, AdditionalFields: {RequestId: '4475', Requester: 'CONTOSO\jsmith', Attributes: {SAN: upn=administrator@contoso.local}}}
+  - name: A certificate with no SAN asked for
+    expect: no_alert
+    rows:
+      IdentityDirectoryEvents:
+        - {Timestamp: -15m, ReportId: cs-6, ActionType: ADCS Certificate issuance, Protocol: Adcs, AccountName: jsmith, DestinationDeviceName: ca-01.contoso.local, AdditionalFields: {RequestId: '4476', Requester: 'CONTOSO\jsmith', Disposition: '3', Attributes: {CertificateTemplate: User}}}

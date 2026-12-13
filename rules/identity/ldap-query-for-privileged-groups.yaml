@@ -1,0 +1,90 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+#
+# Before going after the domain, an intruder finds out who runs it: the members of Domain Admins,
+# Enterprise Admins, the built-in Administrators and the other groups that control it, and every
+# account protected by AdminSDHolder (adminCount=1). One look at one group is everyday (an
+# administration tool checking Domain Admins); one device asking about three or more of them in
+# the rule's look-back is someone mapping the targets. A group is known by its well-known RID or
+# SID in the filter, which is the same in every language of Windows, then by the name Defender for
+# Identity resolved into QueryTarget or the filter names (a member of, or the group itself), and
+# adminCount=1 counts as one more. The account columns are often empty in these events: the
+# device that asked is the entity. List in `expected` (lower case) a device whose job is to read
+# these groups, such as an identity governance server.
+display_name: LDAP searches for several privileged groups from one device
+description: >-
+  One device asked Active Directory about three or more of the groups that control the domain
+  (Domain Admins, Enterprise Admins, Administrators and the like) or the accounts AdminSDHolder
+  protects: someone listing who to go after.
+status: enabled
+frequency: PT1H
+query: |
+  let expected = dynamic([]);
+  let privileged = dynamic(["domain admins", "enterprise admins", "schema admins", "administrators",
+      "account operators", "backup operators", "server operators", "print operators", "dnsadmins",
+      "group policy creator owners", "key admins", "enterprise key admins"]);
+  let domainRids = dynamic({"512": "domain admins", "518": "schema admins", "519": "enterprise admins",
+      "520": "group policy creator owners", "526": "key admins", "527": "enterprise key admins"});
+  let builtinRids = dynamic({"544": "administrators", "548": "account operators",
+      "549": "server operators", "550": "print operators", "551": "backup operators"});
+  IdentityQueryEvents
+  | where ActionType in ("LDAP query", "LdapQuery")
+  | where not(tolower(DeviceName) in (expected))
+  | extend DomainRid = extract(@"(?i)S-1-5-21-\d+-\d+-\d+-(\d+)\b", 1, Query),
+      BuiltinRid = extract(@"(?i)S-1-5-32-(\d+)\b", 1, Query),
+      Named = tolower(extract(@"(?i)(?:memberof[:.0-9]*=|cn=|samaccountname=)\s*(?:CN=)?([^,)""]+)", 1, Query)),
+      Target = tolower(QueryTarget)
+  | extend Group = coalesce(tostring(domainRids[DomainRid]), tostring(builtinRids[BuiltinRid]),
+      iff(Target in (privileged), Target, ""), iff(trim(" ", Named) in (privileged), trim(" ", Named), ""),
+      iff(Query matches regex @"(?i)admincount\s*=\s*1\b", "adminCount=1", ""))
+  | where isnotempty(Group)
+  | summarize Groups = dcount(Group), Asked = make_set(Group, 20), Searches = count(),
+      Accounts = make_set_if(AccountName, isnotempty(AccountName), 5),
+      arg_max(Timestamp, ReportId, DeviceName, IPAddress, AccountName, AccountDomain, AccountSid,
+          AccountUpn, DestinationDeviceName)
+      by Source = tolower(DeviceName)
+  | where Groups >= 3
+  | extend Asked = tostring(Asked), Accounts = tostring(Accounts)
+  | project Timestamp, ReportId, DeviceName, IPAddress, AccountName, AccountDomain, AccountSid,
+      AccountUpn, Groups, Asked, Searches, Accounts, DestinationDeviceName
+alert:
+  severity: medium
+  recommended_actions: >-
+    Find who was signed in to the device and ask whether they ran the searches. If not, treat the
+    device as compromised: look at what else it asked the directory, and at logons from it since.
+  mitre:
+    - tactic: Discovery
+      techniques:
+        - technique: T1069
+          sub_techniques: [T1069.002]
+        - technique: T1087
+          sub_techniques: [T1087.002]
+  custom_details:
+    Groups: Asked
+    Searches: Searches
+    Accounts: Accounts
+    DomainController: DestinationDeviceName
+  entity_mappings:
+    hosts:
+      - name_column: DeviceName
+    ips:
+      - address_column: IPAddress
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid
+        upn_column: AccountUpn
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Identity"
+  false_positives:
+    - "An identity governance, access review or audit tool reading every privileged group on a schedule: the same device each time, which belongs in expected."
+    - "An administrator reviewing the privileged groups from an administration server, by hand."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-identityqueryevents-table
+    - https://learn.microsoft.com/windows-server/identity/ad-ds/manage/understand-security-identifiers
+    - https://attack.mitre.org/techniques/T1069/002/
+    - https://attack.mitre.org/techniques/T1087/002/

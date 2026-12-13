@@ -1,0 +1,41 @@
+# Spns is an array in some tenants and the array as text in others: both are here. One row can
+# carry several services.
+cases:
+  - name: A user asks for twelve services in four minutes, after days of asking for two
+    expect: rows
+    count: 1
+    columns: [Start, AccountName, Services, Typical, Rc4, From, Asked]
+    rows:
+      IdentityLogonEvents:
+        - {Timestamp: -3d, ActionType: LogonSuccess, Protocol: Kerberos, LogonType: Resource access, AccountName: jsmith, AccountDomain: contoso.local, DeviceName: ws-014.contoso.local, DestinationDeviceName: dc-01.contoso.local, AdditionalFields: {Spns: [cifs/fs01.contoso.local, http/intranet.contoso.local]}}
+        - {Timestamp: -2d, ActionType: LogonSuccess, Protocol: Kerberos, LogonType: Resource access, AccountName: jsmith, AccountDomain: contoso.local, DeviceName: ws-014.contoso.local, DestinationDeviceName: dc-01.contoso.local, AdditionalFields: {Spns: [cifs/fs01.contoso.local, http/intranet.contoso.local]}}
+        - {Timestamp: -1d, ActionType: LogonSuccess, Protocol: Kerberos, LogonType: Resource access, AccountName: jsmith, AccountDomain: contoso.local, DeviceName: ws-014.contoso.local, DestinationDeviceName: dc-01.contoso.local, AdditionalFields: {Spns: [cifs/fs01.contoso.local, http/intranet.contoso.local]}}
+        - {Timestamp: -40m, ActionType: LogonSuccess, Protocol: Kerberos, AccountName: jsmith, AccountDomain: contoso.local, DeviceName: ws-014.contoso.local, DestinationDeviceName: dc-01.contoso.local, AdditionalFields: {Spns: [MSSQLSvc/sql01.contoso.local:1433, MSSQLSvc/sql02.contoso.local:1433, HTTP/sharepoint.contoso.local, HTTP/crm.contoso.local, exchangeAB/mail01.contoso.local, kafka/stream01.contoso.local], EncryptionType: Rc4Hmac}}
+        - {Timestamp: -38m, ActionType: LogonSuccess, Protocol: Kerberos, AccountName: jsmith, AccountDomain: contoso.local, DeviceName: ws-014.contoso.local, DestinationDeviceName: dc-01.contoso.local, AdditionalFields: {Spns: '["svc-backup/bkp01.contoso.local","svc-sap/sap01.contoso.local","HTTP/jira.contoso.local","MSSQLSvc/sql03.contoso.local:1433"]', EncryptionType: Rc4Hmac}}
+        - {Timestamp: -36m, ActionType: LogonSuccess, Protocol: Kerberos, AccountName: jsmith, AccountDomain: contoso.local, DeviceName: ws-014.contoso.local, DestinationDeviceName: dc-01.contoso.local, AdditionalFields: {Spns: '["ftp/files.contoso.local","oracle/ora01.contoso.local"]', EncryptionType: Rc4Hmac}}
+  - name: A scanner that asks for fifteen services every day
+    description: Its burst is its usual one.
+    expect: no_rows
+    rows:
+      IdentityLogonEvents:
+        - {Timestamp: -2d, ActionType: LogonSuccess, Protocol: Kerberos, AccountName: svc-scan, AccountDomain: contoso.local, DeviceName: srv-scan-01.contoso.local, AdditionalFields: {Spns: [s/01, s/02, s/03, s/04, s/05, s/06, s/07, s/08, s/09, s/10, s/11, s/12, s/13, s/14, s/15]}}
+        - {Timestamp: -1d, ActionType: LogonSuccess, Protocol: Kerberos, AccountName: svc-scan, AccountDomain: contoso.local, DeviceName: srv-scan-01.contoso.local, AdditionalFields: {Spns: [s/01, s/02, s/03, s/04, s/05, s/06, s/07, s/08, s/09, s/10, s/11, s/12, s/13, s/14, s/15]}}
+        - {Timestamp: -1h, ActionType: LogonSuccess, Protocol: Kerberos, AccountName: svc-scan, AccountDomain: contoso.local, DeviceName: srv-scan-01.contoso.local, AdditionalFields: {Spns: [s/01, s/02, s/03, s/04, s/05, s/06, s/07, s/08, s/09, s/10, s/11, s/12, s/13, s/14, s/15]}}
+  - name: Nine services at once
+    expect: no_rows
+    rows:
+      IdentityLogonEvents:
+        - {Timestamp: -1h, ActionType: LogonSuccess, Protocol: Kerberos, AccountName: mjones, AccountDomain: contoso.local, DeviceName: ws-020.contoso.local, AdditionalFields: {Spns: [a/1, a/2, a/3, a/4, a/5, a/6, a/7, a/8, a/9], EncryptionType: Rc4Hmac}}
+  - name: Twelve services spread over three hours
+    expect: no_rows
+    rows:
+      IdentityLogonEvents:
+        - {Timestamp: -4h, ActionType: LogonSuccess, Protocol: Kerberos, AccountName: mjones, AccountDomain: contoso.local, DeviceName: ws-020.contoso.local, AdditionalFields: {Spns: [b/1, b/2, b/3]}}
+        - {Timestamp: -3h, ActionType: LogonSuccess, Protocol: Kerberos, AccountName: mjones, AccountDomain: contoso.local, DeviceName: ws-020.contoso.local, AdditionalFields: {Spns: [b/4, b/5, b/6]}}
+        - {Timestamp: -2h, ActionType: LogonSuccess, Protocol: Kerberos, AccountName: mjones, AccountDomain: contoso.local, DeviceName: ws-020.contoso.local, AdditionalFields: {Spns: [b/7, b/8, b/9]}}
+        - {Timestamp: -1h, ActionType: LogonSuccess, Protocol: Kerberos, AccountName: mjones, AccountDomain: contoso.local, DeviceName: ws-020.contoso.local, AdditionalFields: {Spns: [b/10, b/11, b/12]}}
+  - name: Twelve failed requests
+    expect: no_rows
+    rows:
+      IdentityLogonEvents:
+        - {Timestamp: -1h, ActionType: LogonFailed, Protocol: Kerberos, AccountName: mjones, AccountDomain: contoso.local, DeviceName: ws-020.contoso.local, AdditionalFields: {Spns: [c/1, c/2, c/3, c/4, c/5, c/6, c/7, c/8, c/9, c/10, c/11, c/12]}}

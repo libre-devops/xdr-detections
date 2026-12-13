@@ -1,0 +1,26 @@
+# The tools write the bitwise match as the matching rule's OID; Defender for Identity may write it
+# as userAccountControl&4194304. Both forms are here.
+cases:
+  - name: Rubeus asreproast, the bit written as the OID
+    expect: alert
+    count: 1
+    rows:
+      IdentityQueryEvents:
+        - {Timestamp: -8m, ReportId: ar-1, ActionType: LDAP query, Protocol: Ldap, QueryType: AllUsers, DeviceName: ws-014.contoso.local, IPAddress: 10.1.4.14, DestinationDeviceName: dc-01.contoso.local, Query: 'LDAP Search Scope: "WholeSubtree", Base Object: "DC=contoso,DC=local", Search Filter:  " ( &  (samAccountType=805306368)  (userAccountControl:1.2.840.113556.1.4.803:=4194304) ) "'}
+  - name: GetNPUsers, the bit written with an ampersand
+    expect: alert
+    count: 1
+    rows:
+      IdentityQueryEvents:
+        - {Timestamp: -8m, ReportId: ar-2, ActionType: LDAP query, Protocol: Ldap, QueryType: AllUsers, AccountName: jsmith, AccountDomain: contoso.local, DeviceName: 10.9.0.77, IPAddress: 10.9.0.77, DestinationDeviceName: dc-02.contoso.local, Query: 'LDAP Search Scope: "WholeSubtree", Base Object: "DC=contoso,DC=local", Search Filter:  " ( &  (UserAccountControl&4194304)  ( !  (UserAccountControl&2) ) ) "'}
+  - name: A search for disabled accounts
+    description: The same attribute and the same kind of match, for a different bit.
+    expect: no_alert
+    rows:
+      IdentityQueryEvents:
+        - {Timestamp: -8m, ReportId: ar-3, ActionType: LDAP query, Protocol: Ldap, QueryType: AllUsers, DeviceName: srv-iam-01.contoso.local, IPAddress: 10.1.2.30, DestinationDeviceName: dc-01.contoso.local, Query: 'LDAP Search Scope: "WholeSubtree", Base Object: "DC=contoso,DC=local", Search Filter:  " ( &  (objectCategory=person)  (userAccountControl:1.2.840.113556.1.4.803:=2) ) "'}
+  - name: The number in another attribute
+    expect: no_alert
+    rows:
+      IdentityQueryEvents:
+        - {Timestamp: -8m, ReportId: ar-4, ActionType: LDAP query, Protocol: Ldap, QueryType: None, DeviceName: srv-hr-02.contoso.local, IPAddress: 10.1.2.31, DestinationDeviceName: dc-01.contoso.local, Query: 'LDAP Search Scope: "WholeSubtree", Base Object: "DC=contoso,DC=local", Search Filter:  " (employeeID=4194304) "'}

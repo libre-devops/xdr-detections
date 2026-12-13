@@ -1,0 +1,42 @@
+# Defender for Identity resolves the object a search names into QueryTarget, which can be a
+# translated group name, so the rule looks at the well-known RID or SID in the filter first.
+cases:
+  - name: One device asks about four privileged groups
+    expect: alert
+    count: 1
+    rows:
+      IdentityQueryEvents:
+        - {Timestamp: -40m, ReportId: pg-1, ActionType: LDAP query, Protocol: Ldap, QueryType: None, QueryTarget: Domain Admins, DeviceName: ws-014.contoso.local, IPAddress: 10.1.4.14, DestinationDeviceName: dc-01.contoso.local, Query: 'LDAP Search Scope: "WholeSubtree", Base Object: "DC=contoso,DC=local", Search Filter:  " ( &  ( |  (objectClass=user)  (objectClass=group) )  (objectSid=S-1-5-21-1004336348-1177238915-682003330-512) ) "'}
+        - {Timestamp: -39m, ReportId: pg-2, ActionType: LDAP query, Protocol: Ldap, QueryType: None, QueryTarget: Admins. del dominio de empresa, DeviceName: ws-014.contoso.local, IPAddress: 10.1.4.14, DestinationDeviceName: dc-01.contoso.local, Query: 'LDAP Search Scope: "WholeSubtree", Base Object: "DC=contoso,DC=local", Search Filter:  " (objectSid=S-1-5-21-1004336348-1177238915-682003330-519) "'}
+        - {Timestamp: -38m, ReportId: pg-3, ActionType: LDAP query, Protocol: Ldap, QueryType: AllUsers, DeviceName: ws-014.contoso.local, IPAddress: 10.1.4.14, DestinationDeviceName: dc-01.contoso.local, Query: 'LDAP Search Scope: "WholeSubtree", Base Object: "DC=contoso,DC=local", Search Filter:  " ( &  (objectCategory=person)  (memberOf:1.2.840.113556.1.4.1941:=CN=Backup Operators,CN=Builtin,DC=contoso,DC=local) ) "'}
+        - {Timestamp: -37m, ReportId: pg-4, ActionType: LDAP query, Protocol: Ldap, QueryType: AllUsers, DeviceName: WS-014.CONTOSO.LOCAL, IPAddress: 10.1.4.14, DestinationDeviceName: dc-01.contoso.local, Query: 'LDAP Search Scope: "WholeSubtree", Base Object: "DC=contoso,DC=local", Search Filter:  " ( &  (samAccountType=805306368)  (adminCount=1) ) "'}
+  - name: The built-in Administrators by SID, and two groups by name
+    expect: alert
+    count: 1
+    rows:
+      IdentityQueryEvents:
+        - {Timestamp: -40m, ReportId: pg-5, ActionType: LdapQuery, Protocol: Ldap, QueryType: None, AccountName: jsmith, AccountDomain: contoso.local, AccountUpn: jsmith@contoso.com, DeviceName: 10.9.0.77, IPAddress: 10.9.0.77, DestinationDeviceName: dc-02.contoso.local, Query: 'LDAP Search Scope: "WholeSubtree", Base Object: "DC=contoso,DC=local", Search Filter:  " (objectSid=S-1-5-32-544) "'}
+        - {Timestamp: -39m, ReportId: pg-6, ActionType: LdapQuery, Protocol: Ldap, QueryType: None, QueryTarget: Account Operators, DeviceName: 10.9.0.77, IPAddress: 10.9.0.77, DestinationDeviceName: dc-02.contoso.local, Query: 'LDAP Search Scope: "WholeSubtree", Base Object: "DC=contoso,DC=local", Search Filter:  " (samAccountName=Account Operators) "'}
+        - {Timestamp: -38m, ReportId: pg-7, ActionType: LdapQuery, Protocol: Ldap, QueryType: None, DeviceName: 10.9.0.77, IPAddress: 10.9.0.77, DestinationDeviceName: dc-02.contoso.local, Query: 'LDAP Search Scope: "WholeSubtree", Base Object: "DC=contoso,DC=local", Search Filter:  " (cn=DnsAdmins) "'}
+  - name: An administration tool checks Domain Admins over and over
+    description: Many searches, one group.
+    expect: no_alert
+    rows:
+      IdentityQueryEvents:
+        - {Timestamp: -50m, ReportId: pg-8, ActionType: LDAP query, Protocol: Ldap, QueryType: None, QueryTarget: Domain Admins, DeviceName: srv-adm-01.contoso.local, IPAddress: 10.1.2.50, DestinationDeviceName: dc-01.contoso.local, Query: 'LDAP Search Scope: "WholeSubtree", Base Object: "DC=contoso,DC=local", Search Filter:  " (objectSid=S-1-5-21-1004336348-1177238915-682003330-512) "'}
+        - {Timestamp: -40m, ReportId: pg-9, ActionType: LDAP query, Protocol: Ldap, QueryType: None, QueryTarget: Domain Admins, DeviceName: srv-adm-01.contoso.local, IPAddress: 10.1.2.50, DestinationDeviceName: dc-01.contoso.local, Query: 'LDAP Search Scope: "WholeSubtree", Base Object: "DC=contoso,DC=local", Search Filter:  " (objectSid=S-1-5-21-1004336348-1177238915-682003330-512) "'}
+        - {Timestamp: -30m, ReportId: pg-10, ActionType: LDAP query, Protocol: Ldap, QueryType: None, QueryTarget: Domain Admins, DeviceName: srv-adm-01.contoso.local, IPAddress: 10.1.2.50, DestinationDeviceName: dc-01.contoso.local, Query: 'LDAP Search Scope: "WholeSubtree", Base Object: "DC=contoso,DC=local", Search Filter:  " (cn=Domain Admins) "'}
+  - name: Three privileged groups asked about from three devices
+    expect: no_alert
+    rows:
+      IdentityQueryEvents:
+        - {Timestamp: -40m, ReportId: pg-11, ActionType: LDAP query, Protocol: Ldap, QueryType: None, QueryTarget: Domain Admins, DeviceName: ws-031.contoso.local, IPAddress: 10.1.4.31, DestinationDeviceName: dc-01.contoso.local, Query: 'LDAP Search Scope: "WholeSubtree", Base Object: "DC=contoso,DC=local", Search Filter:  " (cn=Domain Admins) "'}
+        - {Timestamp: -40m, ReportId: pg-12, ActionType: LDAP query, Protocol: Ldap, QueryType: None, QueryTarget: Backup Operators, DeviceName: ws-032.contoso.local, IPAddress: 10.1.4.32, DestinationDeviceName: dc-01.contoso.local, Query: 'LDAP Search Scope: "WholeSubtree", Base Object: "DC=contoso,DC=local", Search Filter:  " (cn=Backup Operators) "'}
+        - {Timestamp: -40m, ReportId: pg-13, ActionType: LDAP query, Protocol: Ldap, QueryType: None, QueryTarget: Server Operators, DeviceName: ws-033.contoso.local, IPAddress: 10.1.4.33, DestinationDeviceName: dc-01.contoso.local, Query: 'LDAP Search Scope: "WholeSubtree", Base Object: "DC=contoso,DC=local", Search Filter:  " (cn=Server Operators) "'}
+  - name: One device asks about three ordinary groups
+    expect: no_alert
+    rows:
+      IdentityQueryEvents:
+        - {Timestamp: -40m, ReportId: pg-14, ActionType: LDAP query, Protocol: Ldap, QueryType: None, QueryTarget: Finance, DeviceName: ws-014.contoso.local, IPAddress: 10.1.4.14, DestinationDeviceName: dc-01.contoso.local, Query: 'LDAP Search Scope: "WholeSubtree", Base Object: "DC=contoso,DC=local", Search Filter:  " (cn=Finance) "'}
+        - {Timestamp: -39m, ReportId: pg-15, ActionType: LDAP query, Protocol: Ldap, QueryType: None, QueryTarget: Domain Users, DeviceName: ws-014.contoso.local, IPAddress: 10.1.4.14, DestinationDeviceName: dc-01.contoso.local, Query: 'LDAP Search Scope: "WholeSubtree", Base Object: "DC=contoso,DC=local", Search Filter:  " (objectSid=S-1-5-21-1004336348-1177238915-682003330-513) "'}
+        - {Timestamp: -38m, ReportId: pg-16, ActionType: LDAP query, Protocol: Ldap, QueryType: None, QueryTarget: Domain Computers, DeviceName: ws-014.contoso.local, IPAddress: 10.1.4.14, DestinationDeviceName: dc-01.contoso.local, Query: 'LDAP Search Scope: "WholeSubtree", Base Object: "DC=contoso,DC=local", Search Filter:  " (objectSid=S-1-5-21-1004336348-1177238915-682003330-515) "'}

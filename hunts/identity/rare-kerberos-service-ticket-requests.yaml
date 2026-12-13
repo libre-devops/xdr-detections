@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=../../schema/hunt.schema.json
+#
+# Kerberoasting asks the domain controller for a service ticket to each account with an SPN, one
+# after another, and takes the tickets away to crack. An account normally asks for tickets to the
+# few services it uses, spread through the day; one that asks for many different ones within ten
+# minutes, far more than it usually does, is working through a list. Defender for Identity records
+# service tickets in IdentityLogonEvents with the services in AdditionalFields' Spns (an array,
+# or the array as text) and the cipher in EncryptionType: Rubeus and GetUserSPNs ask for RC4
+# (Rc4Hmac) where they can, since it cracks fastest. What is many is each account's own: a
+# scanner or a monitoring account asks for dozens every run, so it is a hunt, not a rule.
+title: Accounts asking for service tickets to many services at once (Kerberoasting)
+question: >-
+  Which accounts asked for Kerberos service tickets to ten or more different services within ten
+  minutes, far more than they usually do, in the last seven days?
+mitre:
+  - tactic: CredentialAccess
+    techniques: [T1558.003]
+tables: [IdentityLogonEvents]
+query: |
+  let bursts = materialize(
+      IdentityLogonEvents
+      | where Timestamp > ago(7d)
+      | where ActionType == "LogonSuccess" and Protocol == "Kerberos" and isnotempty(AccountName)
+      | extend Fields = parse_json(AdditionalFields)
+      // Spns is an array in some tenants and the array as text in others: this reads both.
+      | extend Spns = parse_json(tostring(Fields.Spns)), Cipher = tostring(Fields.EncryptionType)
+      | mv-expand Spn = Spns to typeof(string)
+      | where isnotempty(Spn) and Spn !startswith "krbtgt"
+      | extend Account = tolower(strcat(AccountDomain, "\\", AccountName))
+      | sort by Account asc, Timestamp asc
+      // Ten minutes from an account's first request, not the clock's ten-minute marks.
+      | extend Burst = row_window_session(Timestamp, 10m, 10m, Account != prev(Account))
+      | summarize Services = dcount(tolower(Spn)), Tickets = count(), Rc4 = countif(Cipher has "rc4"),
+          Asked = make_set(Spn, 25), From = make_set(DeviceName, 5),
+          Start = min(Timestamp), End = max(Timestamp)
+          by Account, AccountName, AccountDomain, Burst);
+  bursts
+  | join kind=inner (bursts | summarize Typical = percentile(Services, 50), Bursts = count() by Account)
+      on Account
+  | where Services >= 10 and Services >= 3 * Typical
+  | project Start, End, AccountName, AccountDomain, Services, Typical, Bursts, Tickets, Rc4, From,
+      Asked
+  | order by Services desc
+triage: >-
+  Rc4 above zero, an account that is a user rather than a service, and From a workstation make a
+  row worth taking further: Kerberoasting asks from wherever the intruder is. A monitoring,
+  vulnerability scanning or backup account that checks many services on a schedule appears with
+  the same services each time; Typical says how unusual the burst is for the account. For one
+  worth taking further, reset the password of every account in Asked whose password a person
+  chose, starting with the privileged, and find who was using the device in From.
+promote: >-
+  As a rule it would need each account's usual burst, which a scheduled rule's look-back does not
+  hold. ldap-query-for-service-accounts alerts on the search that comes first; keep this to find
+  roasting that skipped the search (a list from an earlier visit, or BloodHound's data).

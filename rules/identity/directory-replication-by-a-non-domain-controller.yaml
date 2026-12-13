@@ -1,0 +1,82 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+#
+# Domain controllers replicate the directory between themselves. DCSync (Mimikatz lsadump::dcsync,
+# Impacket's secretsdump) asks a domain controller to replicate to a device that is not one, and
+# is given every password hash in the domain, krbtgt's included. Defender for Identity records
+# each replication request with the requesting device in DeviceName (or AdditionalFields'
+# FROM.DEVICE, or only its address) and the domain controller in DestinationDeviceName. The
+# domain controllers are learned from the data rather than listed: any device that served a
+# replication, or answered an LDAP or SAM-R query, in the look-back. Defender writes the action
+# type as "Directory Services replication" in tenants' data and lists it as "Directory Service
+# replication", so the rule takes both. Entra Connect's password hash sync replicates too: put its
+# servers' short names (lower case) in `known` before the first apply, with any domain controller
+# that has no sensor.
+display_name: Directory replication requested by a device that is not a domain controller (DCSync)
+description: >-
+  A device that is not a domain controller asked a domain controller to replicate the directory to
+  it: DCSync, which hands over the password hash of every account in the domain, krbtgt's included.
+status: enabled
+frequency: PT1H
+query: |
+  let known = dynamic([]);
+  let replication = IdentityDirectoryEvents
+      | where ActionType in ("Directory Services replication", "Directory Service replication");
+  let served = union
+      (replication | project Name = DestinationDeviceName, Address = DestinationIPAddress),
+      (IdentityQueryEvents | where ActionType in ("LDAP query", "LdapQuery", "SAMR query")
+          | project Name = DestinationDeviceName, Address = DestinationIPAddress);
+  let dcNames = served | where isnotempty(Name) | distinct Short = tolower(tostring(split(Name, ".")[0]));
+  let dcAddresses = served | where isnotempty(Address) | distinct Address;
+  replication
+  | extend Fields = parse_json(AdditionalFields)
+  | extend Source = coalesce(DeviceName, tostring(Fields["FROM.DEVICE"]), IPAddress)
+  | extend Short = iff(Source matches regex @"^\d+\.\d+\.\d+\.\d+$", Source,
+      tolower(tostring(split(Source, ".")[0])))
+  | where isnotempty(Source) and not(Short in (known))
+  | where not(Short in (dcNames)) and not(IPAddress in (dcAddresses))
+  | extend RequestedBy = coalesce(tostring(Fields["ACTOR.ACCOUNT"]), AccountName),
+      Details = tostring(AdditionalFields)
+  | project Timestamp, ReportId, Source, DeviceName, IPAddress, RequestedBy, AccountName,
+      AccountDomain, AccountSid, AccountUpn, DestinationDeviceName, Details
+alert:
+  severity: high
+  recommended_actions: >-
+    Isolate the requesting device and disable the account that asked. Treat every password in the
+    domain as taken: reset krbtgt twice, a day apart, then the privileged and service accounts,
+    and look for what the account did with the rights that let it replicate.
+  mitre:
+    - tactic: CredentialAccess
+      techniques:
+        - technique: T1003
+          sub_techniques: [T1003.006]
+  custom_details:
+    Source: Source
+    RequestedBy: RequestedBy
+    DomainController: DestinationDeviceName
+    Details: Details
+  entity_mappings:
+    hosts:
+      - name_column: DeviceName
+    ips:
+      - address_column: IPAddress
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid
+        upn_column: AccountUpn
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Identity"
+  false_positives:
+    - "An Entra Connect server's password hash sync, until its name is in known: the account is MSOL_ followed by a number."
+    - "A domain controller without a Defender for Identity sensor, or one that served nothing in the look-back: add it to known, and give it a sensor."
+    - "A backup or identity recovery product that replicates the directory, with a change record for its installation."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-identitydirectoryevents-table
+    - https://github.com/microsoft/Microsoft-Defender-for-Identity/blob/main/AdvancedHunting/DcSync.md
+    - https://learn.microsoft.com/defender-for-identity/credential-access-alerts
+    - https://attack.mitre.org/techniques/T1003/006/

@@ -1,0 +1,82 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+#
+# A certificate whose subject alternative name holds another account's UPN signs in as that
+# account, by PKINIT or Schannel, for as long as it is valid, through any password reset. A
+# misconfigured template that lets the requester supply the name (ESC1), or a CA that accepts one
+# in the request's attributes (ESC6), hands Domain Admin to any user who asks (Certify, Certipy).
+# Defender for Identity records each certificate a CA issues, when its sensor runs on the CA:
+# the requester in AdditionalFields' Requester (DOMAIN\name), and the name asked for in the
+# request's attributes, Attributes' SAN (upn=...). The rule alerts when the UPN's name is not the
+# requester's. Whether a name put in the request itself, rather than in its attributes, appears
+# there is not documented, so Defender's own ESC1 alert still matters. Tenants' data has the
+# action type as "ADCS Certificate issuance", Defender lists "ADCS certificate issued", so the
+# rule takes both. List in `agents` (lower case) the enrollment agents that request certificates
+# for others, such as a smart card enrollment station.
+display_name: Certificate issued naming an account other than the one that asked
+description: >-
+  A certificate authority issued a certificate whose subject alternative name is another account's
+  UPN: whoever holds it can sign in as that account, a domain administrator if they chose one.
+status: enabled
+frequency: PT1H
+query: |
+  let agents = dynamic([]);
+  IdentityDirectoryEvents
+  | where ActionType in ("ADCS Certificate issuance", "ADCS certificate issued")
+  | extend Fields = parse_json(AdditionalFields)
+  | extend Raw = tostring(Fields.Attributes)
+  | extend Attributes = parse_json(Raw), Requester = tostring(Fields.Requester)
+  | extend San = coalesce(tostring(Attributes.SAN), extract(@"(?i)SAN:([^\r\n]+)", 1, Raw)),
+      Template = coalesce(tostring(Attributes.CertificateTemplate),
+          extract(@"(?i)CertificateTemplate:([^\r\n]+)", 1, Raw))
+  | extend Named = tolower(extract(@"(?i)upn=([^@&;,\s]+)", 1, San)),
+      RequestedBy = tolower(extract(@"([^\\]+)$", 1, Requester))
+  | where isnotempty(Named) and isnotempty(RequestedBy) and Named != RequestedBy
+  | where not(RequestedBy in (agents))
+  | extend Subject = tostring(Fields.Subject), RequestId = tostring(Fields.RequestId)
+  | project Timestamp, ReportId, Requester, San, Template, Subject, RequestId, AccountName,
+      AccountDomain, AccountSid, AccountUpn, DeviceName, IPAddress, DestinationDeviceName
+alert:
+  severity: high
+  recommended_actions: >-
+    Revoke the certificate on the CA (its RequestId) and publish the revocation list. Find the
+    template that allowed the name, take away "Supply in the request" or the requester's right to
+    enroll, and look for sign-ins as the named account since the certificate was issued.
+  mitre:
+    - tactic: CredentialAccess
+      techniques: [T1649]
+    - tactic: PrivilegeEscalation
+      techniques:
+        - technique: T1078
+          sub_techniques: [T1078.002]
+  custom_details:
+    Requester: Requester
+    SubjectAlternativeName: San
+    Template: Template
+    RequestId: RequestId
+    CertificateAuthority: DestinationDeviceName
+  entity_mappings:
+    accounts:
+      - name_column: AccountName
+        nt_domain_column: AccountDomain
+        sid_column: AccountSid
+        upn_column: AccountUpn
+    hosts:
+      - name_column: DeviceName
+    ips:
+      - address_column: IPAddress
+
+# The analyst's record of the rule: never sent to Graph, checked by schema/rule-metadata.schema.json.
+metadata:
+  owner: Detection engineering
+  review_by: "2027-06-30"
+  licences:
+    - "Microsoft Defender for Identity"
+  false_positives:
+    - "An enrollment agent or a certificate management system requesting for users: add it to agents."
+    - "A user whose UPN does not start with their sAMAccountName (john.smith@ for CONTOSO\\jsmith), requesting for themselves: the SAN names them."
+  references:
+    - https://learn.microsoft.com/defender-xdr/advanced-hunting-identitydirectoryevents-table
+    - https://learn.microsoft.com/defender-for-identity/deploy/active-directory-federation-services
+    - https://github.com/chadmcox/Sentinel-and-Defender-Queries/blob/main/Defender/ADCS%20Alerts/Sensitive%20account%20added%20to%20cert%20san.kql
+    - https://specterops.io/wp-content/uploads/sites/3/2022/06/Certified_Pre-Owned.pdf
+    - https://attack.mitre.org/techniques/T1649/

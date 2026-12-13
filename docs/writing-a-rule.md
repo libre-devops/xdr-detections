@@ -64,7 +64,12 @@ describes the test file in full.
 - **Write each `ActionType` as Defender writes it** (`"SID-History changed"`, `"LdapSearch"`): a
   value Defender never writes matches nothing, in the tenant and in your tests alike, which pass
   with the rows you wrote. `just lint` checks every value a rule or hunt compares against the
-  list of each table's action types, and suggests the one meant.
+  list of each table's action types, and suggests the one meant. That list is the portal's schema
+  reference, and tenants' own data sometimes spells a value differently (`"Directory Services
+  replication"` where it lists `"Directory Service replication"`): add such a value to
+  `schema/action-types-extra.yaml` with a source that shows it in real data, and compare both
+  spellings, as [directory-replication-by-a-non-domain-controller](../rules/identity/directory-replication-by-a-non-domain-controller.yaml)
+  does.
 
 Change the query until every case passes.
 

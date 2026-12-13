@@ -1,0 +1,27 @@
+# Action types Defender writes that the published list (XDRInternals' copy of the portal's schema
+# reference, which `just lint` checks every ActionType against) lacks. Add a value here only with
+# a source that shows it in a tenant's own data, and name the source. A rule that needs one of
+# these also compares the listed spelling, since which one a tenant writes can change with the
+# Defender for Identity sensor's version.
+#
+# IdentityDirectoryEvents
+# - "Directory Services replication": Microsoft's own DCSync hunting query
+#   (https://github.com/microsoft/Microsoft-Defender-for-Identity/blob/main/AdvancedHunting/DcSync.md)
+#   and a Defender export in OTRF's Golden SAML dataset
+#   (https://github.com/OTRF/Security-Datasets/tree/master/datasets/compound/GoldenSAMLADFSMailAccess).
+#   The list has "Directory Service replication".
+# - "ADCS Certificate issuance", "ADCS failed certificate issuance": queries by a Microsoft
+#   engineer (https://github.com/chadmcox/Sentinel-and-Defender-Queries) and Cyberlorians
+#   (https://github.com/Cyberlorians/KQL). The list has "ADCS certificate issued".
+# - "Group Policy settings were changed": Alex Verboon's queries
+#   (https://github.com/alexverboon/Hunting-Queries-Detection-Rules/blob/main/ActiveDirectory/AD-GroupPolicy.md).
+#   The list has "Group Policy settings changed".
+# - "Domain trusts discovery": one tenant's profile of its own events
+#   (https://github.com/dcodev1702/Cyber-Defense-Workshop-ADX). The list has "Domain trusts enumerated".
+- TableName: IdentityDirectoryEvents
+  ActionTypes:
+    - Directory Services replication
+    - ADCS Certificate issuance
+    - ADCS failed certificate issuance
+    - Group Policy settings were changed
+    - Domain trusts discovery
