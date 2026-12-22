@@ -104,6 +104,7 @@ just gate                       # parse every rule's query as KQL, and check con
 just new endpoint my-new-rule   # a new rule and its tests, from the templates
 just test-hunts                 # every hunt's tests
 just new-hunt identity my-hunt  # a new hunt and its tests
+just bump                       # move the module, and every schema line, to its newest version
 just hunt hunts/endpoint/beaconing-at-regular-intervals.yaml -p hunting   # run one in the tenant
 ```
 
