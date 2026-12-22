@@ -8,7 +8,7 @@
 set windows-shell := ["pwsh", "-NoLogo", "-NoProfile", "-Command"]
 
 # The ldo that checks and tests the rules, a release from PyPI (Renovate moves it), run by uv without installing it.
-ldo := "uvx --from libre-devops-helpers==0.13.1 ldo"
+ldo := "uvx --from libre-devops-helpers==0.19.0 ldo"
 
 # Microsoft's Kusto emulator, pinned by digest (Renovate moves it), on this machine's port.
 emulator_image := "mcr.microsoft.com/azuredataexplorer/kustainer-linux:latest@sha256:d3ac2120f5c1bec7144dc585d4f586f28e4f1c46211303ac5d4f356868c714f0"
@@ -25,8 +25,9 @@ default:
 # Everything CI checks: the YAML, the KQL, the rules' and hunts' tests in the emulator, the Terraform, and the PowerShell.
 check: lint gate test test-hunts terraform pwsh-check
 
-# Early validation with ldo, offline but for fetching Defender's list of action types: YAML that Terraform reads differently, each rule against the module's schema and this repository's metadata schema, each hunt and exclusion against its own, each continuous rule against the limits for running continuously, each ActionType a rule or hunt compares, each exclusion against the rules, and the catalogue and coverage pages in step.
+# Early validation with ldo, offline but for fetching Defender's list of action types: YAML that Terraform reads differently, each rule against the module's schema and this repository's metadata schema, each hunt and exclusion against its own, each continuous rule against the limits for running continuously, each ActionType a rule or hunt compares, each exclusion against the rules, the catalogue and coverage pages in step, and every pin of the module the same version.
 lint: init
+    uv run --script scripts/bump_module.py --check
     {{ ldo }} yaml check rules hunts tests templates exclusions coverage --strict
     {{ ldo }} yaml check rules templates/rule.yaml --strict --schema {{ schema }}
     {{ ldo }} yaml check rules templates/rule.yaml --strict --schema schema/rule-metadata.schema.json
@@ -85,6 +86,10 @@ new-hunt category name:
 # Write docs/rules.md and docs/hunts.md, the catalogues of rules and hunts, and docs/coverage.md and docs/attack-navigator.json, their ATT&CK coverage beside coverage/plan.yaml.
 catalogue:
     uv run --script scripts/catalogue.py --ldo "{{ ldo }}"
+
+# Move every pin of the Terraform module (terraform/main.tf, the schema line at the top of each rule and exclusion, and the docs) to the Registry's newest version, or to the one given: just bump 4.1.2
+bump version="":
+    uv run --script scripts/bump_module.py {{ version }}
 
 # Write coverage/attack-enterprise.json from an Enterprise ATT&CK version, for the coverage check: just attack 20.1
 attack version:

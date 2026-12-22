@@ -87,6 +87,11 @@ action. Each runs every rule's tests, so a change in what the rules are tested a
 before it merges. Move each rule's `yaml-language-server` schema line to the module version with
 it.
 
+The module's version is in `terraform/main.tf`, in the docs, and in the line at the top of each rule
+and exclusion that tells your editor which schema to check it against. `just bump` moves them all to
+the Registry's newest version, and `just bump 4.1.2` to the one named, if the Registry has it.
+`just lint` fails while any of them differ.
+
 A new version of ATT&CK comes twice a year: `just attack 20.1` (with the new version) rewrites
 `coverage/attack-enterprise.json`, and `just lint` then names each planned technique ATT&CK has
 revoked, with what replaced it. A rule may keep a revoked technique until Defender takes the new

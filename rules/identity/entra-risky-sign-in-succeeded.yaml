@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.2/schema/custom-detection.schema.json
 #
 # Microsoft Entra ID Protection scores each sign-in's risk from what it knows: an address used by
 # attackers, an impossible journey, a token that looks replayed. A tenant with a risk policy blocks

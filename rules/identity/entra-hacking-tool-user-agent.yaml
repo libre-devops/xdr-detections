@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.2/schema/custom-detection.schema.json
 #
 # People sign in with browsers and with applications that say what they are. A sign-in that names
 # a scripting library (python-requests, Go's or Node's HTTP clients, curl) or a tool for attacking

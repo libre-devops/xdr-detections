@@ -35,6 +35,17 @@
     },
     {
       "customType": "regex",
+      "description": "The Terraform module, where the schema lines and the docs name its version (just bump does the same by hand)",
+      "managerFilePatterns": ["/^(rules|exclusions|templates)/.+\\.ya?ml$/", "/^README\\.md$/", "/^docs/.+\\.md$/"],
+      "matchStrings": [
+        "terraform-msgraph-xdr-custom-detection-rules/(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)/schema/",
+        "xdr-custom-detection-rules/msgraph[`)]*\\s+(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)"
+      ],
+      "depNameTemplate": "libre-devops/xdr-custom-detection-rules/msgraph",
+      "datasourceTemplate": "terraform-module"
+    },
+    {
+      "customType": "regex",
       "description": "just, installed with uv in CI",
       "managerFilePatterns": ["/^\\.github/workflows/.+\\.ya?ml$/"],
       "matchStrings": ["rust-just==(?<currentValue>[0-9.]+)"],

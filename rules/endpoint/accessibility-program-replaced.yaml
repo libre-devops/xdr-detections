@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.2/schema/custom-detection.schema.json
 #
 # The accessibility programs (Sticky Keys' sethc, Utility Manager and the rest) can be started at
 # the sign-in screen, before anyone has signed in, and run as SYSTEM. Replace one with cmd.exe and
