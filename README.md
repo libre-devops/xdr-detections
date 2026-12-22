@@ -64,7 +64,7 @@ exclusions/<name>.yaml          what a rule should not alert on, with a reason a
 coverage/plan.yaml              the detections planned, slice by slice, with their ATT&CK
 schema/                         what a hunt holds, what each rule's metadata says, the plan
 terraform/                      turns each rule file into a Defender rule, through
-                                libre-devops/xdr-custom-detection-rules/msgraph 4.1.1
+                                libre-devops/xdr-custom-detection-rules/msgraph 4.1.2
 scripts/                        the emulator, the catalogue and coverage, and the PowerShell
                                 that runs LibreDevOpsHelpers
 ```
@@ -104,6 +104,7 @@ just gate                       # parse every rule's query as KQL, and check con
 just new endpoint my-new-rule   # a new rule and its tests, from the templates
 just test-hunts                 # every hunt's tests
 just new-hunt identity my-hunt  # a new hunt and its tests
+just bump                       # move the module, and every schema line, to its newest version
 just hunt hunts/endpoint/beaconing-at-regular-intervals.yaml -p hunting   # run one in the tenant
 ```
 

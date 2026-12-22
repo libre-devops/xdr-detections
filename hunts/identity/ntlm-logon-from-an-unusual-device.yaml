@@ -23,10 +23,8 @@ query: |
   let privileged = IdentityInfo
       | where Timestamp > ago(30d)
       | where Tags has "Sensitive"
-      | extend Sid = pack_array(OnPremSid, AccountSID)
-      | mv-expand Sid to typeof(string)
-      | where isnotempty(Sid)
-      | distinct Sid;
+      | where isnotempty(OnPremSid)
+      | distinct OnPremSid;
   // Every device each account signed in from before the last seven days, by any protocol.
   let usual = IdentityLogonEvents
       | where Timestamp between (ago(30d) .. ago(7d))

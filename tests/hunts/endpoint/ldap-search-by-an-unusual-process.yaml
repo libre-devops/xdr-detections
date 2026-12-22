@@ -7,23 +7,23 @@ cases:
     columns: [Process, Devices, Searches, Telling, Filters, Paths]
     rows:
       DeviceEvents:
-        - {Timestamp: -2h, DeviceId: d014, DeviceName: ws-014, ActionType: LdapSearch, InitiatingProcessFileName: sharphound.exe, InitiatingProcessFolderPath: 'C:\Users\jsmith\Downloads\sharphound.exe', InitiatingProcessSHA1: 5e2b8b0d1c4a7f3e9d6b2a1c0f8e7d6c5b4a3921, InitiatingProcessAccountName: jsmith, AdditionalFields: {SearchFilter: '(&(sAMAccountType=805306369)(!(UserAccountControl:1.2.840.113556.1.4.803:=2)))', DistinguishedName: 'DC=contoso,DC=local', ScopeOfSearch: SubTree, AttributeList: [objectsid, samaccountname, ms-mcs-admpwdexpirationtime]}}
-        - {Timestamp: -2h, DeviceId: d014, DeviceName: ws-014, ActionType: LdapSearch, InitiatingProcessFileName: sharphound.exe, InitiatingProcessFolderPath: 'C:\Users\jsmith\Downloads\sharphound.exe', InitiatingProcessSHA1: 5e2b8b0d1c4a7f3e9d6b2a1c0f8e7d6c5b4a3921, InitiatingProcessAccountName: jsmith, AdditionalFields: {SearchFilter: '(&(samAccountType=805306368)(servicePrincipalName=*))', DistinguishedName: 'DC=contoso,DC=local', ScopeOfSearch: SubTree}}
-        - {Timestamp: -3d, DeviceId: d001, DeviceName: ws-001, ActionType: LdapSearch, InitiatingProcessFileName: OUTLOOK.EXE, AdditionalFields: {SearchFilter: '(mail=*)'}}
-        - {Timestamp: -3d, DeviceId: d002, DeviceName: ws-002, ActionType: LdapSearch, InitiatingProcessFileName: outlook.exe, AdditionalFields: {SearchFilter: '(mail=*)'}}
-        - {Timestamp: -3d, DeviceId: d003, DeviceName: ws-003, ActionType: LdapSearch, InitiatingProcessFileName: outlook.exe, AdditionalFields: {SearchFilter: '(mail=*)'}}
-        - {Timestamp: -3d, DeviceId: d004, DeviceName: ws-004, ActionType: LdapSearch, InitiatingProcessFileName: outlook.exe, AdditionalFields: {SearchFilter: '(mail=*)'}}
+        - {Timestamp: -2h, DeviceId: d014, DeviceName: ws-014, ActionType: LdapSearch, InitiatingProcessFileName: sharphound.exe, InitiatingProcessFolderPath: 'C:\Users\jsmith\Downloads\sharphound.exe', InitiatingProcessSHA1: 5e2b8b0d1c4a7f3e9d6b2a1c0f8e7d6c5b4a3921, InitiatingProcessAccountName: jsmith, AdditionalFields: '{"SearchFilter": "(&(sAMAccountType=805306369)(!(UserAccountControl:1.2.840.113556.1.4.803:=2)))", "DistinguishedName": "DC=contoso,DC=local", "ScopeOfSearch": "SubTree", "AttributeList": ["objectsid", "samaccountname", "ms-mcs-admpwdexpirationtime"]}'}
+        - {Timestamp: -2h, DeviceId: d014, DeviceName: ws-014, ActionType: LdapSearch, InitiatingProcessFileName: sharphound.exe, InitiatingProcessFolderPath: 'C:\Users\jsmith\Downloads\sharphound.exe', InitiatingProcessSHA1: 5e2b8b0d1c4a7f3e9d6b2a1c0f8e7d6c5b4a3921, InitiatingProcessAccountName: jsmith, AdditionalFields: '{"SearchFilter": "(&(samAccountType=805306368)(servicePrincipalName=*))", "DistinguishedName": "DC=contoso,DC=local", "ScopeOfSearch": "SubTree"}'}
+        - {Timestamp: -3d, DeviceId: d001, DeviceName: ws-001, ActionType: LdapSearch, InitiatingProcessFileName: OUTLOOK.EXE, AdditionalFields: '{"SearchFilter": "(mail=*)"}'}
+        - {Timestamp: -3d, DeviceId: d002, DeviceName: ws-002, ActionType: LdapSearch, InitiatingProcessFileName: outlook.exe, AdditionalFields: '{"SearchFilter": "(mail=*)"}'}
+        - {Timestamp: -3d, DeviceId: d003, DeviceName: ws-003, ActionType: LdapSearch, InitiatingProcessFileName: outlook.exe, AdditionalFields: '{"SearchFilter": "(mail=*)"}'}
+        - {Timestamp: -3d, DeviceId: d004, DeviceName: ws-004, ActionType: LdapSearch, InitiatingProcessFileName: outlook.exe, AdditionalFields: '{"SearchFilter": "(mail=*)"}'}
   - name: lsass and the Defender for Identity sensor, on one domain controller
     expect: no_rows
     rows:
       DeviceEvents:
-        - {Timestamp: -2h, DeviceId: dc01, DeviceName: dc-01, ActionType: LdapSearch, InitiatingProcessFileName: lsass.exe, AdditionalFields: {SearchFilter: '(servicePrincipalName=*)'}}
-        - {Timestamp: -2h, DeviceId: dc01, DeviceName: dc-01, ActionType: LdapSearch, InitiatingProcessFileName: Microsoft.Tri.Sensor.exe, AdditionalFields: {SearchFilter: '(adminCount=1)'}}
+        - {Timestamp: -2h, DeviceId: dc01, DeviceName: dc-01, ActionType: LdapSearch, InitiatingProcessFileName: lsass.exe, AdditionalFields: '{"SearchFilter": "(servicePrincipalName=*)"}'}
+        - {Timestamp: -2h, DeviceId: dc01, DeviceName: dc-01, ActionType: LdapSearch, InitiatingProcessFileName: Microsoft.Tri.Sensor.exe, AdditionalFields: '{"SearchFilter": "(adminCount=1)"}'}
   - name: A program that searches on four devices
     expect: no_rows
     rows:
       DeviceEvents:
-        - {Timestamp: -1d, DeviceId: d001, DeviceName: ws-001, ActionType: LdapSearch, InitiatingProcessFileName: ccmexec.exe, AdditionalFields: {SearchFilter: '(objectClass=computer)'}}
-        - {Timestamp: -1d, DeviceId: d002, DeviceName: ws-002, ActionType: LdapSearch, InitiatingProcessFileName: ccmexec.exe, AdditionalFields: {SearchFilter: '(objectClass=computer)'}}
-        - {Timestamp: -1d, DeviceId: d003, DeviceName: ws-003, ActionType: LdapSearch, InitiatingProcessFileName: ccmexec.exe, AdditionalFields: {SearchFilter: '(objectClass=computer)'}}
-        - {Timestamp: -1d, DeviceId: d004, DeviceName: ws-004, ActionType: LdapSearch, InitiatingProcessFileName: ccmexec.exe, AdditionalFields: {SearchFilter: '(objectClass=computer)'}}
+        - {Timestamp: -1d, DeviceId: d001, DeviceName: ws-001, ActionType: LdapSearch, InitiatingProcessFileName: ccmexec.exe, AdditionalFields: '{"SearchFilter": "(objectClass=computer)"}'}
+        - {Timestamp: -1d, DeviceId: d002, DeviceName: ws-002, ActionType: LdapSearch, InitiatingProcessFileName: ccmexec.exe, AdditionalFields: '{"SearchFilter": "(objectClass=computer)"}'}
+        - {Timestamp: -1d, DeviceId: d003, DeviceName: ws-003, ActionType: LdapSearch, InitiatingProcessFileName: ccmexec.exe, AdditionalFields: '{"SearchFilter": "(objectClass=computer)"}'}
+        - {Timestamp: -1d, DeviceId: d004, DeviceName: ws-004, ActionType: LdapSearch, InitiatingProcessFileName: ccmexec.exe, AdditionalFields: '{"SearchFilter": "(objectClass=computer)"}'}

@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.2/schema/custom-detection.schema.json
 #
 # The SAM, SECURITY and SYSTEM hives together hold the device's local password hashes and cached
 # domain credentials. reg save of a whole hive is how they are taken without touching LSASS. Only

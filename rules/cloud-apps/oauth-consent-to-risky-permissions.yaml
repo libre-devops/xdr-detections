@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.2/schema/custom-detection.schema.json
 #
 # Consent phishing asks a user to grant an app access to their mail or files, and the app then
 # reads them through Graph, with no password and past MFA. Reading the scopes granted from the

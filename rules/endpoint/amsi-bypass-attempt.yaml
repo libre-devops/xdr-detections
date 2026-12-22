@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.1/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.2/schema/custom-detection.schema.json
 #
 # AMSI lets Defender scan PowerShell and other scripts as they run, after any obfuscation is
 # undone. Turning it off first, by setting amsiInitFailed or patching AmsiScanBuffer, is what a
