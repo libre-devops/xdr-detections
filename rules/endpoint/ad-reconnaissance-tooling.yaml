@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.2/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.3/schema/custom-detection.schema.json
 #
 # AdFind and SharpHound (BloodHound's collector) read the whole directory: every user, group,
 # computer, trust and who can control whom. Attackers use them to find their path to Domain
