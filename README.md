@@ -36,6 +36,19 @@ the PowerShell module.
 
 ---
 
+## Deploy about 20 rules at a time
+
+Microsoft Graph limits how often one application can call the detection rules API: 1,500 reads and
+300 lists an hour. Past that it refuses more until the hour is up, and an apply stops part way. Do not deploy all the rules here in one go:
+
+1. Start your copy with about 20 rules and their tests. Keep `lolbin-remote-download` among them:
+   the example exclusion names it.
+2. Run `just catalogue`, merge, and let the apply finish.
+3. Bring in the next 20 in a pull request of their own, and so on: 20 + 20 + 20.
+
+Every plan reads every rule in the state, so once you have a few hundred, split them into
+[chunks with a state each](https://github.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules#deploy-large-sets-in-chunks-of-about-20-rules).
+
 ## How it works
 
 We use the helpers for early validation, the Docker container as a Kusto engine, and Terraform as a

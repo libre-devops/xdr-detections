@@ -28,7 +28,8 @@ them every state in the account.
 Two identities also keep plans from using up the applies' calls. Graph allows each application 300
 lists and 1,500 reads of detection rules an hour, then refuses them (429) until the hour is up. A
 plan reads each rule once, and creating or deleting a rule reads it about four times, so with 73
-rules a plan takes 73 reads and a first apply about 300.
+rules a plan takes 73 reads and a first apply about 300. Deploy
+[about 20 rules at a time](../README.md#deploy-about-20-rules-at-a-time) to stay well inside it.
 
 ## 2. The state
 
