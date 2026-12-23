@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.3/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.2.0/schema/custom-detection.schema.json
 #
 # LSASS holds the credentials of everyone signed in to a device. Two tools already trusted on
 # Windows will write its memory to a file: comsvcs.dll, through rundll32 and its MiniDump export

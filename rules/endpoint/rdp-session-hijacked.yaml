@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.3/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.2.0/schema/custom-detection.schema.json
 #
 # tscon connects a session on a device to another session or to the console. Run as SYSTEM it asks
 # for no password, so an intruder with SYSTEM on a server takes over the disconnected session of

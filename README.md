@@ -46,6 +46,9 @@ Microsoft Graph limits how often one application can call the detection rules AP
 2. Run `just catalogue`, merge, and let the apply finish.
 3. Bring in the next 20 in a pull request of their own, and so on: 20 + 20 + 20.
 
+The plan warns when there are more than 30 rules. Once they are all deployed, set
+`rule_count_warning` to `null` in `terraform/variables.tf` to turn that off.
+
 Every plan reads every rule in the state, so once you have a few hundred, split them into
 [chunks with a state each](https://github.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules#deploy-large-sets-in-chunks-of-about-20-rules).
 
@@ -77,7 +80,7 @@ exclusions/<name>.yaml          what a rule should not alert on, with a reason a
 coverage/plan.yaml              the detections planned, slice by slice, with their ATT&CK
 schema/                         what a hunt holds, what each rule's metadata says, the plan
 terraform/                      turns each rule file into a Defender rule, through
-                                libre-devops/xdr-custom-detection-rules/msgraph 4.1.3
+                                libre-devops/xdr-custom-detection-rules/msgraph 4.2.0
 scripts/                        the emulator, the catalogue and coverage, and the PowerShell
                                 that runs LibreDevOpsHelpers
 ```

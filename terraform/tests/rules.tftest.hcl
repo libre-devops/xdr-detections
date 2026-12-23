@@ -10,6 +10,8 @@ variables {
   # A fixed day, before any exclusion here lapses or any rule's review falls due, so the runs check
   # the house rules and not the calendar: just lint fails on an exclusion past its date.
   as_of = "2027-01-01"
+  # Nothing is deployed here, so Graph's hourly limit does not matter, and a warning fails a test.
+  rule_count_warning = null
 }
 
 run "every_file_is_a_rule" {

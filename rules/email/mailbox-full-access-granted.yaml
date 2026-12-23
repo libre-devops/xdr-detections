@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.3/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.2.0/schema/custom-detection.schema.json
 #
 # Full Access to someone else's mailbox lets an account read all of it, quietly: the mailbox's
 # owner sees nothing, and sign-ins are the delegate's own. An attacker with an admin account grants

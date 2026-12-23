@@ -25,3 +25,12 @@ DESC
   type        = bool
   default     = true
 }
+
+variable "rule_count_warning" {
+  description = <<DESC
+Warn when there are more rules than this, since deploying a large set in one go can use up Microsoft
+Graph's hourly limit. Set null once they are all deployed and only a few change at a time.
+DESC
+  type        = number
+  default     = 30
+}
