@@ -296,9 +296,11 @@ nothing until the repository variable `DEPLOY_ENABLED` is `true`.
 3. **Choose your categories.** The house rules in
    [terraform/tests/rules.tftest.hcl](../terraform/tests/rules.tftest.hcl) list them; add a folder
    there and in [writing a rule](writing-a-rule.md) first.
-4. **Keep the rules you want.** Delete the rest, rules and tests together, and write your own with
-   `just new`. A rule's first deployment can be `status: disabled`, so it is in the tenant, and
-   reviewed there, before it raises an alert.
+4. **Keep the rules you want**, about 20 to begin with, and
+   [add the others 20 at a time](../README.md#deploy-about-20-rules-at-a-time). Leave out the ones
+   you do not want, rules and tests together, and write your own with `just new`. A rule's first
+   deployment can be `status: disabled`, so it is in the tenant, and reviewed there, before it
+   raises an alert.
 5. **Set up the identities, the state and the `production` environment**, as
    [deploying](deploying.md) says.
 6. **Protect `main`**: require the checks *Secret scan (gitleaks)*, *YAML, KQL, Terraform and
