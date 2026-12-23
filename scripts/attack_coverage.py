@@ -4,10 +4,12 @@ what coverage/plan.yaml means to add, slice by slice. Used by catalogue.py, whic
 Techniques are checked against coverage/attack-enterprise.json, which scripts/attack.py writes
 from the ATT&CK version named there. A planned detection must name techniques ATT&CK still has; a
 rule may keep one ATT&CK has revoked, since its techniques go to Defender, which may not take the
-new ones yet. The map draws each revoked technique as what replaced it, and the page lists them.
+new ones yet. Each technique must sit under a tactic ATT&CK gives it, or Defender refuses the
+rule. The map draws each revoked technique as what replaced it, and the page lists them.
 """
 
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -67,6 +69,29 @@ def _technique_problems(where: str, techniques: list[str], known: dict, planned:
     return found
 
 
+def _tactic_problems(where: str, mapped: list[tuple[str, list[str]]], known: dict) -> list[str]:
+    """Each technique under a tactic ATT&CK does not give it, for which Defender refuses a rule.
+
+    A tactic ATT&CK no longer has is left alone: it split Defense Evasion in two, and Defender
+    still takes the old one.
+    """
+    found = []
+    for tactic, techniques in mapped:
+        shortname = re.sub(r"(?<!^)(?=[A-Z])", "-", tactic).lower()
+        if shortname not in known["tactics"]:
+            continue
+        for technique in techniques:
+            entry = known["techniques"].get(technique, {})
+            if "tactics" in entry and shortname not in entry["tactics"]:
+                right = " or ".join(tactic_name(t) for t in entry["tactics"])
+                found.append(
+                    f"{where}: {technique}, {entry['name']}, is not under {tactic_name(shortname)} "
+                    f"in ATT&CK, so Defender refuses it there: give it an entry of its own under "
+                    f"{right}"
+                )
+    return found
+
+
 def _plan_problems(plan: dict, written: dict[str, str], known: dict) -> list[str]:
     """What is wrong with coverage/plan.yaml, beyond what its schema checks."""
     found, names = [], set()
@@ -89,6 +114,7 @@ def problems(plan: dict, rows: list[dict], hunts: list[dict], known: dict) -> li
     found = _plan_problems(plan, written, known)
     for r in [*rows, *hunts]:
         found += _technique_problems(r["file"], r["techniques"], known, planned=False)
+        found += _tactic_problems(r["file"], r["mapped"], known)
     return found
 
 
