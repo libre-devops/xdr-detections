@@ -147,7 +147,7 @@ sequenceDiagram
 ## Where Terraform comes in
 
 The module, [libre-devops/xdr-custom-detection-rules/msgraph](https://registry.terraform.io/modules/libre-devops/xdr-custom-detection-rules/msgraph)
-4.1.3, reads every YAML file under `rules/`. Each rule's file name is its id, and its first folder
+4.2.0, reads every YAML file under `rules/`. Each rule's file name is its id, and its first folder
 its category. The module checks each rule and turns it into a request to Microsoft Graph's
 `security/rules/detectionRules`. Its own baseline rules are off (`baseline_enabled = false`), so
 nothing reaches the tenant without its tests in this repository. It also reads `exclusions/`,

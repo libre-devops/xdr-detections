@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.3/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.2.0/schema/custom-detection.schema.json
 #
 # NTDS.dit holds every account's password hash in the domain. Taking a copy (ntdsutil's install
 # from media, or a copy out of a shadow copy) lets an attacker crack or pass those hashes offline,

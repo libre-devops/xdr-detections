@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.3/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.2.0/schema/custom-detection.schema.json
 #
 # Built-in Windows tools that can fetch a file from the internet: certutil, bitsadmin, mshta and
 # regsvr32. Attackers use them to bring the next stage in without dropping a downloader of their
