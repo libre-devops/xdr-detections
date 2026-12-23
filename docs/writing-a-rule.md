@@ -103,7 +103,9 @@ Change the query until every case passes.
   query instead.
 - `recommended_actions`: what the analyst who gets the alert should do first.
 - `mitre`: the tactic and techniques. Defender takes only the first tactic today, so put the main
-  one first; list the others too, as the catalogue counts them.
+  one first; list the others too, as the catalogue counts them. Each technique goes under a tactic
+  ATT&CK gives it: Defender refuses the rule otherwise, and only when it is created. `just
+  catalogue` checks it.
 - `entity_mappings`: Defender needs at least one of `accounts`, `hosts`, `mailboxes` or `ips`.
 - `custom_details`: a label for each extra column the analyst should see on the alert.
 

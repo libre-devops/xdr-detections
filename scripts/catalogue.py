@@ -91,6 +91,7 @@ def row(ldo: list[str], path: Path) -> dict:
         "schedule": SCHEDULES.get(str(rule["frequency"]).upper(), rule["frequency"]),
         "tactics": [m["tactic"] for m in rule["alert"].get("mitre", [])],
         "techniques": techniques(rule["alert"].get("mitre", [])),
+        "mapped": [(m["tactic"], techniques([m])) for m in rule["alert"].get("mitre", [])],
         "cases": len(cases),
         "review_by": str((rule.get("metadata") or {}).get("review_by", ""))[:10],
     }
@@ -123,6 +124,7 @@ def hunt_row(ldo: list[str], path: Path) -> dict:
         "read": sorted(set(TABLE.findall(hunt["query"]))),
         "tactics": [m["tactic"] for m in hunt["mitre"]],
         "techniques": techniques(hunt["mitre"]),
+        "mapped": [(m["tactic"], techniques([m])) for m in hunt["mitre"]],
         "cases": len(cases),
     }
 

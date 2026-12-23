@@ -27,6 +27,8 @@ alert:
       techniques:
         - technique: T1558
           sub_techniques: [T1558.003, T1558.004, T1558.001]
+    - tactic: LateralMovement
+      techniques:
         - technique: T1550
           sub_techniques: [T1550.003]
   custom_details:

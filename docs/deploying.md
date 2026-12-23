@@ -17,9 +17,18 @@ environment can use it.
 | Federated credential subject | `repo:<owner>/xdr-detections:pull_request` | `repo:<owner>/xdr-detections:environment:production` |
 | Microsoft Graph application permissions | `CustomDetection.Read.All` | `CustomDetection.ReadWrite.All`, and `ThreatHunting.Read.All` for the in-tenant query check |
 | On the state container | Storage Blob Data Contributor (a plan locks the state) | Storage Blob Data Contributor |
+| On the state's storage account | A custom role with `Microsoft.Storage/storageAccounts/read` and `Microsoft.Storage/storageAccounts/write`, to open its firewall to the runner and close it | The same |
 
 Grant admin consent for the Graph permissions. Without `ThreatHunting.Read.All`, change the
 default of `remote_query_validation` in `terraform/variables.tf` to `false`.
+
+Storage Account Contributor also opens the firewall, but it can read the account's keys, and with
+them every state in the account.
+
+Two identities also keep plans from using up the applies' calls. Graph allows each application 300
+lists and 1,500 reads of detection rules an hour, then refuses them (429) until the hour is up. A
+plan reads each rule once, and creating or deleting a rule reads it about four times, so with 73
+rules a plan takes 73 reads and a first apply about 300.
 
 ## 2. The state
 
