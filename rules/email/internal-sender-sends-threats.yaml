@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.2/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.1.3/schema/custom-detection.schema.json
 #
 # Phishing or malware sent from one of the organisation's own mailboxes means the mailbox has been
 # taken and is being used against its colleagues, partners and customers, who trust it. Even one
