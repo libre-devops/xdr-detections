@@ -1,6 +1,6 @@
 module "detection_rules" {
   source  = "libre-devops/xdr-custom-detection-rules/msgraph"
-  version = "4.2.0"
+  version = "4.3.0"
 
   # Every file under rules/ is a rule, and its first folder its category. The module's own
   # baseline is left out, so that nothing reaches the tenant without its tests in this repository.

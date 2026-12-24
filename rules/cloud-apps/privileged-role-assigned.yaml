@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.2.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.3.0/schema/custom-detection.schema.json
 #
 # A Global Administrator, or one of the roles that can make one (Privileged Role Administrator,
 # Privileged Authentication Administrator), controls the whole tenant. An attacker who gets one

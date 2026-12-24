@@ -19,7 +19,7 @@ yourself, import the same version:
 or install it as you would any module:
 
 ```powershell
-Install-PSResource -Name LibreDevOpsHelpers -Version 3.4.1 -Scope CurrentUser
+Install-PSResource -Name LibreDevOpsHelpers -Version 3.8.1 -Scope CurrentUser
 Import-Module LibreDevOpsHelpers
 ```
 
