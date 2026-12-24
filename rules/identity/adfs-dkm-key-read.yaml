@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.2.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.3.0/schema/custom-detection.schema.json
 #
 # AD FS encrypts its token signing certificate with a key it keeps in Active Directory, the
 # Distributed Key Manager (DKM) key under CN=ADFS,CN=Microsoft,CN=Program Data. With that key and a

@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.2.0/schema/exclusions.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.3.0/schema/exclusions.schema.json
 #
 # Copy this into exclusions/, one file for each reason, named for what it leaves out. An exclusion
 # leaves an entity out of the rules it names, until the end of the day it expires: tune the query
