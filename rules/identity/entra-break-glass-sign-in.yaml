@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.3.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.3.1/schema/custom-detection.schema.json
 #
 # Emergency access (break glass) accounts are Global Administrators kept outside Conditional
 # Access for the day everything else fails. They are used a few times a year, by people who say so

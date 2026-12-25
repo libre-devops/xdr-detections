@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.3.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.3.1/schema/custom-detection.schema.json
 #
 # A download cradle fetches a script and runs it straight from memory (IEX of DownloadString, or of
 # Invoke-WebRequest), so nothing touches the disk for antivirus to scan. Some installers are

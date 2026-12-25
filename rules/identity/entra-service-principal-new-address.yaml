@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.3.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.3.1/schema/custom-detection.schema.json
 #
 # A service principal signs in with a secret or a certificate, with no MFA and nobody to notice,
 # so a stolen credential works from anywhere. Most run in one place and sign in from the same few

@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.3.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.3.1/schema/custom-detection.schema.json
 #
 # A scheduled task runs again and again, as whoever it names, often SYSTEM. Installed software
 # schedules its own updater from Program Files; an intruder schedules a script host, a proxy

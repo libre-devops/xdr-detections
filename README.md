@@ -80,7 +80,7 @@ exclusions/<name>.yaml          what a rule should not alert on, with a reason a
 coverage/plan.yaml              the detections planned, slice by slice, with their ATT&CK
 schema/                         what a hunt holds, what each rule's metadata says, the plan
 terraform/                      turns each rule file into a Defender rule, through
-                                libre-devops/xdr-custom-detection-rules/msgraph 4.3.0
+                                libre-devops/xdr-custom-detection-rules/msgraph 4.3.1
 scripts/                        the emulator, the catalogue and coverage, and the PowerShell
                                 that runs LibreDevOpsHelpers
 ```
