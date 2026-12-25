@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.3.0/schema/custom-detection.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/4.3.1/schema/custom-detection.schema.json
 #
 # Safe Links checks a link when it is clicked. When it blocks one and the user clicks through the
 # warning anyway, or lets one through that is already known as phishing or malware, the user has
