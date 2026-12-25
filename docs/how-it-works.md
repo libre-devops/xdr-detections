@@ -275,7 +275,7 @@ flowchart TD
 flowchart LR
     pr(["Pull request"]) --> secrets["Secret scan of every commit<br/>(gitleaks)"]
     pr --> lint["YAML, KQL, Terraform and PowerShell<br/>on Linux and Windows"]
-    pr --> tests["Rules against their tests<br/>(Kusto emulator)"]
+    pr --> tests["Rules and hunts against their tests<br/>(Kusto emulator)"]
     pr --> plan["Plan<br/>(read-only identity)"]
     secrets & lint & tests --> protection{"main is protected:<br/>every check passes and<br/>a code owner approves"}
     plan -.->|"read in review"| protection
@@ -304,8 +304,8 @@ nothing until the repository variable `DEPLOY_ENABLED` is `true`.
 5. **Set up the identities, the state and the `production` environment**, as
    [deploying](deploying.md) says.
 6. **Protect `main`**: require the checks *Secret scan (gitleaks)*, *YAML, KQL, Terraform and
-   PowerShell* on both systems, and *Rules against their tests*, a code owner's review, and
-   resolved conversations. Turn on secret scanning and push protection.
+   PowerShell* on both systems, and *Rules and hunts against their tests*, a code owner's review,
+   and resolved conversations. Turn on secret scanning and push protection.
 7. **Install Renovate**, which [renovate.json](../renovate.json) configures to propose each new
    version of the module, the provider, the actions, Terraform, just and the emulator, held for
    three days after release and merged only after review.
